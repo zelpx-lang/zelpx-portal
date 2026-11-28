@@ -623,6 +623,7 @@
         <button type="button" data-admin-page="adminFindContractorsPage">Find contractors</button>
         <button type="button" data-admin-page="adminUnlicensedPage">Contractor activity <span id="contractorActivityBadge" class="contractor-activity-badge hidden" aria-label="Account updates awaiting review">0</span></button>
         <button type="button" data-admin-page="adminIncomingLeadsPage">New leads <span id="incomingLeadBadge" class="incoming-lead-badge hidden" aria-label="New new leads">0</span></button>
+        <button type="button" data-admin-page="adminAutomaticLeadVerificationPage">Automatic lead verification <span id="automaticLeadVerificationBadge" class="incoming-lead-badge hidden" aria-label="Requests awaiting administrator verification">0</span></button>
         <button type="button" data-admin-page="adminVerifyLeadPage">Verified leads <span id="verifyLeadBadge" class="incoming-lead-badge hidden" aria-label="Published leads available for sale">0</span></button>
         <button type="button" data-admin-page="adminRefundRequestsPage">💬 Refund requests <span id="refundRequestBadge" class="badge hidden">0</span></button>
       </nav>
@@ -666,6 +667,20 @@
           <div class="actions"><button id="refreshRefundRequestsBtn" type="button" class="secondary">Refresh requests</button><span id="refundRequestCount" class="muted" aria-live="polite"></span></div>
           <div id="refundRequestsMessage" class="message hidden" role="status" aria-live="polite"></div>
           <div id="refundRequestsList"><p class="muted">Loading refund requests…</p></div>
+        </section>
+      </section>
+      <section id="adminAutomaticLeadVerificationPage" class="admin-page hidden">
+        <button type="button" class="secondary" data-admin-home>← Admin menu</button>
+        <section class="lead">
+          <h2>Automatic lead verification</h2>
+          <p>Review automated risk-check results for new customer requests. These checks help identify missing confirmations, invalid details, and possible duplicate requests.</p>
+          <p class="muted"><strong>Important:</strong> Automated checks do not approve or publish leads. Every new lead still requires an administrator to review it and explicitly approve it using Manual Verification in New leads.</p>
+          <div class="actions">
+            <button id="refreshAutomaticLeadVerificationBtn" type="button" class="secondary">Refresh verification results</button>
+            <span id="automaticLeadVerificationCount" class="muted" aria-live="polite"></span>
+          </div>
+          <div id="automaticLeadVerificationMessage" class="message hidden" role="status" aria-live="polite"></div>
+          <div id="automaticLeadVerificationList"><p class="muted">Load verification results to review new requests.</p></div>
         </section>
       </section>
       <section id="adminVerifyLeadPage" class="admin-page hidden">
@@ -3274,6 +3289,84 @@
     } catch(e){list.textContent="Could not load refund requests: "+(e.message||"Unknown error");message("refundRequestsMessage",e.message||"Could not load refund requests.","error");}
   }
 
+  async function loadAutomaticLeadVerificationPage() {
+    const list = $("automaticLeadVerificationList");
+    const messageBox = $("automaticLeadVerificationMessage");
+    const count = $("automaticLeadVerificationCount");
+    if (!list) return;
+    list.textContent = "Loading automatic verification results…";
+    if (messageBox) { messageBox.className = "message hidden"; messageBox.textContent = ""; }
+    try {
+      const { data: requests, error } = await db.rpc("admin_list_service_requests");
+      if (error) throw error;
+      const pendingRequests = (requests || []).filter(request =>
+        !request.lead_id && String(request.status || "").toLowerCase() !== "published"
+      );
+      const ids = pendingRequests.map(request => request.id);
+      let checksByRequest = {};
+      if (ids.length) {
+        const { data: rows, error: checksError } = await db.from("lead_verification_checks")
+          .select("request_id,risk_score,risk_level,checks,checked_at")
+          .in("request_id", ids);
+        if (checksError) throw checksError;
+        (rows || []).forEach(row => { checksByRequest[row.request_id] = row; });
+      }
+      list.replaceChildren();
+      count.textContent = pendingRequests.length + " new requests";
+      const badge = $("automaticLeadVerificationBadge");
+      if (badge) {
+        badge.textContent = String(pendingRequests.length);
+        badge.classList.toggle("hidden", pendingRequests.length === 0);
+      }
+      if (!pendingRequests.length) {
+        const empty = document.createElement("p");
+        empty.className = "muted";
+        empty.textContent = "There are no new requests awaiting verification.";
+        list.append(empty);
+        return;
+      }
+      pendingRequests.forEach(request => {
+        const card = document.createElement("article");
+        card.className = "request-card";
+        card.style.cssText = "margin:12px 0;padding:14px;border:1px solid var(--border,#ddd);border-radius:12px;";
+        const heading = document.createElement("strong");
+        heading.textContent = request.service_type || "Customer service request";
+        const date = document.createElement("p");
+        date.className = "muted";
+        date.textContent = request.created_at ? new Date(request.created_at).toLocaleString() : "Date unavailable";
+        const result = checksByRequest[request.id];
+        const risk = document.createElement("p");
+        risk.style.fontWeight = "700";
+        if (result) {
+          const level = String(result.risk_level || "unknown").toUpperCase();
+          risk.textContent = "Risk level: " + level + " · Score: " + Number(result.risk_score || 0) + "/100";
+          risk.style.color = result.risk_level === "high" ? "#b42318" : result.risk_level === "review" ? "#a15c00" : "#147d55";
+          const checkedAt = document.createElement("p");
+          checkedAt.className = "muted";
+          checkedAt.textContent = result.checked_at ? "Last checked: " + new Date(result.checked_at).toLocaleString() : "Check date unavailable";
+          card.append(heading, date, risk, checkedAt);
+        } else {
+          risk.textContent = "No automatic verification result is available yet.";
+          risk.style.color = "#a15c00";
+          card.append(heading, date, risk);
+        }
+        const review = document.createElement("button");
+        review.type = "button";
+        review.className = "secondary";
+        review.textContent = "Open in New leads for administrator review";
+        review.addEventListener("click", () => showAdminPage("adminIncomingLeadsPage"));
+        card.append(review);
+        list.append(card);
+      });
+    } catch (error) {
+      list.textContent = "Could not load automatic verification results.";
+      if (messageBox) {
+        messageBox.className = "message error";
+        messageBox.textContent = error.message || "Unknown error";
+      }
+    }
+  }
+
   function showAdminPage(pageId) {
     if (!isAdmin) return;
     document.querySelectorAll("#adminPanel .admin-page").forEach(page => page.classList.toggle("hidden", page.id !== pageId));
@@ -3282,6 +3375,7 @@
     if (pageId === "adminFindContractorsPage") loadAdminContractorDirectory();
     if (pageId === "adminUnlicensedPage") { refreshContractorActivityBadge(); loadUnlicensedContractors(); }
     if (pageId === "adminIncomingLeadsPage") loadServiceRequests();
+    if (pageId === "adminAutomaticLeadVerificationPage") loadAutomaticLeadVerificationPage();
     if (pageId === "adminVerifyLeadPage") loadVerifyLeadQueue();
     if (pageId === "adminRefundRequestsPage") loadRefundRequests();
   }
@@ -3336,6 +3430,7 @@
           event.target.closest("#serviceRequestsList")) serviceRequestsEditing = true;
     });
     $("refreshRequestsBtn")?.addEventListener("click", () => { serviceRequestsEditing = false; loadServiceRequests(); });
+    $("refreshAutomaticLeadVerificationBtn")?.addEventListener("click", loadAutomaticLeadVerificationPage);
     $("refreshVerifyLeadBtn")?.addEventListener("click", loadVerifyLeadQueue);
     $("requestSearch")?.addEventListener("input", () => {
       const term = ($("requestSearch").value || "").trim().toLowerCase();
