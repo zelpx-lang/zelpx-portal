@@ -676,6 +676,8 @@ private fun AdminRecordScreen(record: AdminRecord, accessToken: String?, onBack:
     var zipCode by remember(record.id) { mutableStateOf("") }
     var city by remember(record.id) { mutableStateOf("") }
     var state by remember(record.id) { mutableStateOf("") }
+    var latitude by remember(record.id) { mutableStateOf<Double?>(null) }
+    var longitude by remember(record.id) { mutableStateOf<Double?>(null) }
     var urgency by remember(record.id) { mutableStateOf("Normal") }
     var zipStatus by remember { mutableStateOf("") }
     var zipBusy by remember { mutableStateOf(false) }
@@ -686,6 +688,8 @@ private fun AdminRecordScreen(record: AdminRecord, accessToken: String?, onBack:
             zipCode = requestJson.optString("service_zip_code")
             city = requestJson.optString("service_city")
             state = requestJson.optString("service_state")
+            latitude = if (requestJson.has("service_latitude") && !requestJson.isNull("service_latitude")) requestJson.optDouble("service_latitude") else null
+            longitude = if (requestJson.has("service_longitude") && !requestJson.isNull("service_longitude")) requestJson.optDouble("service_longitude") else null
             urgency = requestJson.optString("urgency").ifBlank { "Normal" }.replaceFirstChar { it.uppercase() }
         }
         accessToken?.let { token ->
@@ -759,6 +763,8 @@ private fun AdminRecordScreen(record: AdminRecord, accessToken: String?, onBack:
                             val place = withContext(Dispatchers.IO) { lookupUsZipDetails(zipCode) }
                             city = place.optString("city")
                             state = place.optString("state")
+                            latitude = place.optDouble("latitude")
+                            longitude = place.optDouble("longitude")
                             zipStatus = "ZIP verified. Check the city and state before publishing."
                         } catch (e: Exception) { zipStatus = e.message ?: "ZIP could not be verified." }
                         finally { zipBusy = false }
@@ -795,7 +801,7 @@ private fun AdminRecordScreen(record: AdminRecord, accessToken: String?, onBack:
                 val token = accessToken
                 val amount = priceText.toBigDecimalOrNull()
                 if (token == null) actionError = "Admin session expired. Sign in again."
-                else if (zipCode.length != 5 || city.isBlank() || state.isBlank()) actionError = "Verify the 5-digit ZIP and confirm city and state."
+                else if (zipCode.length != 5 || city.isBlank() || state.isBlank() || latitude == null || longitude == null) actionError = "Verify the 5-digit ZIP and confirm city and state."
                 else if (serviceCategory.isBlank()) actionError = "Choose a service category."
                 else if (amount == null || amount <= java.math.BigDecimal.ZERO) actionError = "Enter a valid lead price."
                 else scope.launch {
@@ -808,8 +814,8 @@ private fun AdminRecordScreen(record: AdminRecord, accessToken: String?, onBack:
                                 .put("p_urgency", urgency.trim().lowercase())
                                 .put("p_price_cents", amount.multiply(java.math.BigDecimal(100)).toInt())
                                 .put("p_service_category", serviceCategory.trim())
-                                .put("p_latitude", requestJson.optDouble("service_latitude", Double.NaN))
-                                .put("p_longitude", requestJson.optDouble("service_longitude", Double.NaN))
+                                .put("p_latitude", latitude!!)
+                                .put("p_longitude", longitude!!)
                             callSupabaseRpc("admin_publish_service_request", payload, token)
                         }
                         onActionComplete()
@@ -819,6 +825,13 @@ private fun AdminRecordScreen(record: AdminRecord, accessToken: String?, onBack:
             }, enabled = !actionBusy && adminReviewConfirmed && priceText.isNotBlank() && zipCode.length == 5 && city.isNotBlank() && state.isNotBlank(),
                 modifier = Modifier.fillMaxWidth()) {
                 if (actionBusy) CircularProgressIndicator(Modifier.size(18.dp), color = Color.White, strokeWidth = 2.dp) else Text("Verify and publish Regular Lead")
+            }
+            OutlinedButton(onClick = {
+                runAdminAction("admin_decline_service_request",
+                    JSONObject().put("p_request_id", record.id),
+                    "Unable to decline this service request.")
+            }, enabled = !actionBusy, modifier = Modifier.fillMaxWidth()) {
+                Text("Decline request", color = Color(0xFFB3261E))
             }
             OutlinedButton(onClick = { showDeleteConfirm = true }, enabled = !actionBusy, modifier = Modifier.fillMaxWidth()) {
                 Text("Delete request", color = Color(0xFFB3261E))
@@ -969,6 +982,8 @@ private fun lookupUsZipDetails(zip: String): JSONObject {
         if (status !in 200..299) error("This ZIP code was not found. Enter a valid US ZIP code.")
         val place = JSONObject(body).optJSONArray("places")?.optJSONObject(0) ?: error("ZIP lookup returned no city or state.")
         return JSONObject().put("city", place.optString("place name")).put("state", place.optString("state abbreviation"))
+            .put("latitude", place.optString("latitude").toDoubleOrNull() ?: error("ZIP lookup did not return latitude."))
+            .put("longitude", place.optString("longitude").toDoubleOrNull() ?: error("ZIP lookup did not return longitude."))
     } finally { connection.disconnect() }
 }
 
