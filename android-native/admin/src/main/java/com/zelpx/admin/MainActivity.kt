@@ -1,5 +1,10 @@
 package com.zelpx.admin
 
+import android.Manifest
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
@@ -47,7 +52,13 @@ private val Ink = Color(0xFF202124)
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        createAdminNotificationChannel()
         setContent { AdminLoginScreen() }
+        if (Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 4101)
+        }
     }
 }
 
@@ -208,6 +219,29 @@ private fun AdminLoginScreen() {
                 }
             }
         }
+    }
+}
+
+private const val ADMIN_ALERT_CHANNEL = "zelpx_admin_alerts"
+
+private fun ComponentActivity.createAdminNotificationChannel() {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        val channel = NotificationChannel(
+            ADMIN_ALERT_CHANNEL,
+            "ZELPX Admin Alerts",
+            NotificationManager.IMPORTANCE_HIGH
+        ).apply {
+            description = "Important marketplace, lead, sales, registration and verification alerts"
+            enableVibration(true)
+            setSound(
+                android.provider.Settings.System.DEFAULT_NOTIFICATION_URI,
+                android.media.AudioAttributes.Builder()
+                    .setUsage(android.media.AudioAttributes.USAGE_NOTIFICATION)
+                    .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                    .build()
+            )
+        }
+        getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
     }
 }
 
