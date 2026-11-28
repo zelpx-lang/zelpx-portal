@@ -666,6 +666,7 @@ private fun AdminRecordScreen(record: AdminRecord, accessToken: String?, onBack:
     var priceText by remember { mutableStateOf("") }
     var actionBusy by remember { mutableStateOf(false) }
     var actionError by remember { mutableStateOf("") }
+    var adminReviewConfirmed by remember(record.id) { mutableStateOf(false) }
     var showDeleteConfirm by remember { mutableStateOf(false) }
     var blockReason by remember { mutableStateOf("") }
     var serviceCategory by remember(record.id) { mutableStateOf("") }
@@ -760,6 +761,13 @@ private fun AdminRecordScreen(record: AdminRecord, accessToken: String?, onBack:
                     }
                 }
             }
+            Divider(color = Color(0xFFE7E2DE))
+            Text("ADMIN VERIFICATION REQUIRED", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Ink)
+            Text("This request cannot be published until an administrator personally reviews the customer information, job details, address and automatic verification results.", color = Color(0xFF666666), fontSize = 13.sp, lineHeight = 18.sp)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Checkbox(checked = adminReviewConfirmed, onCheckedChange = { adminReviewConfirmed = it })
+                Text("I reviewed and verified this lead", color = Ink, fontSize = 14.sp)
+            }
             Text("LEAD PRICE (USD) — ADMIN SETS PRICE", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF666666))
             OutlinedTextField(value = priceText, onValueChange = { priceText = it.filter { c -> c.isDigit() || c == '.' } },
                 label = { Text("Enter lead price") }, singleLine = true, modifier = Modifier.fillMaxWidth())
@@ -782,13 +790,15 @@ private fun AdminRecordScreen(record: AdminRecord, accessToken: String?, onBack:
                                 .put("p_urgency", urgency.trim().lowercase())
                                 .put("p_price_cents", amount.multiply(java.math.BigDecimal(100)).toInt())
                                 .put("p_service_category", serviceCategory.trim())
+                                .put("p_latitude", requestJson.optDouble("service_latitude", Double.NaN))
+                                .put("p_longitude", requestJson.optDouble("service_longitude", Double.NaN))
                             callSupabaseRpc("admin_publish_service_request", payload, token)
                         }
                         onActionComplete()
                     } catch (e: Exception) { actionError = e.message ?: "Unable to publish request." }
                     finally { actionBusy = false }
                 }
-            }, enabled = !actionBusy && priceText.isNotBlank() && zipCode.length == 5 && city.isNotBlank() && state.isNotBlank(),
+            }, enabled = !actionBusy && adminReviewConfirmed && priceText.isNotBlank() && zipCode.length == 5 && city.isNotBlank() && state.isNotBlank(),
                 modifier = Modifier.fillMaxWidth()) {
                 if (actionBusy) CircularProgressIndicator(Modifier.size(18.dp), color = Color.White, strokeWidth = 2.dp) else Text("Verify and publish Regular Lead")
             }
