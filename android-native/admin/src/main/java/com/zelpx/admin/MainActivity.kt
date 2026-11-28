@@ -640,6 +640,8 @@ private fun loadAdminSection(title: String, accessToken: String): List<AdminReco
         "Maintenance Mode" -> Triple("site_settings", "select=id,maintenance_mode,maintenance_message,updated_at,updated_by", "updated_at")
         else -> error("Unknown administration section.")
     }
+    val professionNames = HashMap<String, String>()
+    val customerProfileNames = HashMap<String, String>()
     val rows = if (title == "Incoming Leads") {
         val allRequests = fetchSupabaseRpcRows("admin_list_service_requests", JSONObject(), accessToken)
         val pendingRequests = JSONArray()
@@ -669,8 +671,6 @@ private fun loadAdminSection(title: String, accessToken: String): List<AdminReco
     } else {
         fetchSupabaseRows(config.first, config.second + "&order=" + config.third + ".desc&limit=100", accessToken)
     }
-    val professionNames = HashMap<String, String>()
-    val customerProfileNames = HashMap<String, String>()
     if (title == "Contractor Activity") {
         val professionIds = LinkedHashSet<String>()
         for (i in 0 until rows.length()) {
