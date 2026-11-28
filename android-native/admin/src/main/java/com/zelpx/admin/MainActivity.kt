@@ -7,6 +7,7 @@ import android.util.Base64
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -324,6 +325,7 @@ private fun AdminDashboard(accessToken: String?, onSignOut: () -> Unit) {
     var metrics by remember { mutableStateOf<AdminMetrics?>(null) }
     var loading by remember { mutableStateOf(false) }
     var errorText by remember { mutableStateOf("") }
+    var selectedSection by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
 
     fun refresh() {
@@ -343,6 +345,11 @@ private fun AdminDashboard(accessToken: String?, onSignOut: () -> Unit) {
 
     LaunchedEffect(accessToken) { refresh() }
 
+    if (selectedSection != null) {
+        AdminSectionScreen(title = selectedSection!!, accessToken = accessToken, onBack = { selectedSection = null })
+        return
+    }
+
     Column(
         modifier = Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
@@ -352,9 +359,7 @@ private fun AdminDashboard(accessToken: String?, onSignOut: () -> Unit) {
                 Text("Admin Dashboard", fontSize = 23.sp, fontWeight = FontWeight.Bold, color = Ink)
                 Text("Marketplace overview", color = Color(0xFF666666), fontSize = 14.sp)
             }
-            TextButton(onClick = { refresh() }, enabled = !loading) {
-                Text("Refresh", color = ZelpxOrange)
-            }
+            TextButton(onClick = { refresh() }, enabled = !loading) { Text("Refresh", color = ZelpxOrange) }
         }
         if (loading && metrics == null) {
             LinearProgressIndicator(modifier = Modifier.fillMaxWidth(), color = ZelpxOrange)
@@ -369,10 +374,7 @@ private fun AdminDashboard(accessToken: String?, onSignOut: () -> Unit) {
                 MetricCard("Total leads", m.leads.toString(), Modifier.weight(1f))
                 MetricCard("Lead purchases", m.purchases.toString(), Modifier.weight(1f))
             }
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = Color.White)
-            ) {
+            Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color.White)) {
                 Column(Modifier.padding(18.dp)) {
                     Text("Lead sales revenue", color = Color(0xFF666666), fontSize = 13.sp)
                     Text("$" + "%.2f".format(m.revenueCents / 100.0), fontSize = 27.sp, fontWeight = FontWeight.Bold, color = Ink)
@@ -386,24 +388,21 @@ private fun AdminDashboard(accessToken: String?, onSignOut: () -> Unit) {
         }
         Text("Management", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Ink)
         val sections = listOf(
-            "Contractors" to "Review, approve and manage contractor accounts",
+            "Contractors" to "Review and manage contractor accounts",
             "Customers" to "View and manage customer accounts",
-            "Incoming Leads" to "Review, publish and manage service requests",
-            "Lead Pricing" to "Manage category and ZIP-code pricing",
-            "Contractor Activity" to "Review profile changes and notifications",
-            "Payments & Revenue" to "Review purchases, balances and revenue",
-            "Fraud Protection" to "Review suspicious requests and protection claims",
-            "Maintenance Mode" to "Control marketplace maintenance"
+            "Incoming Leads" to "Review and manage service requests",
+            "Lead Pricing" to "View service categories and pricing setup",
+            "Contractor Activity" to "Review contractor profile change requests",
+            "Payments & Revenue" to "Review recorded lead purchases",
+            "Fraud Protection" to "Review lead protection claims",
+            "Maintenance Mode" to "View site maintenance settings"
         )
         sections.forEach { (title, subtitle) ->
             Card(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().clickable { selectedSection = title },
                 colors = CardDefaults.cardColors(containerColor = Color.White)
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
+                Row(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(title, fontWeight = FontWeight.SemiBold, color = Ink)
                         Text(subtitle, fontSize = 12.sp, color = Color(0xFF666666))
@@ -412,10 +411,106 @@ private fun AdminDashboard(accessToken: String?, onSignOut: () -> Unit) {
                 }
             }
         }
-        OutlinedButton(onClick = onSignOut, modifier = Modifier.fillMaxWidth()) {
-            Text("Sign out")
+        OutlinedButton(onClick = onSignOut, modifier = Modifier.fillMaxWidth()) { Text("Sign out") }
+    }
+}
+
+private data class AdminRecord(val title: String, val subtitle: String, val details: String)
+
+@Composable
+private fun AdminSectionScreen(title: String, accessToken: String?, onBack: () -> Unit) {
+    var records by remember { mutableStateOf<List<AdminRecord>>(emptyList()) }
+    var loading by remember { mutableStateOf(true) }
+    var errorText by remember { mutableStateOf("") }
+
+    LaunchedEffect(title, accessToken) {
+        val token = accessToken
+        if (token == null) {
+            errorText = "Your session has expired. Please sign in again."
+            loading = false
+        } else {
+            loading = true
+            errorText = ""
+            try {
+                records = withContext(Dispatchers.IO) { loadAdminSection(title, token) }
+            } catch (e: Exception) {
+                errorText = e.message ?: "Unable to load this section."
+            } finally {
+                loading = false
+            }
         }
     }
+
+    Column(modifier = Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            TextButton(onClick = onBack) { Text("‹ Back", color = ZelpxOrange) }
+            Text(title, fontSize = 21.sp, fontWeight = FontWeight.Bold, color = Ink)
+        }
+        Text("Live data from the ZELPX database", color = Color(0xFF666666), fontSize = 13.sp)
+        if (loading) {
+            LinearProgressIndicator(modifier = Modifier.fillMaxWidth(), color = ZelpxOrange)
+            Text("Loading…", color = Color(0xFF666666))
+        }
+        if (errorText.isNotBlank()) {
+            Text(errorText, color = Color(0xFFB3261E))
+            Text("Check your connection and administrator database permissions.", color = Color(0xFF666666), fontSize = 12.sp)
+        }
+        if (!loading && errorText.isBlank() && records.isEmpty()) Text("No records found.", color = Color(0xFF666666))
+        records.forEach { record ->
+            Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                Column(Modifier.fillMaxWidth().padding(15.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Text(record.title, fontWeight = FontWeight.SemiBold, color = Ink)
+                    if (record.subtitle.isNotBlank()) Text(record.subtitle, color = ZelpxOrange, fontSize = 13.sp)
+                    if (record.details.isNotBlank()) Text(record.details, color = Color(0xFF666666), fontSize = 12.sp)
+                }
+            }
+        }
+    }
+}
+
+private fun loadAdminSection(title: String, accessToken: String): List<AdminRecord> {
+    val config = when (title) {
+        "Contractors" -> Triple("contractors", "select=company_name,email,contractor_phone,verification_status,service_city,service_state,service_zip_code,license_review_status", "created_at")
+        "Customers" -> Triple("profiles", "select=full_name,phone,customer_city,customer_state,customer_zip_code,customer_account_status&role=eq.customer", "created_at")
+        "Incoming Leads" -> Triple("leads", "select=service_category,zip_code,service_city,service_state,price_cents,status,urgency,created_at", "created_at")
+        "Lead Pricing" -> Triple("service_categories", "select=name,slug,is_active,created_at", "created_at")
+        "Contractor Activity" -> Triple("contractor_change_requests", "select=contractor_id,request_type,status,admin_note,created_at", "created_at")
+        "Payments & Revenue" -> Triple("lead_purchases", "select=lead_id,contractor_id,price_cents,purchased_at", "purchased_at")
+        "Fraud Protection" -> Triple("lead_protection_claims", "select=lead_id,contractor_id,reason,status,details,created_at", "created_at")
+        "Maintenance Mode" -> Triple("site_settings", "select=maintenance_mode,maintenance_message,updated_at", "updated_at")
+        else -> error("Unknown administration section.")
+    }
+    val rows = fetchSupabaseRows(config.first, config.second + "&order=" + config.third + ".desc&limit=50", accessToken)
+    val result = ArrayList<AdminRecord>()
+    for (i in 0 until rows.length()) {
+        val row = rows.getJSONObject(i)
+        fun value(key: String): String = row.optString(key).takeUnless { it == "null" } ?: ""
+        val record = when (title) {
+            "Contractors" -> AdminRecord(
+                value("company_name").ifBlank { "Contractor account" },
+                listOf(value("email"), value("contractor_phone")).filter { it.isNotBlank() }.joinToString(" • "),
+                listOf(value("verification_status"), value("service_city"), value("service_state"), value("service_zip_code"), "License: " + value("license_review_status")).filter { it.isNotBlank() }.joinToString(" • ")
+            )
+            "Customers" -> AdminRecord(
+                value("full_name").ifBlank { "Customer account" },
+                value("phone"),
+                listOf(value("customer_city"), value("customer_state"), value("customer_zip_code"), value("customer_account_status")).filter { it.isNotBlank() }.joinToString(" • ")
+            )
+            "Incoming Leads" -> AdminRecord(
+                value("service_category").ifBlank { "Service request" },
+                listOf(value("service_city"), value("service_state"), value("zip_code")).filter { it.isNotBlank() }.joinToString(", "),
+                listOf(value("status"), value("urgency"), if (value("price_cents").isNotBlank()) "$" + "%.2f".format((value("price_cents").toLongOrNull() ?: 0L) / 100.0) else "").filter { it.isNotBlank() }.joinToString(" • ")
+            )
+            "Lead Pricing" -> AdminRecord(value("name"), value("slug"), if (row.optBoolean("is_active")) "Active" else "Inactive")
+            "Contractor Activity" -> AdminRecord(value("request_type").ifBlank { "Profile change request" }, value("status"), listOf(value("contractor_id"), value("admin_note")).filter { it.isNotBlank() }.joinToString(" • "))
+            "Payments & Revenue" -> AdminRecord("Lead purchase", "Amount: $" + "%.2f".format((value("price_cents").toLongOrNull() ?: 0L) / 100.0), "Lead: " + value("lead_id") + " • Contractor: " + value("contractor_id"))
+            "Fraud Protection" -> AdminRecord(value("reason").ifBlank { "Protection claim" }, value("status"), listOf(value("details"), value("lead_id"), value("contractor_id")).filter { it.isNotBlank() }.joinToString(" • "))
+            "Maintenance Mode" -> AdminRecord(if (row.optBoolean("maintenance_mode")) "Maintenance is ON" else "Maintenance is OFF", value("maintenance_message"), "Last updated: " + value("updated_at"))
+            else -> AdminRecord("Record", "", row.toString())
+        }
+        result.add(record)
+    }
+    return result
 }
 
 @Composable
