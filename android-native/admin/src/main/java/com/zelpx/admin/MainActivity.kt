@@ -15,23 +15,16 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import io.github.jan.supabase.createSupabaseClient
-import io.github.jan.supabase.gotrue.GoTrue
-import io.github.jan.supabase.gotrue.providers.builtin.Email
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
+import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 
 private const val SUPABASE_URL = "https://zsrnjkndgbchfxibxiyd.supabase.co"
 private const val SUPABASE_PUBLISHABLE_KEY = "sb_publishable_prE7ENnFQaUGIq3h8U_uAQ_V9SjuBnb"
-private val supabase = createSupabaseClient(
-    supabaseUrl = SUPABASE_URL,
-    supabaseKey = SUPABASE_PUBLISHABLE_KEY
-) { install(GoTrue) }
-
 private val ZelpxOrange = Color(0xFFF07828)
 private val Ink = Color(0xFF202124)
 
@@ -65,18 +58,9 @@ private fun AdminLoginScreen() {
                 Text(if (signedIn) "Your account has administrator access." else "Sign in with your existing ZELPX administrator account.", color = Color(0xFF626262))
                 if (!signedIn) {
                     Spacer(Modifier.height(28.dp))
-                    OutlinedTextField(
-                        value = email, onValueChange = { email = it },
-                        label = { Text("Email") }, singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
+                    OutlinedTextField(value = email, onValueChange = { email = it }, label = { Text("Email") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                     Spacer(Modifier.height(12.dp))
-                    OutlinedTextField(
-                        value = password, onValueChange = { password = it },
-                        label = { Text("Password") }, singleLine = true,
-                        visualTransformation = PasswordVisualTransformation(),
-                        modifier = Modifier.fillMaxWidth()
-                    )
+                    OutlinedTextField(value = password, onValueChange = { password = it }, label = { Text("Password") }, singleLine = true, visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
                     Spacer(Modifier.height(20.dp))
                     Button(
                         onClick = {
@@ -87,23 +71,16 @@ private fun AdminLoginScreen() {
                                     busy = true
                                     message = ""
                                     try {
-                                        supabase.gotrue.loginWith(Email) {
-                                            this.email = email.trim()
-                                            this.password = password
+                                        val identity = withContext(Dispatchers.IO) {
+                                            signInWithSupabase(email.trim(), password)
                                         }
-                                        val session = supabase.gotrue.currentSessionOrNull()
-                                            ?: error("Sign-in did not return a session.")
-                                        val userId = session.user?.id ?: error("User identity was not returned.")
                                         val role = withContext(Dispatchers.IO) {
-                                            verifyAdminRole(userId, session.accessToken)
+                                            verifyAdminRole(identity.first, identity.second)
                                         }
-                                        if (role != "admin") {
-                                            supabase.gotrue.logout()
-                                            error("This account does not have administrator access.")
-                                        }
+                                        if (role != "admin") error("This account does not have administrator access.")
                                         signedIn = true
                                         password = ""
-                                        message = "Administrator access verified. Dashboard modules are the next build stage."
+                                        message = "Administrator access verified."
                                     } catch (e: Exception) {
                                         message = e.message ?: "Unable to sign in. Please try again."
                                     } finally {
@@ -125,10 +102,38 @@ private fun AdminLoginScreen() {
                 }
                 if (signedIn) {
                     Spacer(Modifier.height(20.dp))
-                    Text("Secure sign-in is connected to the existing Supabase Auth and profiles.role check.", color = Color(0xFF626262))
+                    Text("Supabase authenticated this account and its profiles.role is admin.", color = Color(0xFF626262))
                 }
             }
         }
+    }
+}
+
+private fun signInWithSupabase(email: String, password: String): Pair<String, String> {
+    val connection = (URL("$SUPABASE_URL/auth/v1/token?grant_type=password").openConnection() as HttpURLConnection)
+    try {
+        connection.requestMethod = "POST"
+        connection.connectTimeout = 15000
+        connection.readTimeout = 15000
+        connection.doOutput = true
+        connection.setRequestProperty("apikey", SUPABASE_PUBLISHABLE_KEY)
+        connection.setRequestProperty("Content-Type", "application/json")
+        connection.setRequestProperty("Accept", "application/json")
+        val payload = JSONObject().put("email", email).put("password", password).toString()
+        connection.outputStream.use { it.write(payload.toByteArray(Charsets.UTF_8)) }
+        val status = connection.responseCode
+        val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+        val body = stream.bufferedReader().use { it.readText() }
+        val json = JSONObject(body)
+        if (status !in 200..299) {
+            val detail = json.optString("msg", json.optString("message", "Email or password is incorrect."))
+            error(detail)
+        }
+        val userId = json.getJSONObject("user").getString("id")
+        val accessToken = json.getString("access_token")
+        return userId to accessToken
+    } finally {
+        connection.disconnect()
     }
 }
 
