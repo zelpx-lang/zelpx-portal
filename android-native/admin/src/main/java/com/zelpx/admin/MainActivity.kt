@@ -689,7 +689,7 @@ private fun loadAdminSection(title: String, accessToken: String): List<AdminReco
                     if (state.isNotBlank()) readable.add("State: $state")
                     if (role.isNotBlank()) readable.add("Work role: $role")
                     val items = changes.optJSONArray("items") ?: JSONArray()
-                    readable.add("Selected professions: \${items.length()}")
+                    readable.add("Selected professions: ${items.length()}")
                     for (j in 0 until items.length()) {
                         val item = items.optJSONObject(j) ?: continue
                         val id = item.optString("profession_id")
@@ -700,12 +700,12 @@ private fun loadAdminSection(title: String, accessToken: String): List<AdminReco
                     }
                 } else if (changes != null && requestType == "service_categories") {
                     val ids = changes.optJSONArray("category_ids") ?: JSONArray()
-                    readable.add("Selected service categories: \${ids.length()}")
+                    readable.add("Selected service categories: ${ids.length()}")
                 } else if (changes != null && requestType == "company_profile") {
                     listOf("company_name", "full_name", "email", "phone", "service_city", "service_state", "service_zip_code",
                         "license_number", "license_state", "license_type").forEach { key ->
                         val v = changes.optString(key)
-                        if (v.isNotBlank() && v != "null") readable.add("\${key.replace('_', ' ').replaceFirstChar { it.uppercase() }}: $v")
+                        if (v.isNotBlank() && v != "null") readable.add("${key.replace('_', ' ').replaceFirstChar { it.uppercase() }}: $v")
                     }
                 } else {
                     readable.add(requestType.replace('_', ' ').replaceFirstChar { it.uppercase() })
