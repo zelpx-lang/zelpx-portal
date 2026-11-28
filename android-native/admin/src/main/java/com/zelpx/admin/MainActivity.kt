@@ -755,6 +755,47 @@ private fun AdminRecordScreen(record: AdminRecord, accessToken: String?, onBack:
         }
         if (isServiceRequest && requestJson.optString("status") == "new" && requestJson.optString("lead_id").isBlank()) {
             Divider(color = Color(0xFFE7E2DE))
+            Text("MANUAL LEAD VERIFICATION", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Ink)
+            val manualStatus = requestJson.optString("admin_verification_status").ifBlank { "pending" }
+            val verificationMode = requestJson.optString("admin_verification_mode").ifBlank { "not selected" }
+            Text("Status: " + manualStatus.replaceFirstChar { it.uppercase() },
+                color = when (manualStatus) { "approved" -> Color(0xFF247A43); "rejected" -> Color(0xFFB3261E); else -> Color(0xFFB26A16) },
+                fontWeight = FontWeight.SemiBold)
+            Text("Verification mode: " + verificationMode.replace('_', ' ').replaceFirstChar { it.uppercase() },
+                color = Color(0xFF666666), fontSize = 13.sp)
+            Text("Automatic checks are shown above. A person must review the request and approve it manually before it can be published.",
+                color = Color(0xFF666666), fontSize = 13.sp, lineHeight = 18.sp)
+            OutlinedTextField(value = blockReason, onValueChange = { blockReason = it },
+                label = { Text("Manual verification note (optional)") }, modifier = Modifier.fillMaxWidth())
+            Button(onClick = {
+                runAdminAction("admin_set_service_request_verification",
+                    JSONObject().put("p_request_id", record.id).put("p_mode", "manual")
+                        .put("p_decision", "approved").put("p_note", blockReason.trim()),
+                    "Unable to approve manual lead verification.")
+            }, enabled = !actionBusy && manualStatus != "approved", modifier = Modifier.fillMaxWidth()) {
+                Text(if (manualStatus == "approved" && verificationMode == "manual") "Manually Verified ✓" else "Approve Manual Verification")
+            }
+            OutlinedButton(onClick = {
+                runAdminAction("admin_set_service_request_verification",
+                    JSONObject().put("p_request_id", record.id).put("p_mode", "manual")
+                        .put("p_decision", "rejected").put("p_note", blockReason.trim()),
+                    "Unable to reject manual lead verification.")
+            }, enabled = !actionBusy && manualStatus != "rejected", modifier = Modifier.fillMaxWidth()) {
+                Text("Reject Lead Verification", color = Color(0xFFB3261E))
+            }
+            OutlinedButton(onClick = {
+                runAdminAction("admin_set_service_request_verification",
+                    JSONObject().put("p_request_id", record.id).put("p_mode", "manual")
+                        .put("p_decision", "pending").put("p_note", blockReason.trim()),
+                    "Unable to reset manual lead verification.")
+            }, enabled = !actionBusy && (manualStatus != "pending" || verificationMode != "manual"), modifier = Modifier.fillMaxWidth()) {
+                Text("Return to Manual Review")
+            }
+            if (requestJson.optString("admin_verification_reviewed_at").isNotBlank()) {
+                Text("Reviewed at: " + requestJson.optString("admin_verification_reviewed_at"),
+                    color = Color(0xFF666666), fontSize = 12.sp)
+            }
+            Divider(color = Color(0xFFE7E2DE))
             Text("SERVICE CATEGORY", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF666666))
             Box {
                 OutlinedButton(onClick = { categoryMenuExpanded = true }, modifier = Modifier.fillMaxWidth()) {
