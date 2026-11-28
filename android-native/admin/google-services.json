@@ -1,0 +1,46 @@
+{
+  "project_info": {
+    "project_number": "1015177858550",
+    "project_id": "zelpx-af340",
+    "storage_bucket": "zelpx-af340.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1015177858550:android:6cd403accd92cf58ec8bd7",
+        "android_client_info": { "package_name": "com.zelpx.admin.native" }
+      },
+      "oauth_client": [{ "client_id": "1015177858550-pck7mfupdjkkmqm5ht3ag9p382ej4d5h.apps.googleusercontent.com", "client_type": 3 }],
+      "api_key": [{ "current_key": "AIzaSyCFDN3-zG5CON8IKUEcIwR1yQ_YKPXWf4k" }],
+      "services": { "appinvite_service": { "other_platform_oauth_client": [{ "client_id": "1015177858550-pck7mfupdjkkmqm5ht3ag9p382ej4d5h.apps.googleusercontent.com", "client_type": 3 }] } }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1015177858550:android:dfbf0746424e896fec8bd7",
+        "android_client_info": { "package_name": "com.zelpx.app" }
+      },
+      "oauth_client": [{ "client_id": "1015177858550-pck7mfupdjkkmqm5ht3ag9p382ej4d5h.apps.googleusercontent.com", "client_type": 3 }],
+      "api_key": [{ "current_key": "AIzaSyCFDN3-zG5CON8IKUEcIwR1yQ_YKPXWf4k" }],
+      "services": { "appinvite_service": { "other_platform_oauth_client": [{ "client_id": "1015177858550-pck7mfupdjkkmqm5ht3ag9p382ej4d5h.apps.googleusercontent.com", "client_type": 3 }] } }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1015177858550:android:7004ed12cfa0541bec8bd7",
+        "android_client_info": { "package_name": "com.zelpx.contractor" }
+      },
+      "oauth_client": [{ "client_id": "1015177858550-pck7mfupdjkkmqm5ht3ag9p382ej4d5h.apps.googleusercontent.com", "client_type": 3 }],
+      "api_key": [{ "current_key": "AIzaSyCFDN3-zG5CON8IKUEcIwR1yQ_YKPXWf4k" }],
+      "services": { "appinvite_service": { "other_platform_oauth_client": [{ "client_id": "1015177858550-pck7mfupdjkkmqm5ht3ag9p382ej4d5h.apps.googleusercontent.com", "client_type": 3 }] } }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1015177858550:android:0cafa304ee422100ec8bd7",
+        "android_client_info": { "package_name": "com.zelpx.customer" }
+      },
+      "oauth_client": [{ "client_id": "1015177858550-pck7mfupdjkkmqm5ht3ag9p382ej4d5h.apps.googleusercontent.com", "client_type": 3 }],
+      "api_key": [{ "current_key": "AIzaSyCFDN3-zG5CON8IKUEcIwR1yQ_YKPXWf4k" }],
+      "services": { "appinvite_service": { "other_platform_oauth_client": [{ "client_id": "1015177858550-pck7mfupdjkkmqm5ht3ag9p382ej4d5h.apps.googleusercontent.com", "client_type": 3 }] } }
+    }
+  ],
+  "configuration_version": "1"
+}
