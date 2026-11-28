@@ -42,7 +42,5 @@ dependencies {
     implementation("androidx.compose.ui:ui-tooling-preview")
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-extended")
-    implementation("io.github.jan-tennert.supabase:auth-kt:3.9.0")
-    implementation("io.ktor:ktor-client-android:3.3.2")
     debugImplementation("androidx.compose.ui:ui-tooling")
 }
