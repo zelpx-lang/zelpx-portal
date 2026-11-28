@@ -3,6 +3,15 @@ plugins {
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
 }
+configurations.configureEach {
+    resolutionStrategy.eachDependency {
+        if (requested.group == "androidx.lifecycle") {
+            useVersion("2.9.4")
+            because("Keep AndroidX Lifecycle compatible with AGP 8.13.2 and compileSdk 36")
+        }
+    }
+}
+
 android {
     namespace = "com.zelpx.admin"
     compileSdk = 36
