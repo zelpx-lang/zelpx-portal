@@ -668,6 +668,9 @@ private fun AdminRecordScreen(record: AdminRecord, accessToken: String?, onBack:
     var actionError by remember { mutableStateOf("") }
     var blockReason by remember { mutableStateOf("") }
     var serviceCategory by remember(record.id) { mutableStateOf("") }
+    var categoryOptions by remember { mutableStateOf<List<String>>(emptyList()) }
+    var categoryMenuExpanded by remember { mutableStateOf(false) }
+    var urgencyMenuExpanded by remember { mutableStateOf(false) }
     var zipCode by remember(record.id) { mutableStateOf("") }
     var city by remember(record.id) { mutableStateOf("") }
     var state by remember(record.id) { mutableStateOf("") }
@@ -675,13 +678,19 @@ private fun AdminRecordScreen(record: AdminRecord, accessToken: String?, onBack:
     var zipStatus by remember { mutableStateOf("") }
     var zipBusy by remember { mutableStateOf(false) }
     val requestJson = remember(record.rawDetails) { runCatching { JSONObject(record.rawDetails) }.getOrDefault(JSONObject()) }
-    LaunchedEffect(record.id) {
+    LaunchedEffect(record.id, accessToken) {
         if (requestJson.has("service_type")) {
             serviceCategory = requestJson.optString("service_type")
             zipCode = requestJson.optString("service_zip_code")
             city = requestJson.optString("service_city")
             state = requestJson.optString("service_state")
             urgency = requestJson.optString("urgency").ifBlank { "Normal" }.replaceFirstChar { it.uppercase() }
+        }
+        accessToken?.let { token ->
+            categoryOptions = withContext(Dispatchers.IO) {
+                val rows = fetchSupabaseRows("service_categories", "select=name&is_active=eq.true&order=name.asc", token)
+                (0 until rows.length()).map { rows.getJSONObject(it).optString("name") }.filter { it.isNotBlank() }
+            }
         }
     }
     val isServiceRequest = requestJson.has("service_type") && requestJson.has("user_id")
@@ -708,7 +717,17 @@ private fun AdminRecordScreen(record: AdminRecord, accessToken: String?, onBack:
         if (isServiceRequest && requestJson.optString("status") == "new" && requestJson.optString("lead_id").isBlank()) {
             Divider(color = Color(0xFFE7E2DE))
             Text("SERVICE CATEGORY", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF666666))
-            OutlinedTextField(value = serviceCategory, onValueChange = { serviceCategory = it }, label = { Text("Service category") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            Box {
+                OutlinedButton(onClick = { categoryMenuExpanded = true }, modifier = Modifier.fillMaxWidth()) {
+                    Text(serviceCategory.ifBlank { "Select service category" }, modifier = Modifier.weight(1f))
+                    Text("⌄")
+                }
+                DropdownMenu(expanded = categoryMenuExpanded, onDismissRequest = { categoryMenuExpanded = false }) {
+                    categoryOptions.forEach { option ->
+                        DropdownMenuItem(text = { Text(option) }, onClick = { serviceCategory = option; categoryMenuExpanded = false })
+                    }
+                }
+            }
             Text("VERIFIED ZIP CODE", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF666666))
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(value = zipCode, onValueChange = { zipCode = it.filter(Char::isDigit).take(5); zipStatus = "" },
@@ -729,7 +748,17 @@ private fun AdminRecordScreen(record: AdminRecord, accessToken: String?, onBack:
             if (zipStatus.isNotBlank()) Text(zipStatus, color = if (zipStatus.startsWith("ZIP verified")) Color(0xFF247A43) else Color(0xFFB3261E), fontSize = 12.sp)
             OutlinedTextField(value = city, onValueChange = { city = it }, label = { Text("Verified city") }, singleLine = true, modifier = Modifier.fillMaxWidth())
             OutlinedTextField(value = state, onValueChange = { state = it }, label = { Text("State") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(value = urgency, onValueChange = { urgency = it }, label = { Text("Urgency") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            Box {
+                OutlinedButton(onClick = { urgencyMenuExpanded = true }, modifier = Modifier.fillMaxWidth()) {
+                    Text("Urgency: $urgency", modifier = Modifier.weight(1f))
+                    Text("⌄")
+                }
+                DropdownMenu(expanded = urgencyMenuExpanded, onDismissRequest = { urgencyMenuExpanded = false }) {
+                    listOf("Normal", "Urgent", "Emergency").forEach { option ->
+                        DropdownMenuItem(text = { Text(option) }, onClick = { urgency = option; urgencyMenuExpanded = false })
+                    }
+                }
+            }
             Text("LEAD PRICE (USD) — ADMIN SETS PRICE", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF666666))
             OutlinedTextField(value = priceText, onValueChange = { priceText = it.filter { c -> c.isDigit() || c == '.' } },
                 label = { Text("Enter lead price") }, singleLine = true, modifier = Modifier.fillMaxWidth())
