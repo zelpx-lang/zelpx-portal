@@ -406,7 +406,7 @@ private fun AdminDashboard(accessToken: String?, onSignOut: () -> Unit) {
 
     if (selectedSection != null) {
         if (selectedRecord != null) {
-            AdminRecordScreen(record = selectedRecord!!, onBack = { selectedRecord = null })
+            AdminRecordScreen(record = selectedRecord!!, accessToken = accessToken, onBack = { selectedRecord = null }, onActionComplete = { selectedRecord = null; selectedSection = null; refresh() })
         } else {
             if (selectedSection == "Notification Settings") {
                 NotificationSettingsScreen(onBack = { selectedSection = null })
@@ -646,8 +646,14 @@ private fun AdminSectionScreen(
 }
 
 @Composable
-private fun AdminRecordScreen(record: AdminRecord, onBack: () -> Unit) {
+private fun AdminRecordScreen(record: AdminRecord, accessToken: String?, onBack: () -> Unit, onActionComplete: () -> Unit) {
     BackHandler(onBack = onBack)
+    val scope = rememberCoroutineScope()
+    var priceText by remember { mutableStateOf("") }
+    var actionBusy by remember { mutableStateOf(false) }
+    var actionError by remember { mutableStateOf("") }
+    val requestJson = remember(record.rawDetails) { runCatching { JSONObject(record.rawDetails) }.getOrDefault(JSONObject()) }
+    val isServiceRequest = requestJson.has("service_type") && requestJson.has("user_id")
     Column(
         modifier = Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
@@ -668,14 +674,83 @@ private fun AdminRecordScreen(record: AdminRecord, onBack: () -> Unit) {
                 lineHeight = 21.sp
             )
         }
+        if (isServiceRequest && requestJson.optString("status") == "new" && requestJson.optString("lead_id").isBlank()) {
+            Divider(color = Color(0xFFE7E2DE))
+            Text("Review before approval", fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = Ink)
+            Text("Check the service type, full address, ZIP code, city, state, urgency, customer details and project description above. Publishing is blocked if verified location coordinates or required customer details are missing.", color = Color(0xFF666666), fontSize = 13.sp)
+            OutlinedTextField(value = priceText, onValueChange = { priceText = it.filter { c -> c.isDigit() || c == '.' } },
+                label = { Text("Lead price (USD)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            Button(onClick = {
+                val token = accessToken
+                val amount = priceText.toBigDecimalOrNull()
+                if (token == null) actionError = "Admin session expired. Sign in again."
+                else if (amount == null || amount <= java.math.BigDecimal.ZERO) actionError = "Enter a valid lead price."
+                else scope.launch {
+                    actionBusy = true; actionError = ""
+                    try {
+                        withContext(Dispatchers.IO) {
+                            val latitude = requestJson.optDouble("service_latitude", Double.NaN)
+                            val longitude = requestJson.optDouble("service_longitude", Double.NaN)
+                            if (latitude.isNaN() || longitude.isNaN()) error("Verified location coordinates are missing. Do not publish this request yet.")
+                            val payload = JSONObject()
+                                .put("p_request_id", record.id)
+                                .put("p_zip_code", requestJson.optString("service_zip_code"))
+                                .put("p_city", requestJson.optString("service_city"))
+                                .put("p_state", requestJson.optString("service_state"))
+                                .put("p_urgency", requestJson.optString("urgency").ifBlank { "normal" })
+                                .put("p_price_cents", amount.multiply(java.math.BigDecimal(100)).toInt())
+                                .put("p_service_category", requestJson.optString("service_type"))
+                                .put("p_latitude", latitude).put("p_longitude", longitude)
+                            callSupabaseRpc("admin_publish_service_request", payload, token)
+                        }
+                        onActionComplete()
+                    } catch (e: Exception) { actionError = e.message ?: "Unable to publish request." }
+                    finally { actionBusy = false }
+                }
+            }, enabled = !actionBusy && priceText.isNotBlank(), modifier = Modifier.fillMaxWidth()) {
+                if (actionBusy) CircularProgressIndicator(Modifier.size(18.dp), color = Color.White, strokeWidth = 2.dp) else Text("Approve & Publish Lead")
+            }
+            OutlinedButton(onClick = {
+                val token = accessToken ?: return@OutlinedButton
+                scope.launch {
+                    actionBusy = true; actionError = ""
+                    try {
+                        withContext(Dispatchers.IO) { callSupabaseRpc("admin_decline_service_request", JSONObject().put("p_request_id", record.id), token) }
+                        onActionComplete()
+                    } catch (e: Exception) { actionError = e.message ?: "Unable to decline request." }
+                    finally { actionBusy = false }
+                }
+            }, enabled = !actionBusy, modifier = Modifier.fillMaxWidth()) { Text("Decline Request", color = Color(0xFFB3261E)) }
+            if (actionError.isNotBlank()) Text(actionError, color = Color(0xFFB3261E), fontSize = 13.sp)
+        }
     }
+}
+
+private fun callSupabaseRpc(functionName: String, payload: JSONObject, accessToken: String): String {
+    val connection = URL("$SUPABASE_URL/rest/v1/rpc/$functionName").openConnection() as HttpURLConnection
+    try {
+        connection.requestMethod = "POST"
+        connection.doOutput = true
+        connection.connectTimeout = 15000
+        connection.readTimeout = 20000
+        connection.setRequestProperty("apikey", SUPABASE_PUBLISHABLE_KEY)
+        connection.setRequestProperty("Authorization", "Bearer $accessToken")
+        connection.setRequestProperty("Content-Type", "application/json")
+        connection.setRequestProperty("Accept", "application/json")
+        connection.outputStream.use { it.write(payload.toString().toByteArray(Charsets.UTF_8)) }
+        val status = connection.responseCode
+        val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+        val body = stream.bufferedReader().use { it.readText() }
+        if (status !in 200..299) error(runCatching { JSONObject(body).optString("message") }.getOrDefault(body).ifBlank { "Admin action failed (HTTP $status)." })
+        return body
+    } finally { connection.disconnect() }
 }
 
 private fun loadAdminSection(title: String, accessToken: String): List<AdminRecord> {
     val config = when (title) {
         "Contractors" -> Triple("contractors", "select=id,company_name,email,contractor_phone,verification_status,service_address,service_city,service_state,service_zip_code,has_license,license_number,license_state,license_review_status,created_at", "created_at")
         "Customers" -> Triple("profiles", "select=id,full_name,phone,customer_address,customer_city,customer_state,customer_zip_code,customer_account_status,created_at&role=eq.customer", "created_at")
-        "Incoming Leads" -> Triple("service_requests", "select=id,service_type,description,status,created_at,property_address,service_city,service_state,service_zip_code,urgency,request_type,lead_id,user_id", "created_at")
+        "Incoming Leads" -> Triple("service_requests", "select=id,service_type,description,status,created_at,property_address,preferred_time,service_city,service_state,service_zip_code,service_latitude,service_longitude,urgency,request_type,lead_id,user_id,customer_budget_cents,customer_budget_choice", "created_at")
         "Lead Pricing" -> Triple("service_categories", "select=id,name,slug,is_active,created_at", "created_at")
         "Contractor Activity" -> Triple("contractor_change_requests", "select=id,contractor_id,user_id,request_type,requested_changes,status,admin_note,reviewed_at,created_at", "created_at")
         "Payments & Revenue" -> Triple("lead_purchases", "select=id,lead_id,contractor_id,price_cents,purchased_at,hidden_at,retention_kept_at", "purchased_at")
