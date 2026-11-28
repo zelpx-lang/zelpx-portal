@@ -1,6 +1,9 @@
 package com.zelpx.customer
 
 import android.os.Bundle
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
@@ -47,6 +50,9 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent { LoginScreen() }
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 4101)
+        }
     }
 }
 
@@ -76,6 +82,7 @@ private fun LoginScreen() {
                     val role = withContext(Dispatchers.IO) { verifyRole(session.userId, session.accessToken) }
                     if (role == REQUIRED_ROLE) {
                         writeSecureToken(context, session.refreshToken)
+                        registerZelpxFcmToken(context, session.accessToken)
                         signedIn = true
                         message = "Secure session restored."
                     } else {
@@ -162,7 +169,8 @@ private fun LoginScreen() {
                                         } else {
                                             clearSavedSession(context)
                                         }
-                                        signedIn = true
+                                        registerZelpxFcmToken(context, session.accessToken)
+                        signedIn = true
                                         password = ""
                                         message = "Account access verified."
                                     } catch (e: Exception) {
