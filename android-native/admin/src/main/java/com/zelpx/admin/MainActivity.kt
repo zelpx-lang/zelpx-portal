@@ -704,6 +704,8 @@ private fun AdminRecordScreen(record: AdminRecord, accessToken: String?, onBack:
     val isCustomer = requestJson.optString("role") == "customer"
     val isChangeRequest = requestJson.has("request_type") && requestJson.has("requested_changes")
     val isProtectionClaim = requestJson.has("purchase_id") && requestJson.has("reason")
+    val isMaintenanceSetting = requestJson.has("maintenance_mode")
+    val isServiceCategory = requestJson.has("is_active") && requestJson.has("slug")
     val isBlocked = requestJson.optString("account_status") == "blocked"
     val customerBlocked = requestJson.optString("customer_account_status") == "blocked"
     val requestedChanges = requestJson.optJSONObject("requested_changes") ?: JSONObject()
@@ -715,6 +717,19 @@ private fun AdminRecordScreen(record: AdminRecord, accessToken: String?, onBack:
             actionError = ""
             try {
                 withContext(Dispatchers.IO) { callSupabaseRpc(functionName, payload, token) }
+                onActionComplete()
+            } catch (e: Exception) { actionError = e.message ?: failure }
+            finally { actionBusy = false }
+        }
+    }
+    fun runAdminPatch(table: String, payload: JSONObject, failure: String) {
+        val token = accessToken
+        if (token == null) { actionError = "Admin session expired. Sign in again."; return }
+        scope.launch {
+            actionBusy = true
+            actionError = ""
+            try {
+                withContext(Dispatchers.IO) { patchSupabaseRow(table, record.id, payload, token) }
                 onActionComplete()
             } catch (e: Exception) { actionError = e.message ?: failure }
             finally { actionBusy = false }
@@ -940,6 +955,36 @@ private fun AdminRecordScreen(record: AdminRecord, accessToken: String?, onBack:
                     "Unable to decline contractor changes.")
             }, enabled = !actionBusy, modifier = Modifier.fillMaxWidth()) { Text("Decline Changes") }
         }
+        if (isMaintenanceSetting) {
+            Divider(color = Color(0xFFE7E2DE))
+            Text("Maintenance controls", fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = Ink)
+            Text(if (requestJson.optBoolean("maintenance_mode")) "Maintenance mode is ON" else "Maintenance mode is OFF",
+                color = if (requestJson.optBoolean("maintenance_mode")) Color(0xFFB3261E) else Color(0xFF247A43))
+            OutlinedTextField(value = blockReason, onValueChange = { blockReason = it },
+                label = { Text("Maintenance message") }, modifier = Modifier.fillMaxWidth())
+            Button(onClick = {
+                runAdminPatch("site_settings",
+                    JSONObject().put("maintenance_mode", !requestJson.optBoolean("maintenance_mode"))
+                        .put("maintenance_message", blockReason.trim().ifBlank { "ZELPX is temporarily unavailable for maintenance." })
+                        .put("updated_at", java.time.Instant.now().toString()),
+                    "Unable to update maintenance mode.")
+            }, enabled = !actionBusy, modifier = Modifier.fillMaxWidth(),
+                colors = ButtonDefaults.buttonColors(containerColor = if (requestJson.optBoolean("maintenance_mode")) Color(0xFF247A43) else ZelpxOrange)) {
+                Text(if (requestJson.optBoolean("maintenance_mode")) "Turn Maintenance OFF" else "Turn Maintenance ON")
+            }
+        }
+        if (isServiceCategory) {
+            Divider(color = Color(0xFFE7E2DE))
+            Text("Category controls", fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = Ink)
+            Text(if (requestJson.optBoolean("is_active")) "Category is active" else "Category is inactive",
+                color = if (requestJson.optBoolean("is_active")) Color(0xFF247A43) else Color(0xFFB3261E))
+            Button(onClick = {
+                runAdminPatch("service_categories", JSONObject().put("is_active", !requestJson.optBoolean("is_active")),
+                    "Unable to update service category.")
+            }, enabled = !actionBusy, modifier = Modifier.fillMaxWidth()) {
+                Text(if (requestJson.optBoolean("is_active")) "Deactivate Category" else "Activate Category")
+            }
+        }
         if (isProtectionClaim && requestJson.optString("status") !in listOf("refunded", "refund_rejected")) {
             Divider(color = Color(0xFFE7E2DE))
             Text("Lead protection decision", fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = Ink)
@@ -984,6 +1029,28 @@ private fun lookupUsZipDetails(zip: String): JSONObject {
         return JSONObject().put("city", place.optString("place name")).put("state", place.optString("state abbreviation"))
             .put("latitude", place.optString("latitude").toDoubleOrNull() ?: error("ZIP lookup did not return latitude."))
             .put("longitude", place.optString("longitude").toDoubleOrNull() ?: error("ZIP lookup did not return longitude."))
+    } finally { connection.disconnect() }
+}
+
+private fun patchSupabaseRow(table: String, id: String, payload: JSONObject, accessToken: String) {
+    val encodedId = java.net.URLEncoder.encode(id, "UTF-8")
+    val connection = URL("$SUPABASE_URL/rest/v1/$table?id=eq.$encodedId").openConnection() as HttpURLConnection
+    try {
+        connection.requestMethod = "PATCH"
+        connection.doOutput = true
+        connection.connectTimeout = 15000
+        connection.readTimeout = 20000
+        connection.setRequestProperty("apikey", SUPABASE_PUBLISHABLE_KEY)
+        connection.setRequestProperty("Authorization", "Bearer $accessToken")
+        connection.setRequestProperty("Content-Type", "application/json")
+        connection.setRequestProperty("Prefer", "return=minimal")
+        connection.outputStream.use { it.write(payload.toString().toByteArray(Charsets.UTF_8)) }
+        val status = connection.responseCode
+        if (status !in 200..299) {
+            val stream = connection.errorStream
+            val body = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
+            error(runCatching { JSONObject(body).optString("message") }.getOrDefault(body).ifBlank { "Admin update failed (HTTP $status)." })
+        }
     } finally { connection.disconnect() }
 }
 
