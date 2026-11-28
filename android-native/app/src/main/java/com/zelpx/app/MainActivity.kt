@@ -17,7 +17,6 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
-import android.widget.Button
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ProgressBar
@@ -37,8 +36,7 @@ class MainActivity : ComponentActivity() {
 
     private enum class Role(val label: String, val path: String, val detail: String) {
         CUSTOMER("Customer", "/customer", "Post a home project and connect with professionals"),
-        CONTRACTOR("Contractor", "/contractor", "Find service requests and grow your business"),
-        ADMIN("Admin", "/admin", "Secure administration access")
+        CONTRACTOR("Contractor", "/contractor", "Find service requests and grow your business")
     }
 
     private val picker = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -89,7 +87,7 @@ class MainActivity : ComponentActivity() {
             typeface = Typeface.create("sans-serif-black", Typeface.BOLD); gravity = Gravity.CENTER
         }, matchWrap())
         page.addView(TextView(this).apply {
-            text = "Home services,\nsimplified."; textSize = 27f; setTextColor(dark)
+            text = "Home services,\\nsimplified."; textSize = 27f; setTextColor(dark)
             typeface = Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER
             setPadding(0, dp(20), 0, dp(8))
         }, matchWrap())
@@ -99,10 +97,6 @@ class MainActivity : ComponentActivity() {
         }, matchWrap())
         page.addView(roleCard(Role.CUSTOMER), matchWrap(dp(14)))
         page.addView(roleCard(Role.CONTRACTOR), matchWrap(dp(14)))
-        page.addView(Button(this).apply {
-            text = "Admin sign in"; isAllCaps = false; setTextColor(muted)
-            setBackgroundColor(Color.TRANSPARENT); setOnClickListener { openRole(Role.ADMIN) }
-        }, matchWrap(dp(18)))
         page.addView(TextView(this).apply {
             text = "Trusted connections for home projects"; textSize = 12f
             setTextColor(muted); gravity = Gravity.CENTER; setPadding(0, dp(24), 0, 0)
@@ -149,8 +143,10 @@ class MainActivity : ComponentActivity() {
             text = "ZELPX"; textSize = 20f; setTextColor(orange)
             typeface = Typeface.create("sans-serif-black", Typeface.BOLD)
         }, LinearLayout.LayoutParams(0, dp(46), 1f))
-        toolbar.addView(Button(this).apply {
-            text = "Switch role"; isAllCaps = false; textSize = 13f
+        toolbar.addView(TextView(this).apply {
+            text = "Switch role"; textSize = 13f; setTextColor(orange)
+            gravity = Gravity.CENTER; setPadding(dp(10), dp(10), dp(10), dp(10))
+            isClickable = true; isFocusable = true
             setOnClickListener { showRoles() }
         }, LinearLayout.LayoutParams(-2, -2))
         shell.addView(toolbar, matchWrap())
