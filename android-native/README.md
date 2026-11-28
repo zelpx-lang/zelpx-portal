@@ -1,30 +1,31 @@
-# ZELPX Android clients
+# ZELPX Android app
 
-Three separate Android packages load the corresponding first-party ZELPX browser application:
-- Customer: `https://app.zelpx.com/customer`
-- Contractor: `https://app.zelpx.com/contractor`
-- Admin: `https://app.zelpx.com/admin`
+This branch builds one Android application with a native role-selection screen:
+- Customer → https://app.zelpx.com/customer
+- Contractor → https://app.zelpx.com/contractor
+- Admin → https://app.zelpx.com/admin
 
-The browser application remains the source of truth for authentication, role checks,
-profiles, lead workflows, pricing, verification, payments, and admin operations.
-The Android client provides a native app container with WebView, persistent web
-cookies/storage, in-app navigation, progress feedback, and file selection for web forms.
-This avoids maintaining a second, divergent implementation of business rules.
+The existing first-party web product remains the source of truth for authentication,
+authorization, profiles, leads, pricing, verification, messaging, payments, and admin
+operations. Backend permissions remain mandatory; hiding a native entry point is not
+an authorization boundary.
+
+The Android shell provides the unified launcher, in-app navigation, loading feedback,
+persistent WebView cookies/storage, and file selection for supported web forms. Native
+push registration and native implementations of all website screens are not yet included.
 
 ## Build
 Use JDK 17 and Android SDK Platform 36:
 ```bash
-gradle :customer:assembleDebug
-gradle :contractor:assembleDebug
-gradle :admin:assembleDebug
+gradle :app:assembleDebug
 ```
 
-## Release checks
-Before publishing, test each app on real Android devices: sign-in/sign-out, password
-recovery, account role restrictions, all primary workflows, external links, file chooser,
-back navigation, payment redirects, and notification behavior. Android WebView push
-behavior must be validated separately; native Firebase messaging services are not a
-substitute for a verified end-to-end notification flow.
+Package: `com.zelpx.app`
 
-Only trusted HTTPS ZELPX hosts are kept inside the app. Other web links open externally.
-No Supabase service-role keys or payment secrets belong in the Android apps.
+## Google Play release checklist
+Test on physical Android devices: all three role logins and role restrictions, password
+recovery, session persistence, lead/account workflows, file selection, payment redirects,
+external links, back navigation, rotation, app lifecycle, notification permission, and
+end-to-end push delivery. A debug APK is not a Play Store release. A signed Android App
+Bundle, privacy/data-safety disclosures, store assets, and final policy checks remain.
+Never put Supabase service-role keys or payment secrets in the app.
