@@ -2,13 +2,12 @@ plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
-    id("com.google.gms.google-services")
 }
 android {
     namespace = "com.zelpx.app"
     compileSdk = 36
     defaultConfig {
-        applicationId = "com.zelpx.app"
+        applicationId = "com.zelpx.mobile"
         minSdk = 24
         targetSdk = 36
         versionCode = 1
@@ -29,7 +28,5 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-extended")
     debugImplementation("androidx.compose.ui:ui-tooling")
-    implementation(platform("com.google.firebase:firebase-bom:35.2.0"))
-    implementation("com.google.firebase:firebase-messaging")
     implementation("androidx.core:core-ktx:1.17.0")
 }
