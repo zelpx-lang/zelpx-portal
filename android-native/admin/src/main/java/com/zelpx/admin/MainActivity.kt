@@ -376,6 +376,9 @@ private fun AdminDashboard(accessToken: String?, onSignOut: () -> Unit) {
     var errorText by remember { mutableStateOf("") }
     var selectedSection by remember { mutableStateOf<String?>(null) }
     var selectedRecord by remember { mutableStateOf<AdminRecord?>(null) }
+    var unreadCounts by remember { mutableStateOf<Map<String, Int>>(emptyMap()) }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val seenPrefs = remember { context.getSharedPreferences("zelpx_admin_seen_sections", android.content.Context.MODE_PRIVATE) }
     val scope = rememberCoroutineScope()
 
     fun refresh() {
@@ -385,6 +388,7 @@ private fun AdminDashboard(accessToken: String?, onSignOut: () -> Unit) {
             errorText = ""
             try {
                 metrics = withContext(Dispatchers.IO) { loadAdminMetrics(token) }
+                unreadCounts = withContext(Dispatchers.IO) { loadUnreadSectionCounts(token, seenPrefs) }
             } catch (e: Exception) {
                 errorText = e.message ?: "Unable to load dashboard data."
             } finally {
@@ -407,6 +411,7 @@ private fun AdminDashboard(accessToken: String?, onSignOut: () -> Unit) {
             if (selectedSection == "Notification Settings") {
                 NotificationSettingsScreen(onBack = { selectedSection = null })
             } else {
+                LaunchedEffect(selectedSection) { selectedSection?.let { seenPrefs.edit().putLong("seen_$it", System.currentTimeMillis()).apply() } }
                 AdminSectionScreen(
                     title = selectedSection!!,
                     accessToken = accessToken,
@@ -485,12 +490,49 @@ private fun AdminDashboard(accessToken: String?, onSignOut: () -> Unit) {
                         Text(title, fontWeight = FontWeight.SemiBold, color = Ink)
                         Text(subtitle, fontSize = 12.sp, color = Color(0xFF666666))
                     }
+                    val unread = unreadCounts[title] ?: 0
+                    if (unread > 0) {
+                        Surface(color = ZelpxOrange, shape = androidx.compose.foundation.shape.CircleShape) {
+                            Text(if (unread > 99) "99+" else unread.toString(), color = Color.White, fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp))
+                        }
+                        Spacer(Modifier.width(8.dp))
+                    }
                     Text("›", color = ZelpxOrange, fontSize = 25.sp)
                 }
             }
         }
         OutlinedButton(onClick = onSignOut, modifier = Modifier.fillMaxWidth()) { Text("Sign out") }
     }
+}
+
+private fun loadUnreadSectionCounts(accessToken: String, prefs: android.content.SharedPreferences): Map<String, Int> {
+    val now = System.currentTimeMillis()
+    val sections = listOf(
+        Triple("Contractors", "contractors", "created_at"),
+        Triple("Customers", "profiles", "created_at"),
+        Triple("Incoming Leads", "service_requests", "created_at"),
+        Triple("Lead Pricing", "service_categories", "created_at"),
+        Triple("Contractor Activity", "contractor_change_requests", "created_at"),
+        Triple("Payments & Revenue", "lead_purchases", "purchased_at"),
+        Triple("Fraud Protection", "lead_protection_claims", "created_at"),
+        Triple("Maintenance Mode", "site_settings", "updated_at")
+    )
+    val result = LinkedHashMap<String, Int>()
+    sections.forEach { (section, table, timeColumn) ->
+        val seen = prefs.getLong("seen_$section", 0L)
+        val since = if (seen == 0L) now - 86400000L else seen
+        val iso = java.time.Instant.ofEpochMilli(since).toString()
+        val filter = buildString {
+            append(timeColumn + "=gt." + java.net.URLEncoder.encode(iso, "UTF-8"))
+            when (section) {
+                "Incoming Leads" -> append("&status=eq.new&lead_id=is.null")
+                "Contractor Activity", "Fraud Protection" -> append("&status=eq.pending")
+            }
+        }
+        result[section] = runCatching { fetchSupabaseCount(table, filter, accessToken) }.getOrDefault(0)
+    }
+    return result
 }
 
 private data class AdminRecord(
