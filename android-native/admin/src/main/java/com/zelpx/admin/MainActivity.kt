@@ -533,10 +533,16 @@ private fun AdminRecordScreen(record: AdminRecord, onBack: () -> Unit) {
         TextButton(onClick = onBack) { Text("‹ Back to list", color = ZelpxOrange) }
         Text(record.title, fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Ink)
         if (record.subtitle.isNotBlank()) Text(record.subtitle, color = ZelpxOrange)
-        if (record.details.isNotBlank()) Text(record.details, color = Color(0xFF626262))
-        Divider(color = Color(0xFFE7E2DE))
-        Text("Record details", fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = Ink)
-        Text(record.rawDetails, color = Color(0xFF555555), fontSize = 12.sp)
+        if (record.details.isNotBlank()) {
+            Divider(color = Color(0xFFE7E2DE))
+            Text("Details", fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = Ink)
+            Text(
+                record.details.replace("\\n", "\n").replace("\\r", ""),
+                color = Color(0xFF555555),
+                fontSize = 14.sp,
+                lineHeight = 21.sp
+            )
+        }
     }
 }
 
