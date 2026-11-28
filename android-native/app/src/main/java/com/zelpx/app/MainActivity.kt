@@ -127,9 +127,9 @@ private fun ZELPXHome(onCustomer: () -> Unit, onContractor: () -> Unit, onBrowse
             Text("A BETTER WAY TO GET IT DONE", color = Orange, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.4.sp)
             Text("From idea to done.", color = Ink, fontSize = 26.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 7.dp, bottom = 14.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                BenefitCard("01", "Post your project", "Share what needs to be done.")
-                BenefitCard("02", "Meet local pros", "Explore the right service options.")
-                BenefitCard("03", "Choose with confidence", "Move forward on your terms.")
+                BenefitCard("01", "Post your project", "Share what needs to be done.", Modifier.weight(1f))
+                BenefitCard("02", "Meet local pros", "Explore the right service options.", Modifier.weight(1f))
+                BenefitCard("03", "Choose with confidence", "Move forward on your terms.", Modifier.weight(1f))
             }
 
             Spacer(Modifier.height(24.dp))
@@ -174,8 +174,7 @@ private fun HeroCard(onBrowse: () -> Unit) {
                 }
             }
             Spacer(Modifier.height(20.dp))
-            Text("Make your next
-home project happen.", color = White, fontSize = 34.sp, lineHeight = 37.sp, fontWeight = FontWeight.Black, letterSpacing = (-1.2).sp)
+            Text("Make your next\\nhome project happen.", color = White, fontSize = 34.sp, lineHeight = 37.sp, fontWeight = FontWeight.Black, letterSpacing = (-1.2).sp)
             Text("Discover local professionals for the work that matters at home.", color = Color(0xFFE7DCD4), fontSize = 14.sp, lineHeight = 21.sp, modifier = Modifier.padding(top = 12.dp))
             Spacer(Modifier.height(20.dp))
             Button(
@@ -231,8 +230,8 @@ private fun AudienceCard(
 }
 
 @Composable
-private fun BenefitCard(number: String, title: String, description: String) {
-    Surface(color = Color(0xFFECE8E0), shape = RoundedCornerShape(16.dp), modifier = Modifier.weight(1f)) {
+private fun BenefitCard(number: String, title: String, description: String, modifier: Modifier = Modifier) {
+    Surface(color = Color(0xFFECE8E0), shape = RoundedCornerShape(16.dp), modifier = modifier) {
         Column(Modifier.padding(11.dp)) {
             Text(number, color = Orange, fontSize = 10.sp, fontWeight = FontWeight.Black)
             Text(title, color = Ink, fontSize = 12.sp, lineHeight = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
