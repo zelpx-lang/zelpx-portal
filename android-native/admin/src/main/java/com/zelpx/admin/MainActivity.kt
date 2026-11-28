@@ -60,6 +60,7 @@ private fun AdminLoginScreen() {
     var passwordVisible by remember { mutableStateOf(false) }
     var rememberDevice by remember { mutableStateOf(false) }
     var autoLoginChecked by remember { mutableStateOf(false) }
+    var accessToken by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
 
     LaunchedEffect(Unit) {
@@ -75,6 +76,7 @@ private fun AdminLoginScreen() {
                     val role = withContext(Dispatchers.IO) { verifyAdminRole(session.userId, session.accessToken) }
                     if (role == "admin") {
                         writeSecureToken(context, session.refreshToken)
+                        accessToken = session.accessToken
                         signedIn = true
                         message = "Secure session restored."
                     } else {
@@ -161,6 +163,7 @@ private fun AdminLoginScreen() {
                                             verifyAdminRole(session.userId, session.accessToken)
                                         }
                                         if (role != "admin") error("This account does not have administrator access.")
+                                        accessToken = session.accessToken
                                         if (rememberDevice) {
                                             writeSecureToken(context, session.refreshToken)
                                             context.getSharedPreferences(PREFS, android.content.Context.MODE_PRIVATE)
@@ -186,18 +189,16 @@ private fun AdminLoginScreen() {
                         else Text("Sign in", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
                     }
                 } else {
-                    Spacer(Modifier.height(20.dp))
-                    Text("Supabase authenticated this account and its profiles.role is admin.", color = Color(0xFF626262))
-                    Spacer(Modifier.height(20.dp))
-                    OutlinedButton(
-                        onClick = {
+                    AdminDashboard(
+                        accessToken = accessToken,
+                        onSignOut = {
                             clearSavedSession(context)
+                            accessToken = null
                             signedIn = false
                             rememberDevice = false
                             message = "You have been signed out."
-                        },
-                        modifier = Modifier.fillMaxWidth()
-                    ) { Text("Sign out") }
+                        }
+                    )
                 }
                 if (message.isNotBlank()) {
                     Spacer(Modifier.height(16.dp))
@@ -307,4 +308,178 @@ private fun readSecureToken(context: android.content.Context): String? {
 
 private fun clearSavedSession(context: android.content.Context) {
     context.getSharedPreferences(PREFS, android.content.Context.MODE_PRIVATE).edit().clear().apply()
+}
+
+
+private data class AdminMetrics(
+    val customers: Int = 0,
+    val contractors: Int = 0,
+    val leads: Int = 0,
+    val purchases: Int = 0,
+    val revenueCents: Long = 0L
+)
+
+@Composable
+private fun AdminDashboard(accessToken: String?, onSignOut: () -> Unit) {
+    var metrics by remember { mutableStateOf<AdminMetrics?>(null) }
+    var loading by remember { mutableStateOf(false) }
+    var errorText by remember { mutableStateOf("") }
+    val scope = rememberCoroutineScope()
+
+    fun refresh() {
+        val token = accessToken ?: return
+        scope.launch {
+            loading = true
+            errorText = ""
+            try {
+                metrics = withContext(Dispatchers.IO) { loadAdminMetrics(token) }
+            } catch (e: Exception) {
+                errorText = e.message ?: "Unable to load dashboard data."
+            } finally {
+                loading = false
+            }
+        }
+    }
+
+    LaunchedEffect(accessToken) { refresh() }
+
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 28.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text("Admin Dashboard", fontSize = 23.sp, fontWeight = FontWeight.Bold, color = Ink)
+                Text("Marketplace overview", color = Color(0xFF666666), fontSize = 14.sp)
+            }
+            TextButton(onClick = { refresh() }, enabled = !loading) {
+                Text("Refresh", color = ZelpxOrange)
+            }
+        }
+        if (loading && metrics == null) {
+            LinearProgressIndicator(modifier = Modifier.fillMaxWidth(), color = ZelpxOrange)
+            Text("Loading live marketplace data…", color = Color(0xFF666666))
+        }
+        metrics?.let { m ->
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                MetricCard("Customers", m.customers.toString(), Modifier.weight(1f))
+                MetricCard("Contractors", m.contractors.toString(), Modifier.weight(1f))
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                MetricCard("Total leads", m.leads.toString(), Modifier.weight(1f))
+                MetricCard("Lead purchases", m.purchases.toString(), Modifier.weight(1f))
+            }
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = Color.White)
+            ) {
+                Column(Modifier.padding(18.dp)) {
+                    Text("Lead sales revenue", color = Color(0xFF666666), fontSize = 13.sp)
+                    Text("$" + "%.2f".format(m.revenueCents / 100.0), fontSize = 27.sp, fontWeight = FontWeight.Bold, color = Ink)
+                    Text("Based on recorded lead purchases", color = Color(0xFF777777), fontSize = 12.sp)
+                }
+            }
+        }
+        if (errorText.isNotBlank()) {
+            Text(errorText, color = Color(0xFFB3261E), fontSize = 13.sp)
+            TextButton(onClick = { refresh() }) { Text("Try again", color = ZelpxOrange) }
+        }
+        Text("Management", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Ink)
+        val sections = listOf(
+            "Contractors" to "Review, approve and manage contractor accounts",
+            "Customers" to "View and manage customer accounts",
+            "Incoming Leads" to "Review, publish and manage service requests",
+            "Lead Pricing" to "Manage category and ZIP-code pricing",
+            "Contractor Activity" to "Review profile changes and notifications",
+            "Payments & Revenue" to "Review purchases, balances and revenue",
+            "Fraud Protection" to "Review suspicious requests and protection claims",
+            "Maintenance Mode" to "Control marketplace maintenance"
+        )
+        sections.forEach { (title, subtitle) ->
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = Color.White)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(title, fontWeight = FontWeight.SemiBold, color = Ink)
+                        Text(subtitle, fontSize = 12.sp, color = Color(0xFF666666))
+                    }
+                    Text("›", color = ZelpxOrange, fontSize = 25.sp)
+                }
+            }
+        }
+        OutlinedButton(onClick = onSignOut, modifier = Modifier.fillMaxWidth()) {
+            Text("Sign out")
+        }
+    }
+}
+
+@Composable
+private fun MetricCard(label: String, value: String, modifier: Modifier = Modifier) {
+    Card(modifier = modifier, colors = CardDefaults.cardColors(containerColor = Color.White)) {
+        Column(Modifier.fillMaxWidth().padding(16.dp)) {
+            Text(label, color = Color(0xFF666666), fontSize = 12.sp)
+            Text(value, color = Ink, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+        }
+    }
+}
+
+private fun loadAdminMetrics(accessToken: String): AdminMetrics {
+    val customers = fetchSupabaseCount("profiles", "role=eq.customer", accessToken)
+    val contractors = fetchSupabaseCount("contractors", null, accessToken)
+    val leads = fetchSupabaseCount("leads", null, accessToken)
+    val purchaseRows = fetchSupabaseRows("lead_purchases", "select=price_cents", accessToken)
+    var revenue = 0L
+    for (i in 0 until purchaseRows.length()) {
+        revenue += purchaseRows.getJSONObject(i).optLong("price_cents", 0L)
+    }
+    return AdminMetrics(customers, contractors, leads, purchaseRows.length(), revenue)
+}
+
+private fun fetchSupabaseCount(table: String, filter: String?, accessToken: String): Int {
+    val query = buildString {
+        append("select=id")
+        if (!filter.isNullOrBlank()) append("&").append(filter)
+    }
+    val connection = URL("$SUPABASE_URL/rest/v1/$table?$query").openConnection() as HttpURLConnection
+    try {
+        connection.requestMethod = "GET"
+        connection.connectTimeout = 15000
+        connection.readTimeout = 15000
+        connection.setRequestProperty("apikey", SUPABASE_PUBLISHABLE_KEY)
+        connection.setRequestProperty("Authorization", "Bearer $accessToken")
+        connection.setRequestProperty("Prefer", "count=exact")
+        connection.setRequestProperty("Range", "0-0")
+        val status = connection.responseCode
+        val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+        val body = stream.bufferedReader().use { it.readText() }
+        if (status !in 200..299) error("Dashboard query failed for $table (HTTP $status): $body")
+        val contentRange = connection.getHeaderField("Content-Range")
+        return contentRange?.substringAfter("/")?.toIntOrNull() ?: JSONArray(body).length()
+    } finally {
+        connection.disconnect()
+    }
+}
+
+private fun fetchSupabaseRows(table: String, query: String, accessToken: String): JSONArray {
+    val connection = URL("$SUPABASE_URL/rest/v1/$table?$query").openConnection() as HttpURLConnection
+    try {
+        connection.requestMethod = "GET"
+        connection.connectTimeout = 15000
+        connection.readTimeout = 20000
+        connection.setRequestProperty("apikey", SUPABASE_PUBLISHABLE_KEY)
+        connection.setRequestProperty("Authorization", "Bearer $accessToken")
+        connection.setRequestProperty("Accept", "application/json")
+        val status = connection.responseCode
+        val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+        val body = stream.bufferedReader().use { it.readText() }
+        if (status !in 200..299) error("Dashboard query failed for $table (HTTP $status): $body")
+        return JSONArray(body)
+    } finally {
+        connection.disconnect()
+    }
 }
