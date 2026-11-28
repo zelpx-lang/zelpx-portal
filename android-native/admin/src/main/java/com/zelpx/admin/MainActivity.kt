@@ -667,7 +667,23 @@ private fun AdminRecordScreen(record: AdminRecord, accessToken: String?, onBack:
     var actionBusy by remember { mutableStateOf(false) }
     var actionError by remember { mutableStateOf("") }
     var blockReason by remember { mutableStateOf("") }
+    var serviceCategory by remember(record.id) { mutableStateOf("") }
+    var zipCode by remember(record.id) { mutableStateOf("") }
+    var city by remember(record.id) { mutableStateOf("") }
+    var state by remember(record.id) { mutableStateOf("") }
+    var urgency by remember(record.id) { mutableStateOf("Normal") }
+    var zipStatus by remember { mutableStateOf("") }
+    var zipBusy by remember { mutableStateOf(false) }
     val requestJson = remember(record.rawDetails) { runCatching { JSONObject(record.rawDetails) }.getOrDefault(JSONObject()) }
+    LaunchedEffect(record.id) {
+        if (requestJson.has("service_type")) {
+            serviceCategory = requestJson.optString("service_type")
+            zipCode = requestJson.optString("service_zip_code")
+            city = requestJson.optString("service_city")
+            state = requestJson.optString("service_state")
+            urgency = requestJson.optString("urgency").ifBlank { "Normal" }.replaceFirstChar { it.uppercase() }
+        }
+    }
     val isServiceRequest = requestJson.has("service_type") && requestJson.has("user_id")
     val isContractor = requestJson.has("company_name") && requestJson.has("user_id")
     val isBlocked = requestJson.optString("account_status") == "blocked"
@@ -691,51 +707,72 @@ private fun AdminRecordScreen(record: AdminRecord, accessToken: String?, onBack:
         }
         if (isServiceRequest && requestJson.optString("status") == "new" && requestJson.optString("lead_id").isBlank()) {
             Divider(color = Color(0xFFE7E2DE))
-            Text("Review before approval", fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = Ink)
-            Text("Check the service type, full address, ZIP code, city, state, urgency, customer details and project description above. Publishing is blocked if verified location coordinates or required customer details are missing.", color = Color(0xFF666666), fontSize = 13.sp)
+            Text("SERVICE CATEGORY", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF666666))
+            OutlinedTextField(value = serviceCategory, onValueChange = { serviceCategory = it }, label = { Text("Service category") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            Text("VERIFIED ZIP CODE", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF666666))
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(value = zipCode, onValueChange = { zipCode = it.filter(Char::isDigit).take(5); zipStatus = "" },
+                    label = { Text("5-digit ZIP") }, singleLine = true, modifier = Modifier.weight(1f))
+                OutlinedButton(enabled = !zipBusy && zipCode.length == 5, onClick = {
+                    scope.launch {
+                        zipBusy = true; zipStatus = ""
+                        try {
+                            val place = withContext(Dispatchers.IO) { lookupUsZipDetails(zipCode) }
+                            city = place.optString("city")
+                            state = place.optString("state")
+                            zipStatus = "ZIP verified. Check the city and state before publishing."
+                        } catch (e: Exception) { zipStatus = e.message ?: "ZIP could not be verified." }
+                        finally { zipBusy = false }
+                    }
+                }) { if (zipBusy) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp) else Text("Verify ZIP") }
+            }
+            if (zipStatus.isNotBlank()) Text(zipStatus, color = if (zipStatus.startsWith("ZIP verified")) Color(0xFF247A43) else Color(0xFFB3261E), fontSize = 12.sp)
+            OutlinedTextField(value = city, onValueChange = { city = it }, label = { Text("Verified city") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(value = state, onValueChange = { state = it }, label = { Text("State") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(value = urgency, onValueChange = { urgency = it }, label = { Text("Urgency") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            Text("LEAD PRICE (USD) — ADMIN SETS PRICE", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF666666))
             OutlinedTextField(value = priceText, onValueChange = { priceText = it.filter { c -> c.isDigit() || c == '.' } },
-                label = { Text("Lead price (USD)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                label = { Text("Enter lead price") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            Text("This price is for one service only.\n\nREGULAR LEAD — one service from the homepage ZIP form or customer request form.",
+                color = Color(0xFF666666), fontSize = 13.sp, lineHeight = 19.sp)
             Button(onClick = {
                 val token = accessToken
                 val amount = priceText.toBigDecimalOrNull()
                 if (token == null) actionError = "Admin session expired. Sign in again."
+                else if (zipCode.length != 5 || city.isBlank() || state.isBlank()) actionError = "Verify the 5-digit ZIP and confirm city and state."
+                else if (serviceCategory.isBlank()) actionError = "Choose a service category."
                 else if (amount == null || amount <= java.math.BigDecimal.ZERO) actionError = "Enter a valid lead price."
                 else scope.launch {
                     actionBusy = true; actionError = ""
                     try {
                         withContext(Dispatchers.IO) {
-                            val latitude = requestJson.optDouble("service_latitude", Double.NaN)
-                            val longitude = requestJson.optDouble("service_longitude", Double.NaN)
-                            if (latitude.isNaN() || longitude.isNaN()) error("Verified location coordinates are missing. Do not publish this request yet.")
                             val payload = JSONObject()
-                                .put("p_request_id", record.id)
-                                .put("p_zip_code", requestJson.optString("service_zip_code"))
-                                .put("p_city", requestJson.optString("service_city"))
-                                .put("p_state", requestJson.optString("service_state"))
-                                .put("p_urgency", requestJson.optString("urgency").ifBlank { "normal" })
+                                .put("p_request_id", record.id).put("p_zip_code", zipCode)
+                                .put("p_city", city.trim()).put("p_state", state.trim())
+                                .put("p_urgency", urgency.trim().lowercase())
                                 .put("p_price_cents", amount.multiply(java.math.BigDecimal(100)).toInt())
-                                .put("p_service_category", requestJson.optString("service_type"))
-                                .put("p_latitude", latitude).put("p_longitude", longitude)
+                                .put("p_service_category", serviceCategory.trim())
                             callSupabaseRpc("admin_publish_service_request", payload, token)
                         }
                         onActionComplete()
                     } catch (e: Exception) { actionError = e.message ?: "Unable to publish request." }
                     finally { actionBusy = false }
                 }
-            }, enabled = !actionBusy && priceText.isNotBlank(), modifier = Modifier.fillMaxWidth()) {
-                if (actionBusy) CircularProgressIndicator(Modifier.size(18.dp), color = Color.White, strokeWidth = 2.dp) else Text("Approve & Publish Lead")
+            }, enabled = !actionBusy && priceText.isNotBlank() && zipCode.length == 5 && city.isNotBlank() && state.isNotBlank(),
+                modifier = Modifier.fillMaxWidth()) {
+                if (actionBusy) CircularProgressIndicator(Modifier.size(18.dp), color = Color.White, strokeWidth = 2.dp) else Text("Verify and publish Regular Lead")
             }
             OutlinedButton(onClick = {
                 val token = accessToken ?: return@OutlinedButton
                 scope.launch {
                     actionBusy = true; actionError = ""
                     try {
-                        withContext(Dispatchers.IO) { callSupabaseRpc("admin_decline_service_request", JSONObject().put("p_request_id", record.id), token) }
+                        withContext(Dispatchers.IO) { callSupabaseRpc("admin_delete_unpublished_service_request", JSONObject().put("p_request_id", record.id), token) }
                         onActionComplete()
-                    } catch (e: Exception) { actionError = e.message ?: "Unable to decline request." }
+                    } catch (e: Exception) { actionError = e.message ?: "Unable to delete request." }
                     finally { actionBusy = false }
                 }
-            }, enabled = !actionBusy, modifier = Modifier.fillMaxWidth()) { Text("Decline Request", color = Color(0xFFB3261E)) }
+            }, enabled = !actionBusy, modifier = Modifier.fillMaxWidth()) { Text("Delete request", color = Color(0xFFB3261E)) }
             if (actionError.isNotBlank()) Text(actionError, color = Color(0xFFB3261E), fontSize = 13.sp)
         }
         if (isContractor) {
@@ -771,6 +808,21 @@ private fun AdminRecordScreen(record: AdminRecord, accessToken: String?, onBack:
             if (actionError.isNotBlank()) Text(actionError, color = Color(0xFFB3261E), fontSize = 13.sp)
         }
     }
+}
+
+private fun lookupUsZipDetails(zip: String): JSONObject {
+    require(zip.matches(Regex("\\d{5}"))) { "Enter a valid 5-digit US ZIP code." }
+    val connection = URL("https://api.zippopotam.us/us/$zip").openConnection() as HttpURLConnection
+    try {
+        connection.connectTimeout = 12000
+        connection.readTimeout = 12000
+        val status = connection.responseCode
+        val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+        val body = stream.bufferedReader().use { it.readText() }
+        if (status !in 200..299) error("This ZIP code was not found. Enter a valid US ZIP code.")
+        val place = JSONObject(body).optJSONArray("places")?.optJSONObject(0) ?: error("ZIP lookup returned no city or state.")
+        return JSONObject().put("city", place.optString("place name")).put("state", place.optString("state abbreviation"))
+    } finally { connection.disconnect() }
 }
 
 private fun callSupabaseRpc(functionName: String, payload: JSONObject, accessToken: String): String {
