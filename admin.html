@@ -2457,6 +2457,112 @@
         }
         card.append(verificationBox);
 
+        // Every customer request requires an explicit administrator decision.
+        const adminVerificationBox = document.createElement("div");
+        adminVerificationBox.className = "request-card";
+        adminVerificationBox.style.cssText = "margin:14px 0;padding:14px;border:1px solid #e7e0d5;border-radius:14px;background:#fffaf5;";
+        const adminVerificationTitle = document.createElement("strong");
+        adminVerificationTitle.textContent = "ADMIN VERIFICATION — REQUIRED";
+        adminVerificationTitle.style.cssText = "display:block;margin-bottom:8px;color:#15171c;";
+        const adminVerificationStatus = document.createElement("p");
+        adminVerificationStatus.style.cssText = "margin:6px 0;font-weight:800;";
+        const adminVerificationInfo = document.createElement("p");
+        adminVerificationInfo.className = "muted";
+        adminVerificationInfo.style.cssText = "margin:6px 0;font-size:13px;";
+        const adminVerificationFeedback = document.createElement("div");
+        adminVerificationFeedback.className = "message hidden";
+        const adminVerificationActions = document.createElement("div");
+        adminVerificationActions.className = "actions";
+        const automaticVerificationButton = document.createElement("button");
+        automaticVerificationButton.type = "button";
+        automaticVerificationButton.className = "secondary";
+        automaticVerificationButton.textContent = "Automatic Verification";
+        const manualVerificationButton = document.createElement("button");
+        manualVerificationButton.type = "button";
+        manualVerificationButton.className = "secondary";
+        manualVerificationButton.textContent = "Manual Verification";
+        const approveVerificationButton = document.createElement("button");
+        approveVerificationButton.type = "button";
+        approveVerificationButton.textContent = "Approve Verification";
+        const rejectVerificationButton = document.createElement("button");
+        rejectVerificationButton.type = "button";
+        rejectVerificationButton.className = "danger";
+        rejectVerificationButton.textContent = "Reject Request";
+        const refreshAdminVerificationView = () => {
+          const statusValue = request.admin_verification_status || "pending";
+          const modeValue = request.admin_verification_mode || "";
+          adminVerificationStatus.textContent = statusValue === "approved"
+            ? "Status: APPROVED"
+            : statusValue === "rejected" ? "Status: REJECTED" : "Status: PENDING — administrator decision required";
+          adminVerificationStatus.style.color = statusValue === "approved" ? "#147d55" : statusValue === "rejected" ? "#b42318" : "#a15c00";
+          adminVerificationInfo.textContent = modeValue === "automatic"
+            ? "Automatic mode selected. The automatic integration is not connected yet. The risk report above is informational only. Switch to Manual Verification to approve or reject this request."
+            : modeValue === "manual"
+              ? "Manual mode selected. Review the customer details and automatic risk report, then approve or reject this request."
+              : "Choose Automatic Verification or Manual Verification. Automatic integration will be connected later. Manual approval is required before publication.";
+          approveVerificationButton.disabled = modeValue !== "manual" || statusValue === "approved";
+          rejectVerificationButton.disabled = modeValue !== "manual" || statusValue === "rejected";
+        };
+        const saveAdminVerification = async (modeValue, decisionValue, noteValue) => {
+          const buttons = [automaticVerificationButton, manualVerificationButton, approveVerificationButton, rejectVerificationButton];
+          buttons.forEach(button => { button.disabled = true; });
+          adminVerificationFeedback.className = "message";
+          adminVerificationFeedback.textContent = "Saving administrator verification…";
+          try {
+            const { error } = await db.rpc("admin_set_service_request_verification", {
+              p_request_id: request.id,
+              p_mode: modeValue,
+              p_decision: decisionValue,
+              p_note: noteValue || null
+            });
+            if (error) throw error;
+            request.admin_verification_mode = modeValue;
+            request.admin_verification_status = decisionValue;
+            request.admin_verification_reviewed_at = decisionValue === "pending" ? null : new Date().toISOString();
+            request.admin_verification_note = noteValue || null;
+            adminVerificationFeedback.className = "message success";
+            adminVerificationFeedback.textContent = decisionValue === "approved"
+              ? "Request approved by administrator. You can now publish it."
+              : decisionValue === "rejected"
+                ? "Request rejected. It will not be published."
+                : modeValue === "automatic"
+                  ? "Automatic mode selected. Automatic integration is not connected yet; use Manual Verification for the current review."
+                  : "Manual verification selected. Review the request and make an administrator decision.";
+            refreshAdminVerificationView();
+          } catch (error) {
+            adminVerificationFeedback.className = "message error";
+            adminVerificationFeedback.textContent = "Could not save verification: " + (error.message || "Unknown error");
+            refreshAdminVerificationView();
+          } finally {
+            buttons.forEach(button => { button.disabled = false; });
+            refreshAdminVerificationView();
+          }
+        };
+        automaticVerificationButton.addEventListener("click", () => {
+          void saveAdminVerification("automatic", "pending", request.admin_verification_note || "");
+        });
+        manualVerificationButton.addEventListener("click", () => {
+          void saveAdminVerification("manual", "pending", request.admin_verification_note || "");
+        });
+        approveVerificationButton.addEventListener("click", () => {
+          if (request.admin_verification_mode !== "manual") return;
+          const note = window.prompt("Optional administrator verification note:", request.admin_verification_note || "");
+          if (note === null) return;
+          if (!window.confirm("Approve this customer request? It will still require the separate Publish action before contractors can see it.")) return;
+          void saveAdminVerification("manual", "approved", note.trim());
+        });
+        rejectVerificationButton.addEventListener("click", () => {
+          if (request.admin_verification_mode !== "manual") return;
+          const note = window.prompt("Reason for rejecting this request:", request.admin_verification_note || "");
+          if (note === null) return;
+          if (!window.confirm("Reject this customer request? It will not be published to contractors.")) return;
+          void saveAdminVerification("manual", "rejected", note.trim());
+        });
+        adminVerificationActions.append(automaticVerificationButton, manualVerificationButton, approveVerificationButton, rejectVerificationButton);
+        adminVerificationBox.append(adminVerificationTitle, adminVerificationStatus, adminVerificationInfo, adminVerificationActions, adminVerificationFeedback);
+        card.append(adminVerificationBox);
+        refreshAdminVerificationView();
+
         if (request.lead_id || request.status === "published") {
           const note = document.createElement("p"); note.className = "message success";
           note.textContent = "This request has already been published. Lead ID: " + (request.lead_id || "recorded");
@@ -2575,9 +2681,14 @@
             projectValueWrap.append(projectValueLabel, valueNote);
             fields.append(projectValueWrap);
           }
-          publish.textContent = isPackage ? "Verify and publish Special Lead Package" : "Verify and publish Regular Lead";
+          publish.textContent = isPackage ? "Publish Approved Special Lead Package" : "Publish Approved Regular Lead";
           publish.addEventListener("click", async () => {
             if (!isAdmin) { feedback.textContent = "Only an administrator can set the lead price and publish this request."; feedback.className = "message error"; return; }
+            if (request.admin_verification_status !== "approved" || request.admin_verification_mode !== "manual") {
+              feedback.textContent = "Manual administrator verification and approval are required before publishing. Select Manual Verification and approve this request first.";
+              feedback.className = "message error";
+              return;
+            }
             const categoryValue = category.value, zipValue = zip.value.trim(), cityValue = city.value.trim(), stateValue = state.value.trim().toUpperCase(), priceValue = Number(price.value);
             if (!categoryValue) { feedback.textContent = "Choose a service category."; feedback.className = "message error"; return; }
             if (!/^[0-9]{5}(-[0-9]{4})?$/.test(zipValue)) { feedback.textContent = "Enter a valid 5-digit US ZIP code (ZIP+4 is also accepted)."; feedback.className = "message error"; return; }
