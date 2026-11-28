@@ -316,6 +316,7 @@ private fun clearSavedSession(context: android.content.Context) {
 private data class AdminMetrics(
     val customers: Int = 0,
     val contractors: Int = 0,
+    val verifiedContractors: Int = 0,
     val leads: Int = 0,
     val purchases: Int = 0,
     val revenueCents: Long = 0L
@@ -387,8 +388,12 @@ private fun AdminDashboard(accessToken: String?, onSignOut: () -> Unit) {
                 MetricCard("Contractors", m.contractors.toString(), Modifier.weight(1f))
             }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                MetricCard("Verified contractors", m.verifiedContractors.toString(), Modifier.weight(1f))
                 MetricCard("Total leads", m.leads.toString(), Modifier.weight(1f))
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 MetricCard("Lead purchases", m.purchases.toString(), Modifier.weight(1f))
+                MetricCard("Customers", m.customers.toString(), Modifier.weight(1f))
             }
             Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color.White)) {
                 Column(Modifier.padding(18.dp)) {
@@ -484,7 +489,16 @@ private fun AdminSectionScreen(
             TextButton(onClick = onBack) { Text("‹ Back", color = ZelpxOrange) }
             Text(title, fontSize = 21.sp, fontWeight = FontWeight.Bold, color = Ink)
         }
-        Text(records.size.toString() + " records", color = Color(0xFF666666), fontSize = 13.sp)
+        val statuses = remember(records) {
+            fun countStatus(vararg words: String): Int = records.count { record ->
+                val line = (record.title + " " + record.subtitle + " " + record.details).lowercase()
+                words.any { word -> Regex("(^|[^a-z])" + Regex.escape(word) + "([^a-z]|$)").containsMatchIn(line) }
+            }
+            listOf("Total " + records.size, "Pending " + countStatus("pending"),
+                "Approved " + countStatus("approved", "verified"), "Rejected " + countStatus("rejected", "declined"),
+                "Sold " + countStatus("sold", "purchased"))
+        }
+        Text(statuses.joinToString("  •  "), color = Color(0xFF666666), fontSize = 12.sp)
         OutlinedTextField(
             value = searchText,
             onValueChange = { searchText = it },
@@ -569,6 +583,26 @@ private fun loadAdminSection(title: String, accessToken: String): List<AdminReco
         else -> error("Unknown administration section.")
     }
     val rows = fetchSupabaseRows(config.first, config.second + "&order=" + config.third + ".desc&limit=100", accessToken)
+    val professionNames = HashMap<String, String>()
+    if (title == "Contractor Activity") {
+        val professionIds = LinkedHashSet<String>()
+        for (i in 0 until rows.length()) {
+            val changes = runCatching { rows.getJSONObject(i).optJSONObject("requested_changes") }.getOrNull() ?: continue
+            val items = changes.optJSONArray("items") ?: continue
+            for (j in 0 until items.length()) {
+                val id = items.optJSONObject(j)?.optString("profession_id").orEmpty()
+                if (id.isNotBlank()) professionIds.add(id)
+            }
+        }
+        if (professionIds.isNotEmpty()) {
+            val encodedIds = java.net.URLEncoder.encode(professionIds.joinToString(","), "UTF-8")
+            val catalog = fetchSupabaseRows("zelpx_professions", "select=id,profession_name&id=in.($encodedIds)", accessToken)
+            for (i in 0 until catalog.length()) {
+                val item = catalog.getJSONObject(i)
+                professionNames[item.optString("id")] = item.optString("profession_name")
+            }
+        }
+    }
     val result = ArrayList<AdminRecord>()
     for (i in 0 until rows.length()) {
         val row = rows.getJSONObject(i)
@@ -610,8 +644,44 @@ private fun loadAdminSection(title: String, accessToken: String): List<AdminReco
                 AdminRecord(value("id"), category, cardSubtitle, preview, row.toString(2), fullDescription.ifBlank { "No additional description provided." })
             }
             "Lead Pricing" -> AdminRecord(value("id"), value("name"), value("slug"), if (row.optBoolean("is_active")) "Active" else "Inactive", row.toString(2))
-            "Contractor Activity" -> AdminRecord(value("id"), value("request_type").ifBlank { "Profile change request" }, value("status"),
-                listOf(value("contractor_id"), value("requested_changes"), value("admin_note")).filter { it.isNotBlank() }.joinToString(" • "), row.toString(2))
+            "Contractor Activity" -> {
+                val requestType = value("request_type").ifBlank { "Profile change request" }
+                val changes = runCatching { row.optJSONObject("requested_changes") ?: JSONObject(value("requested_changes")) }.getOrNull()
+                val readable = ArrayList<String>()
+                if (changes != null && requestType == "profession_qualifications") {
+                    val state = changes.optString("state_code")
+                    val role = changes.optString("work_role").replaceFirstChar { it.uppercase() }
+                    if (state.isNotBlank()) readable.add("State: $state")
+                    if (role.isNotBlank()) readable.add("Work role: $role")
+                    val items = changes.optJSONArray("items") ?: JSONArray()
+                    readable.add("Selected professions: \${items.length()}")
+                    for (j in 0 until items.length()) {
+                        val item = items.optJSONObject(j) ?: continue
+                        val id = item.optString("profession_id")
+                        val name = professionNames[id] ?: "Profession"
+                        val verification = item.optString("verification_status").ifBlank { "Not specified" }
+                            .replace('_', ' ').replaceFirstChar { it.uppercase() }
+                        readable.add("• $name — $verification")
+                    }
+                } else if (changes != null && requestType == "service_categories") {
+                    val ids = changes.optJSONArray("category_ids") ?: JSONArray()
+                    readable.add("Selected service categories: \${ids.length()}")
+                } else if (changes != null && requestType == "company_profile") {
+                    listOf("company_name", "full_name", "email", "phone", "service_city", "service_state", "service_zip_code",
+                        "license_number", "license_state", "license_type").forEach { key ->
+                        val v = changes.optString(key)
+                        if (v.isNotBlank() && v != "null") readable.add("\${key.replace('_', ' ').replaceFirstChar { it.uppercase() }}: $v")
+                    }
+                } else {
+                    readable.add(requestType.replace('_', ' ').replaceFirstChar { it.uppercase() })
+                }
+                val adminNote = value("admin_note")
+                if (adminNote.isNotBlank()) readable.add("Admin note: $adminNote")
+                val summary = readable.take(3).joinToString(" • ")
+                AdminRecord(value("id"), requestType.replace('_', ' ').replaceFirstChar { it.uppercase() },
+                    value("status").replace('_', ' ').replaceFirstChar { it.uppercase() },
+                    summary, row.toString(2), readable.joinToString("\n"))
+            }
             "Payments & Revenue" -> AdminRecord(value("id"), "Lead purchase", "Amount: $" + "%.2f".format((value("price_cents").toLongOrNull() ?: 0L) / 100.0),
                 "Lead: " + value("lead_id") + " • Contractor: " + value("contractor_id"), row.toString(2))
             "Fraud Protection" -> AdminRecord(value("id"), value("reason").ifBlank { "Protection claim" }, value("status"),
@@ -638,13 +708,14 @@ private fun MetricCard(label: String, value: String, modifier: Modifier = Modifi
 private fun loadAdminMetrics(accessToken: String): AdminMetrics {
     val customers = fetchSupabaseCount("profiles", "role=eq.customer", accessToken)
     val contractors = fetchSupabaseCount("contractors", null, accessToken)
+    val verifiedContractors = fetchSupabaseCount("contractors", "verification_status=eq.verified", accessToken)
     val leads = fetchSupabaseCount("leads", null, accessToken)
     val purchaseRows = fetchSupabaseRows("lead_purchases", "select=price_cents", accessToken)
     var revenue = 0L
     for (i in 0 until purchaseRows.length()) {
         revenue += purchaseRows.getJSONObject(i).optLong("price_cents", 0L)
     }
-    return AdminMetrics(customers, contractors, leads, purchaseRows.length(), revenue)
+    return AdminMetrics(customers, contractors, verifiedContractors, leads, purchaseRows.length(), revenue)
 }
 
 private fun fetchSupabaseCount(table: String, filter: String?, accessToken: String): Int {
