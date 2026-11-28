@@ -652,8 +652,11 @@ private fun AdminRecordScreen(record: AdminRecord, accessToken: String?, onBack:
     var priceText by remember { mutableStateOf("") }
     var actionBusy by remember { mutableStateOf(false) }
     var actionError by remember { mutableStateOf("") }
+    var blockReason by remember { mutableStateOf("") }
     val requestJson = remember(record.rawDetails) { runCatching { JSONObject(record.rawDetails) }.getOrDefault(JSONObject()) }
     val isServiceRequest = requestJson.has("service_type") && requestJson.has("user_id")
+    val isContractor = requestJson.has("company_name") && requestJson.has("user_id")
+    val isBlocked = requestJson.optString("account_status") == "blocked"
     Column(
         modifier = Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
@@ -721,6 +724,38 @@ private fun AdminRecordScreen(record: AdminRecord, accessToken: String?, onBack:
                     finally { actionBusy = false }
                 }
             }, enabled = !actionBusy, modifier = Modifier.fillMaxWidth()) { Text("Decline Request", color = Color(0xFFB3261E)) }
+            if (actionError.isNotBlank()) Text(actionError, color = Color(0xFFB3261E), fontSize = 13.sp)
+        }
+        if (isContractor) {
+            Divider(color = Color(0xFFE7E2DE))
+            Text("Administrator controls", fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = Ink)
+            Text("Current account status: " + requestJson.optString("account_status", "active").replaceFirstChar { it.uppercase() },
+                color = if (isBlocked) Color(0xFFB3261E) else Color(0xFF247A43), fontWeight = FontWeight.SemiBold)
+            if (!isBlocked) {
+                OutlinedTextField(value = blockReason, onValueChange = { blockReason = it },
+                    label = { Text("Reason for blocking (optional)") }, modifier = Modifier.fillMaxWidth())
+            }
+            Button(onClick = {
+                val token = accessToken
+                if (token == null) actionError = "Admin session expired. Sign in again."
+                else scope.launch {
+                    actionBusy = true; actionError = ""
+                    try {
+                        withContext(Dispatchers.IO) {
+                            callSupabaseRpc("admin_set_contractor_block_status",
+                                JSONObject().put("p_contractor_id", record.id).put("p_blocked", !isBlocked)
+                                    .put("p_reason", if (isBlocked) JSONObject.NULL else blockReason.trim().ifBlank { JSONObject.NULL }),
+                                token)
+                        }
+                        onActionComplete()
+                    } catch (e: Exception) { actionError = e.message ?: "Unable to update contractor status." }
+                    finally { actionBusy = false }
+                }
+            }, enabled = !actionBusy, modifier = Modifier.fillMaxWidth(),
+                colors = ButtonDefaults.buttonColors(containerColor = if (isBlocked) Color(0xFF247A43) else Color(0xFFB3261E))) {
+                if (actionBusy) CircularProgressIndicator(Modifier.size(18.dp), color = Color.White, strokeWidth = 2.dp)
+                else Text(if (isBlocked) "Unblock Contractor" else "Block Contractor")
+            }
             if (actionError.isNotBlank()) Text(actionError, color = Color(0xFFB3261E), fontSize = 13.sp)
         }
     }
