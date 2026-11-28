@@ -669,7 +669,7 @@ private fun AdminRecordScreen(record: AdminRecord, accessToken: String?, onBack:
             Text(if (isContractor) "Contractor information" else "Details",
                 fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = Ink)
             Text(
-                (record.fullDetails.ifBlank { record.details }).replace("\\\\n", "\n").replace("\\\\r", ""),
+                (record.fullDetails.ifBlank { record.details }).replace("\\n", "\n").replace("\\r", ""),
                 color = Color(0xFF555555),
                 fontSize = 14.sp,
                 lineHeight = 21.sp
