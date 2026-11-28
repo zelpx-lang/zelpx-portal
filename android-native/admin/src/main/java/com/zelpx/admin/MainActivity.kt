@@ -317,6 +317,7 @@ private data class AdminMetrics(
     val customers: Int = 0,
     val contractors: Int = 0,
     val verifiedContractors: Int = 0,
+    val pendingApprovals: Int = 0,
     val leads: Int = 0,
     val purchases: Int = 0,
     val revenueCents: Long = 0L
@@ -393,7 +394,7 @@ private fun AdminDashboard(accessToken: String?, onSignOut: () -> Unit) {
             }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 MetricCard("Lead purchases", m.purchases.toString(), Modifier.weight(1f))
-                MetricCard("Customers", m.customers.toString(), Modifier.weight(1f))
+                MetricCard("Pending reviews", m.pendingApprovals.toString(), Modifier.weight(1f))
             }
             Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color.White)) {
                 Column(Modifier.padding(18.dp)) {
@@ -495,8 +496,8 @@ private fun AdminSectionScreen(
                 words.any { word -> Regex("(^|[^a-z])" + Regex.escape(word) + "([^a-z]|$)").containsMatchIn(line) }
             }
             listOf("Total " + records.size, "Pending " + countStatus("pending"),
-                "Approved " + countStatus("approved", "verified"), "Rejected " + countStatus("rejected", "declined"),
-                "Sold " + countStatus("sold", "purchased"))
+                "Approved " + countStatus("approved"), "Verified " + countStatus("verified"),
+                "Rejected " + countStatus("rejected", "declined"), "Sold " + countStatus("sold", "purchased"))
         }
         Text(statuses.joinToString("  •  "), color = Color(0xFF666666), fontSize = 12.sp)
         OutlinedTextField(
@@ -709,13 +710,14 @@ private fun loadAdminMetrics(accessToken: String): AdminMetrics {
     val customers = fetchSupabaseCount("profiles", "role=eq.customer", accessToken)
     val contractors = fetchSupabaseCount("contractors", null, accessToken)
     val verifiedContractors = fetchSupabaseCount("contractors", "verification_status=eq.verified", accessToken)
+    val pendingApprovals = fetchSupabaseCount("contractor_change_requests", "status=eq.pending", accessToken)
     val leads = fetchSupabaseCount("leads", null, accessToken)
     val purchaseRows = fetchSupabaseRows("lead_purchases", "select=price_cents", accessToken)
     var revenue = 0L
     for (i in 0 until purchaseRows.length()) {
         revenue += purchaseRows.getJSONObject(i).optLong("price_cents", 0L)
     }
-    return AdminMetrics(customers, contractors, verifiedContractors, leads, purchaseRows.length(), revenue)
+    return AdminMetrics(customers, contractors, verifiedContractors, pendingApprovals, leads, purchaseRows.length(), revenue)
 }
 
 private fun fetchSupabaseCount(table: String, filter: String?, accessToken: String): Int {
