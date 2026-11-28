@@ -546,7 +546,8 @@ private data class AdminRecord(
     val subtitle: String,
     val details: String,
     val rawDetails: String,
-    val fullDetails: String = ""
+    val fullDetails: String = "",
+    val section: String = ""
 )
 
 @Composable
@@ -946,7 +947,57 @@ private fun AdminRecordScreen(record: AdminRecord, accessToken: String?, onBack:
         if (isContractor) {
             Divider(color = Color(0xFFE7E2DE))
             Text("Administrator controls", fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = Ink)
-            if (requestJson.optString("verification_status") == "pending") {
+            if (record.section == "New Contractor Registrations") {
+                Text("Choose how this registration should be approved. Account approval does not verify a company or state license.",
+                    color = Color(0xFF666666), fontSize = 13.sp)
+                Button(onClick = {
+                    scope.launch {
+                        actionBusy = true; actionError = ""
+                        try {
+                            val result = withContext(Dispatchers.IO) {
+                                callSupabaseFunction("admin-review-contractor",
+                                    JSONObject().put("contractor_id", record.id).put("decision", "approve"),
+                                    accessToken ?: error("Admin session expired."))
+                            }
+                            val emailSent = result.optBoolean("email_sent")
+                            actionError = if (emailSent) "Account approved. License review remains pending. Email sent." else "Account approved. License review remains pending. Warning: email was not sent."
+                            onActionComplete()
+                        } catch (e: Exception) { actionError = e.message ?: "Unable to approve registration." }
+                        finally { actionBusy = false }
+                    }
+                }, enabled = !actionBusy, modifier = Modifier.fillMaxWidth()) { Text("Approve account — license review pending") }
+                OutlinedButton(onClick = {
+                    scope.launch {
+                        actionBusy = true; actionError = ""
+                        try {
+                            val result = withContext(Dispatchers.IO) {
+                                callSupabaseFunction("admin-review-contractor",
+                                    JSONObject().put("contractor_id", record.id).put("decision", "approve_without_license"),
+                                    accessToken ?: error("Admin session expired."))
+                            }
+                            val emailSent = result.optBoolean("email_sent")
+                            actionError = if (emailSent) "Account approved without a license. Licensed work remains blocked. Email sent." else "Account approved without a license. Warning: email was not sent."
+                            onActionComplete()
+                        } catch (e: Exception) { actionError = e.message ?: "Unable to approve registration." }
+                        finally { actionBusy = false }
+                    }
+                }, enabled = !actionBusy, modifier = Modifier.fillMaxWidth()) { Text("Approve account — no license") }
+                OutlinedButton(onClick = {
+                    scope.launch {
+                        actionBusy = true; actionError = ""
+                        try {
+                            withContext(Dispatchers.IO) {
+                                callSupabaseFunction("admin-review-contractor",
+                                    JSONObject().put("contractor_id", record.id).put("decision", "reject"),
+                                    accessToken ?: error("Admin session expired."))
+                            }
+                            onActionComplete()
+                        } catch (e: Exception) { actionError = e.message ?: "Unable to reject registration." }
+                        finally { actionBusy = false }
+                    }
+                }, enabled = !actionBusy, modifier = Modifier.fillMaxWidth()) { Text("Reject Registration", color = Color(0xFFB3261E)) }
+            }
+            if (requestJson.optString("verification_status") == "pending" && record.section != "New Contractor Registrations") {
                 Button(onClick = { runAdminAction("admin_approve_contractor", JSONObject().put("p_contractor_id", record.id), "Unable to approve contractor.") },
                     enabled = !actionBusy, modifier = Modifier.fillMaxWidth()) { Text("Approve Contractor") }
                 OutlinedButton(onClick = { runAdminAction("admin_reject_contractor", JSONObject().put("p_contractor_id", record.id), "Unable to decline contractor.") },
@@ -1122,6 +1173,28 @@ private fun patchSupabaseRow(table: String, id: String, payload: JSONObject, acc
     } finally { connection.disconnect() }
 }
 
+private fun callSupabaseFunction(functionName: String, payload: JSONObject, accessToken: String): JSONObject {
+    val connection = URL("$SUPABASE_URL/functions/v1/$functionName").openConnection() as HttpURLConnection
+    try {
+        connection.requestMethod = "POST"
+        connection.doOutput = true
+        connection.connectTimeout = 15000
+        connection.readTimeout = 25000
+        connection.setRequestProperty("apikey", SUPABASE_PUBLISHABLE_KEY)
+        connection.setRequestProperty("Authorization", "Bearer $accessToken")
+        connection.setRequestProperty("Content-Type", "application/json")
+        connection.setRequestProperty("Accept", "application/json")
+        connection.outputStream.use { it.write(payload.toString().toByteArray(Charsets.UTF_8)) }
+        val status = connection.responseCode
+        val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+        val body = stream.bufferedReader().use { it.readText() }
+        val json = runCatching { JSONObject(body) }.getOrDefault(JSONObject())
+        if (status !in 200..299) error(json.optString("error", json.optString("message", "Admin function failed (HTTP $status).")))
+        if (json.has("error") && !json.isNull("error")) error(json.optString("error"))
+        return json
+    } finally { connection.disconnect() }
+}
+
 private fun callSupabaseRpc(functionName: String, payload: JSONObject, accessToken: String): String {
     val connection = URL("$SUPABASE_URL/rest/v1/rpc/$functionName").openConnection() as HttpURLConnection
     try {
@@ -1158,7 +1231,10 @@ private fun loadAdminSection(title: String, accessToken: String): List<AdminReco
     val customerProfileNames = HashMap<String, String>()
     val contractorServices = HashMap<String, MutableList<String>>()
     val contractorQualifications = HashMap<String, MutableList<String>>()
-    val rows = if (title == "New Leads" || title == "Verified Leads") {
+    val rows = if (title == "New Contractor Registrations") {
+        val response = callSupabaseFunction("admin-list-new-contractors", JSONObject(), accessToken)
+        response.optJSONArray("contractors") ?: JSONArray()
+    } else if (title == "New Leads" || title == "Verified Leads") {
         val allRequests = fetchSupabaseRpcRows("admin_list_service_requests", JSONObject(), accessToken)
         val pendingRequests = JSONArray()
         val customerIds = LinkedHashSet<String>()
@@ -1295,7 +1371,7 @@ private fun loadAdminSection(title: String, accessToken: String): List<AdminReco
                 }
                 AdminRecord(value("id"), value("company_name").ifBlank { "Contractor account" },
                     listOf(value("email"), value("contractor_phone")).filter { it.isNotBlank() }.joinToString(" • "),
-                    details.joinToString("\\n"), row.toString(2), details.joinToString("\\n"))
+                    details.joinToString("\\n"), row.toString(2), details.joinToString("\\n"), title)
             }
             "Customers" -> AdminRecord(value("id"), value("full_name").ifBlank { "Customer account" }, value("phone"),
                 listOf(value("customer_address"), value("customer_city"), value("customer_state"), value("customer_zip_code"), value("customer_account_status")).filter { it.isNotBlank() }.joinToString(" • "), row.toString(2))
