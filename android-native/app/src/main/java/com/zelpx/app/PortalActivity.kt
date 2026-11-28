@@ -46,11 +46,6 @@ class PortalActivity : ComponentActivity() {
             mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
             userAgentString = "$userAgentString ZELPX-Android/NativeShell"
         }
-        view.addJavascriptInterface(object {
-            @JavascriptInterface fun onAuthenticated(token: String) {
-                if (token.isNotBlank()) registerZelpxFcmToken(this@PortalActivity, token)
-            }
-        }, "ZELPXNative")
         view.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(v: WebView, request: WebResourceRequest): Boolean {
                 val uri = request.url
