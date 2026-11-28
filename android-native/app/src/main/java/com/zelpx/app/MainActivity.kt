@@ -13,6 +13,11 @@ import android.view.View
 import android.webkit.CookieManager
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
+import android.webkit.JavascriptInterface
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.core.content.ContextCompat
+import androidx.activity.result.contract.ActivityResultContracts.RequestPermission
 import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
 import android.webkit.WebView
@@ -30,6 +35,7 @@ class MainActivity : ComponentActivity() {
     private var browser: WebView? = null
     private var progress: ProgressBar? = null
     private var fileCallback: ValueCallback<Array<Uri>>? = null
+    private val notificationPermission = registerForActivityResult(RequestPermission()) { }
     private val orange = Color.rgb(244, 111, 32)
     private val dark = Color.rgb(28, 31, 35)
     private val muted = Color.rgb(105, 111, 119)
@@ -60,6 +66,7 @@ class MainActivity : ComponentActivity() {
         root = FrameLayout(this)
         setContentView(root)
         openRole(Role.HOME)
+        if (android.os.Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 val current = browser
@@ -107,9 +114,17 @@ class MainActivity : ComponentActivity() {
                 progress?.visibility = View.VISIBLE; progress?.progress = 5
             }
             override fun onPageFinished(view: WebView?, url: String?) {
-                progress?.progress = 100; progress?.visibility = View.GONE; CookieManager.getInstance().flush()
+                progress?.progress = 100
+                progress?.visibility = View.GONE
+                CookieManager.getInstance().flush()
+                val host = runCatching { Uri.parse(url).host?.lowercase() }.getOrNull()
+                if (host == "app.zelpx.com" || host == "zelpx.com" || host == "www.zelpx.com") {
+                    val js = "(function(){var n=0;function bind(){if(window.zelpxDb&&window.zelpxDb.auth){window.zelpxDb.auth.getSession().then(function(r){if(r.data&&r.data.session&&window.ZELPXNative){window.ZELPXNative.onAuthenticated(r.data.session.access_token);}});window.zelpxDb.auth.onAuthStateChange(function(e,s){if(s&&window.ZELPXNative){window.ZELPXNative.onAuthenticated(s.access_token);}});}else if(n++<30){setTimeout(bind,500);}}bind();})();"
+                    view?.evaluateJavascript(js, null)
+                }
             }
         }
+        web.addJavascriptInterface(object { @JavascriptInterface fun onAuthenticated(accessToken: String) { if (accessToken.isNotBlank()) registerZelpxFcmToken(this@MainActivity, accessToken) } }, "ZELPXNative")
         web.webChromeClient = object : WebChromeClient() {
             override fun onProgressChanged(view: WebView?, value: Int) {
                 progress?.progress = value; progress?.visibility = if (value >= 100) View.GONE else View.VISIBLE
