@@ -90,6 +90,7 @@ private fun AdminLoginScreen() {
                     if (role == "admin") {
                         writeSecureToken(context, session.refreshToken)
                         accessToken = session.accessToken
+                        registerZelpxFcmToken(context, session.accessToken)
                         signedIn = true
                         message = "Secure session restored."
                     } else {
@@ -184,7 +185,8 @@ private fun AdminLoginScreen() {
                                         } else {
                                             clearSavedSession(context)
                                         }
-                                        signedIn = true
+                                        registerZelpxFcmToken(context, session.accessToken)
+                        signedIn = true
                                         password = ""
                                         message = "Administrator access verified."
                                     } catch (e: Exception) {
