@@ -34,10 +34,7 @@ class MainActivity : ComponentActivity() {
     private val dark = Color.rgb(28, 31, 35)
     private val muted = Color.rgb(105, 111, 119)
 
-    private enum class Role(val label: String, val path: String, val detail: String) {
-        CUSTOMER("Customer", "/customer", "Post a home project and connect with professionals"),
-        CONTRACTOR("Contractor", "/contractor", "Find service requests and grow your business")
-    }
+    private enum class Role(val path: String) { HOME("/") }
 
     private val picker = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         val cb = fileCallback ?: return@registerForActivityResult
@@ -62,72 +59,15 @@ class MainActivity : ComponentActivity() {
             View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
         root = FrameLayout(this)
         setContentView(root)
-        showRoles()
+        openRole(Role.HOME)
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 val current = browser
                 if (current != null && current.canGoBack()) current.goBack()
-                else if (current != null) showRoles()
+                else if (current != null) finish()
                 else finish()
             }
         })
-    }
-
-    private fun showRoles() {
-        destroyBrowser()
-        root.removeAllViews()
-        val page = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER_HORIZONTAL
-            setPadding(dp(24), dp(36), dp(24), dp(24))
-            setBackgroundColor(Color.WHITE)
-        }
-        page.addView(TextView(this).apply {
-            text = "ZELPX"; textSize = 38f; setTextColor(orange)
-            typeface = Typeface.create("sans-serif-black", Typeface.BOLD); gravity = Gravity.CENTER
-        }, matchWrap())
-        page.addView(TextView(this).apply {
-            text = "Home services,\\nsimplified."; textSize = 27f; setTextColor(dark)
-            typeface = Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER
-            setPadding(0, dp(20), 0, dp(8))
-        }, matchWrap())
-        page.addView(TextView(this).apply {
-            text = "Choose how you want to use ZELPX"; textSize = 15f
-            setTextColor(muted); gravity = Gravity.CENTER; setPadding(0, 0, 0, dp(26))
-        }, matchWrap())
-        page.addView(roleCard(Role.CUSTOMER), matchWrap(dp(14)))
-        page.addView(roleCard(Role.CONTRACTOR), matchWrap(dp(14)))
-        page.addView(TextView(this).apply {
-            text = "Trusted connections for home projects"; textSize = 12f
-            setTextColor(muted); gravity = Gravity.CENTER; setPadding(0, dp(24), 0, 0)
-        }, matchWrap())
-        val scroll = android.widget.ScrollView(this).apply { isFillViewport = true; addView(page) }
-        root.addView(scroll, FrameLayout.LayoutParams(-1, -1))
-    }
-
-    private fun roleCard(role: Role): LinearLayout {
-        val card = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(20), dp(18), dp(20), dp(18))
-            background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(Color.WHITE); setCornerRadius(dp(16).toFloat())
-                setStroke(dp(1), Color.rgb(232, 234, 237))
-            }
-            elevation = dp(2).toFloat()
-            isClickable = true; isFocusable = true
-            setOnClickListener { openRole(role) }
-        }
-        card.addView(TextView(this).apply {
-            text = role.label; textSize = 19f; setTextColor(dark); typeface = Typeface.DEFAULT_BOLD
-        }, matchWrap())
-        card.addView(TextView(this).apply {
-            text = role.detail; textSize = 13f; setTextColor(muted); setPadding(0, dp(5), 0, 0)
-        }, matchWrap())
-        card.addView(TextView(this).apply {
-            text = "CONTINUE  ›"; textSize = 12f; setTextColor(orange)
-            typeface = Typeface.DEFAULT_BOLD; setPadding(0, dp(12), 0, 0)
-        }, matchWrap())
-        return card
     }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -135,21 +75,6 @@ class MainActivity : ComponentActivity() {
         destroyBrowser()
         root.removeAllViews()
         val shell = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(Color.WHITE) }
-        val toolbar = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(16), dp(6), dp(10), dp(6))
-        }
-        toolbar.addView(TextView(this).apply {
-            text = "ZELPX"; textSize = 20f; setTextColor(orange)
-            typeface = Typeface.create("sans-serif-black", Typeface.BOLD)
-        }, LinearLayout.LayoutParams(0, dp(46), 1f))
-        toolbar.addView(TextView(this).apply {
-            text = "Switch role"; textSize = 13f; setTextColor(orange)
-            gravity = Gravity.CENTER; setPadding(dp(10), dp(10), dp(10), dp(10))
-            isClickable = true; isFocusable = true
-            setOnClickListener { showRoles() }
-        }, LinearLayout.LayoutParams(-2, -2))
-        shell.addView(toolbar, matchWrap())
         val bar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply { max = 100 }
         progress = bar
         shell.addView(bar, LinearLayout.LayoutParams(-1, dp(3)))
