@@ -759,7 +759,8 @@ private fun AdminRecordScreen(record: AdminRecord, accessToken: String?, onBack:
                 lineHeight = 21.sp
             )
         }
-        if (isServiceRequest && requestJson.optString("status") == "new" && requestJson.optString("lead_id").isBlank()) {
+        val linkedLeadId = requestJson.optString("lead_id").takeUnless { it.isBlank() || it == "null" }
+        if (isServiceRequest && requestJson.optString("status").equals("new", ignoreCase = true) && linkedLeadId == null) {
             Divider(color = Color(0xFFE7E2DE))
             Text("MANUAL LEAD VERIFICATION", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Ink)
             val manualStatus = requestJson.optString("admin_verification_status").ifBlank { "pending" }
@@ -1219,7 +1220,7 @@ private fun loadAdminSection(title: String, accessToken: String): List<AdminReco
     val config = when (title) {
         "Contractors", "Find Contractors", "New Contractor Registrations", "Unlicensed Contractors" -> Triple("contractors", "select=id,user_id,company_name,email,contractor_phone,verification_status,account_status,blocked_at,block_reason,service_address,service_city,service_state,service_zip_code,service_radius_miles,has_license,license_number,license_state,license_type,license_expiration_date,license_review_status,license_review_notes,license_number_2,license_state_2,license_type_2,insurance_agency_name,insurance_policy_number,insurance_expiration_date,insurance_review_status,insurance_agent_phone,has_insurance_certificate,created_at", "created_at")
         "Customers" -> Triple("profiles", "select=id,role,full_name,phone,customer_address,customer_city,customer_state,customer_zip_code,customer_account_status,customer_block_reason,created_at&role=eq.customer", "created_at")
-        "New Leads", "Verified Leads" -> Triple("service_requests", "select=id,service_type,description,status,created_at,property_address,preferred_time,service_city,service_state,service_zip_code,service_latitude,service_longitude,urgency,request_type,lead_id,user_id,customer_budget_cents,customer_budget_choice", "created_at")
+        "New Leads", "Verified Leads" -> Triple("service_requests", "select=id,service_type,description,status,created_at,property_address,preferred_time,service_city,service_state,service_zip_code,service_latitude,service_longitude,urgency,request_type,lead_id,user_id,customer_budget_cents,customer_budget_choice,admin_verification_status,admin_verification_mode,admin_verification_note,admin_verification_reviewed_at", "created_at")
         "Lead Pricing" -> Triple("service_categories", "select=id,name,slug,is_active,created_at", "created_at")
         "Contractor Activity" -> Triple("contractor_change_requests", "select=id,contractor_id,user_id,request_type,requested_changes,status,admin_note,reviewed_at,created_at", "created_at")
         "Payments & Revenue" -> Triple("lead_purchases", "select=id,lead_id,contractor_id,price_cents,purchased_at,hidden_at,retention_kept_at", "purchased_at")
