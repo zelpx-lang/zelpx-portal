@@ -619,11 +619,20 @@
         </label>
         <div id="siteMaintenanceStatus" class="message hidden" role="status" aria-live="polite"></div>
       </section>
+      <section class="lead" id="automaticLeadVerificationControl" style="margin:14px 0;padding:16px;border-radius:16px;">
+        <h3>Automatic lead verification</h3>
+        <p class="muted">Turn automatic lead checks on or off. This control never replaces the administrator's required manual approval before publishing a lead.</p>
+        <button type="button" id="automaticLeadVerificationToggle" aria-pressed="true" style="width:100%;min-height:58px;border:0;border-radius:12px;background:#16834a;color:#fff;font-size:17px;font-weight:800;">
+          🟢 AUTOMATIC VERIFICATION: ON
+        </button>
+        <p id="automaticLeadVerificationToggleStatus" class="muted" role="status" aria-live="polite" style="margin:10px 0 0;">Loading automatic verification status…</p>
+        <button type="button" class="secondary" data-admin-page="adminAutomaticLeadVerificationPage" style="margin-top:10px;">View verification results</button>
+      </section>
       <nav class="tabs admin-page-nav" aria-label="Administrator pages">
         <button type="button" data-admin-page="adminFindContractorsPage">Find contractors</button>
         <button type="button" data-admin-page="adminUnlicensedPage">Contractor activity <span id="contractorActivityBadge" class="contractor-activity-badge hidden" aria-label="Account updates awaiting review">0</span></button>
         <button type="button" data-admin-page="adminIncomingLeadsPage">New leads <span id="incomingLeadBadge" class="incoming-lead-badge hidden" aria-label="New new leads">0</span></button>
-        <button type="button" data-admin-page="adminAutomaticLeadVerificationPage">Automatic lead verification <span id="automaticLeadVerificationBadge" class="incoming-lead-badge hidden" aria-label="Requests awaiting administrator verification">0</span></button>
+        <button type="button" data-admin-page="adminAutomaticLeadVerificationPage">Verification results <span id="automaticLeadVerificationBadge" class="incoming-lead-badge hidden" aria-label="Requests awaiting administrator verification">0</span></button>
         <button type="button" data-admin-page="adminVerifyLeadPage">Verified leads <span id="verifyLeadBadge" class="incoming-lead-badge hidden" aria-label="Published leads available for sale">0</span></button>
         <button type="button" data-admin-page="adminRefundRequestsPage">💬 Refund requests <span id="refundRequestBadge" class="badge hidden">0</span></button>
       </nav>
@@ -3289,6 +3298,67 @@
     } catch(e){list.textContent="Could not load refund requests: "+(e.message||"Unknown error");message("refundRequestsMessage",e.message||"Could not load refund requests.","error");}
   }
 
+  let automaticLeadVerificationEnabled = true;
+  async function loadAutomaticLeadVerificationSetting() {
+    const button = $("automaticLeadVerificationToggle");
+    const status = $("automaticLeadVerificationToggleStatus");
+    if (!button || !status) return;
+    button.disabled = true;
+    status.textContent = "Loading automatic verification status…";
+    try {
+      const { data, error } = await db.rpc("admin_get_lead_verification_setting");
+      if (error) throw error;
+      const setting = Array.isArray(data) ? data[0] : data;
+      automaticLeadVerificationEnabled = setting?.auto_enabled !== false;
+      renderAutomaticLeadVerificationToggle();
+      status.textContent = automaticLeadVerificationEnabled
+        ? "Automatic verification is enabled."
+        : "Automatic verification is stopped. Manual administrator review remains available.";
+    } catch (error) {
+      status.textContent = "Could not load automatic verification status: " + (error.message || "Unknown error");
+      button.textContent = "AUTOMATIC VERIFICATION: STATUS UNAVAILABLE";
+      button.style.background = "#777";
+    } finally {
+      button.disabled = false;
+    }
+  }
+
+  function renderAutomaticLeadVerificationToggle() {
+    const button = $("automaticLeadVerificationToggle");
+    if (!button) return;
+    button.setAttribute("aria-pressed", String(automaticLeadVerificationEnabled));
+    button.style.background = automaticLeadVerificationEnabled ? "#16834a" : "#c62828";
+    button.style.color = "#fff";
+    button.textContent = automaticLeadVerificationEnabled
+      ? "🟢 AUTOMATIC VERIFICATION: ON"
+      : "🔴 AUTOMATIC VERIFICATION: OFF";
+  }
+
+  async function toggleAutomaticLeadVerification() {
+    const button = $("automaticLeadVerificationToggle");
+    const status = $("automaticLeadVerificationToggleStatus");
+    if (!button || button.disabled) return;
+    const nextValue = !automaticLeadVerificationEnabled;
+    button.disabled = true;
+    status.textContent = nextValue ? "Starting automatic verification…" : "Stopping automatic verification…";
+    try {
+      const { data, error } = await db.rpc("admin_set_lead_verification_enabled", { p_enabled: nextValue });
+      if (error) throw error;
+      const setting = Array.isArray(data) ? data[0] : data;
+      if (!setting || setting.auto_enabled !== nextValue) throw new Error("The saved status did not match the selected status.");
+      automaticLeadVerificationEnabled = setting.auto_enabled;
+      renderAutomaticLeadVerificationToggle();
+      status.textContent = automaticLeadVerificationEnabled
+        ? "Automatic verification is ON. New requests can be processed by the automatic verification workflow."
+        : "Automatic verification is OFF. New requests must be handled through Manual Verification by an administrator.";
+    } catch (error) {
+      status.textContent = "Could not change automatic verification: " + (error.message || "Unknown error");
+      renderAutomaticLeadVerificationToggle();
+    } finally {
+      button.disabled = false;
+    }
+  }
+
   async function loadAutomaticLeadVerificationPage() {
     const list = $("automaticLeadVerificationList");
     const messageBox = $("automaticLeadVerificationMessage");
@@ -3383,6 +3453,7 @@
     ["availablePanel","purchasesPanel","companyPanel","adminPanel"].forEach(id => $(id).classList.toggle("hidden", id !== tabId));
     document.querySelectorAll(".tabs button[data-tab]").forEach(button => button.classList.toggle("active", button.dataset.tab === tabId));
     if (tabId === "adminPanel" && isAdmin) {
+      loadAutomaticLeadVerificationSetting();
       refreshRefundBadge();
       if(!refundBadgeTimer) refundBadgeTimer=setInterval(refreshRefundBadge,45000);
       document.querySelectorAll("#adminPanel .admin-page").forEach(page => page.classList.add("hidden"));
@@ -3431,6 +3502,7 @@
     });
     $("refreshRequestsBtn")?.addEventListener("click", () => { serviceRequestsEditing = false; loadServiceRequests(); });
     $("refreshAutomaticLeadVerificationBtn")?.addEventListener("click", loadAutomaticLeadVerificationPage);
+    $("automaticLeadVerificationToggle")?.addEventListener("click", toggleAutomaticLeadVerification);
     $("refreshVerifyLeadBtn")?.addEventListener("click", loadVerifyLeadQueue);
     $("requestSearch")?.addEventListener("input", () => {
       const term = ($("requestSearch").value || "").trim().toLowerCase();
