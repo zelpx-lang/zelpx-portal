@@ -7,7 +7,7 @@ android {
     namespace = "com.zelpx.admin"
     compileSdk = 36
     defaultConfig {
-        applicationId = "com.zelpx.admin"
+        applicationId = "com.zelpx.admin.native"
         minSdk = 24
         targetSdk = 36
         versionCode = 1
