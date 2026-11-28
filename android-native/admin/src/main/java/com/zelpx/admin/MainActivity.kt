@@ -473,6 +473,7 @@ private fun AdminDashboard(accessToken: String?, onSignOut: () -> Unit) {
             "Contractors" to "Review and manage contractor accounts",
             "Find Contractors" to "Search all contractor accounts by name, business, email or phone",
             "New Contractor Registrations" to "Review new registrations and approve with license, without license, or decline",
+            "Unlicensed Contractors" to "Find contractor accounts without a current verified license",
             "Customers" to "View and manage customer accounts",
             "New Leads" to "Review and manage service requests",
             "Verified Leads" to "View published leads posted for sale",
@@ -1121,7 +1122,7 @@ private fun callSupabaseRpc(functionName: String, payload: JSONObject, accessTok
 
 private fun loadAdminSection(title: String, accessToken: String): List<AdminRecord> {
     val config = when (title) {
-        "Contractors", "Find Contractors", "New Contractor Registrations" -> Triple("contractors", "select=id,user_id,company_name,email,contractor_phone,verification_status,account_status,blocked_at,block_reason,service_address,service_city,service_state,service_zip_code,service_radius_miles,has_license,license_number,license_state,license_type,license_expiration_date,license_review_status,license_review_notes,license_number_2,license_state_2,license_type_2,insurance_agency_name,insurance_policy_number,insurance_expiration_date,insurance_review_status,insurance_agent_phone,has_insurance_certificate,created_at", "created_at")
+        "Contractors", "Find Contractors", "New Contractor Registrations", "Unlicensed Contractors" -> Triple("contractors", "select=id,user_id,company_name,email,contractor_phone,verification_status,account_status,blocked_at,block_reason,service_address,service_city,service_state,service_zip_code,service_radius_miles,has_license,license_number,license_state,license_type,license_expiration_date,license_review_status,license_review_notes,license_number_2,license_state_2,license_type_2,insurance_agency_name,insurance_policy_number,insurance_expiration_date,insurance_review_status,insurance_agent_phone,has_insurance_certificate,created_at", "created_at")
         "Customers" -> Triple("profiles", "select=id,role,full_name,phone,customer_address,customer_city,customer_state,customer_zip_code,customer_account_status,customer_block_reason,created_at&role=eq.customer", "created_at")
         "New Leads", "Verified Leads" -> Triple("service_requests", "select=id,service_type,description,status,created_at,property_address,preferred_time,service_city,service_state,service_zip_code,service_latitude,service_longitude,urgency,request_type,lead_id,user_id,customer_budget_cents,customer_budget_choice", "created_at")
         "Lead Pricing" -> Triple("service_categories", "select=id,name,slug,is_active,created_at", "created_at")
@@ -1176,9 +1177,23 @@ private fun loadAdminSection(title: String, accessToken: String): List<AdminReco
         }
         pendingRequests
     } else {
-        fetchSupabaseRows(config.first, config.second + "&order=" + config.third + ".desc&limit=100", accessToken)
+        val query = when (title) {
+            "New Contractor Registrations" -> config.second + "&verification_status=eq.pending"
+            else -> config.second
+        }
+        val fetched = fetchSupabaseRows(config.first, query + "&order=" + config.third + ".desc&limit=1000", accessToken)
+        if (title == "Unlicensed Contractors") {
+            JSONArray().also { filtered ->
+                for (i in 0 until fetched.length()) {
+                    val row = fetched.getJSONObject(i)
+                    val hasLicense = row.optBoolean("has_license")
+                    val review = row.optString("license_review_status").lowercase()
+                    if (!hasLicense || review != "verified") filtered.put(row)
+                }
+            }
+        } else fetched
     }
-    if (title in listOf("Contractors", "Find Contractors", "New Contractor Registrations")) {
+    if (title in listOf("Contractors", "Find Contractors", "New Contractor Registrations", "Unlicensed Contractors")) {
         val contractorIds = LinkedHashSet<String>()
         for (i in 0 until rows.length()) rows.getJSONObject(i).optString("id").takeIf { it.isNotBlank() }?.let { contractorIds.add(it) }
         if (contractorIds.isNotEmpty()) {
@@ -1242,7 +1257,7 @@ private fun loadAdminSection(title: String, accessToken: String): List<AdminReco
         val row = rows.getJSONObject(i)
         fun value(key: String): String = row.optString(key).takeUnless { it == "null" } ?: ""
         val record = when (title) {
-            "Contractors", "Find Contractors", "New Contractor Registrations" -> {
+            "Contractors", "Find Contractors", "New Contractor Registrations", "Unlicensed Contractors" -> {
                 val serviceLines = contractorServices[value("id")].orEmpty()
                 val qualificationLines = contractorQualifications[value("id")].orEmpty()
                 val details = buildList {
