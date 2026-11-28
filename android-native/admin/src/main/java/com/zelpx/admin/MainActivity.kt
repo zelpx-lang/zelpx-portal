@@ -664,14 +664,12 @@ private fun AdminRecordScreen(record: AdminRecord, accessToken: String?, onBack:
         TextButton(onClick = onBack) { Text("‹ Back to list", color = ZelpxOrange) }
         Text(record.title, fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Ink)
         if (record.subtitle.isNotBlank()) Text(record.subtitle, color = ZelpxOrange)
-        if (record.details.isNotBlank() || record.fullDetails.isNotBlank()) {
+        if (record.fullDetails.isNotBlank() || record.details.isNotBlank()) {
             Divider(color = Color(0xFFE7E2DE))
-            Text("Details", fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = Ink)
-            if (record.details.isNotBlank()) {
-                Text(record.details, color = Color(0xFF777777), fontSize = 12.sp)
-            }
+            Text(if (isContractor) "Contractor information" else "Details",
+                fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = Ink)
             Text(
-                (record.fullDetails.ifBlank { record.details }).replace("\\n", "\n").replace("\\r", ""),
+                (record.fullDetails.ifBlank { record.details }).replace("\\\\n", "\n").replace("\\\\r", ""),
                 color = Color(0xFF555555),
                 fontSize = 14.sp,
                 lineHeight = 21.sp
