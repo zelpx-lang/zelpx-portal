@@ -436,7 +436,8 @@ private data class AdminRecord(
     val title: String,
     val subtitle: String,
     val details: String,
-    val rawDetails: String
+    val rawDetails: String,
+    val fullDetails: String = ""
 )
 
 @Composable
@@ -514,7 +515,13 @@ private fun AdminSectionScreen(
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                         Text(record.title, fontWeight = FontWeight.SemiBold, color = Ink)
                         if (record.subtitle.isNotBlank()) Text(record.subtitle, color = ZelpxOrange, fontSize = 13.sp)
-                        if (record.details.isNotBlank()) Text(record.details, color = Color(0xFF666666), fontSize = 12.sp)
+                        if (record.details.isNotBlank()) Text(
+                            record.details,
+                            color = Color(0xFF666666),
+                            fontSize = 12.sp,
+                            maxLines = 2,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                        )
                     }
                     Text("›", color = ZelpxOrange, fontSize = 24.sp)
                 }
@@ -533,11 +540,14 @@ private fun AdminRecordScreen(record: AdminRecord, onBack: () -> Unit) {
         TextButton(onClick = onBack) { Text("‹ Back to list", color = ZelpxOrange) }
         Text(record.title, fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Ink)
         if (record.subtitle.isNotBlank()) Text(record.subtitle, color = ZelpxOrange)
-        if (record.details.isNotBlank()) {
+        if (record.details.isNotBlank() || record.fullDetails.isNotBlank()) {
             Divider(color = Color(0xFFE7E2DE))
             Text("Details", fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = Ink)
+            if (record.details.isNotBlank()) {
+                Text(record.details, color = Color(0xFF777777), fontSize = 12.sp)
+            }
             Text(
-                record.details.replace("\\n", "\n").replace("\\r", ""),
+                (record.fullDetails.ifBlank { record.details }).replace("\\n", "\n").replace("\\r", ""),
                 color = Color(0xFF555555),
                 fontSize = 14.sp,
                 lineHeight = 21.sp
@@ -572,9 +582,30 @@ private fun loadAdminSection(title: String, accessToken: String): List<AdminReco
                     "License review: " + value("license_review_status")).filter { it.isNotBlank() }.joinToString(" • "), row.toString(2))
             "Customers" -> AdminRecord(value("id"), value("full_name").ifBlank { "Customer account" }, value("phone"),
                 listOf(value("customer_address"), value("customer_city"), value("customer_state"), value("customer_zip_code"), value("customer_account_status")).filter { it.isNotBlank() }.joinToString(" • "), row.toString(2))
-            "Incoming Leads" -> AdminRecord(value("id"), value("service_category").ifBlank { "Service request" },
-                listOf(value("service_city"), value("service_state"), value("zip_code")).filter { it.isNotBlank() }.joinToString(", "),
-                listOf(value("status"), value("urgency"), if (value("price_cents").isNotBlank()) "$" + "%.2f".format((value("price_cents").toLongOrNull() ?: 0L) / 100.0) else "", value("lead_type"), value("description")).filter { it.isNotBlank() }.joinToString(" • "), row.toString(2))
+            "Incoming Leads" -> {
+                val category = value("service_category").ifBlank { "Service request" }
+                val location = listOf(value("service_city"), value("service_state"), value("zip_code"))
+                    .filter { it.isNotBlank() }.joinToString(", ")
+                val statusLine = listOf(
+                    value("status"),
+                    value("urgency"),
+                    if (value("price_cents").isNotBlank()) "$" + "%.2f".format((value("price_cents").toLongOrNull() ?: 0L) / 100.0) else "",
+                    value("lead_type")
+                ).filter { it.isNotBlank() }.joinToString(" • ")
+                val fullDescription = value("description").ifBlank { value("work_details") }
+                    .replace("\\r", "")
+                    .replace("\\n", "\n")
+                    .lineSequence()
+                    .filter { it.isNotBlank() && !it.trim().equals("JOB DETAILS", ignoreCase = true) }
+                    .filterNot { it.trim().endsWith(": Not provided", ignoreCase = true) || it.trim().equals("Not provided", ignoreCase = true) }
+                    .joinToString("\n")
+                    .trim()
+                val preview = fullDescription.lineSequence()
+                    .map { it.trim() }
+                    .firstOrNull { it.isNotBlank() && !it.equals(category, ignoreCase = true) }
+                    ?.take(120).orEmpty()
+                AdminRecord(value("id"), category, location, preview, row.toString(2), fullDescription.ifBlank { "No description provided." })
+            }
             "Lead Pricing" -> AdminRecord(value("id"), value("name"), value("slug"), if (row.optBoolean("is_active")) "Active" else "Inactive", row.toString(2))
             "Contractor Activity" -> AdminRecord(value("id"), value("request_type").ifBlank { "Profile change request" }, value("status"),
                 listOf(value("contractor_id"), value("requested_changes"), value("admin_note")).filter { it.isNotBlank() }.joinToString(" • "), row.toString(2))
