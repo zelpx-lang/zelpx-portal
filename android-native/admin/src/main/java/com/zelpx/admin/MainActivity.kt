@@ -427,6 +427,7 @@ private fun AdminDashboard(accessToken: String?, onSignOut: () -> Unit) {
                 Text("Admin Dashboard", fontSize = 23.sp, fontWeight = FontWeight.Bold, color = Ink)
                 Text("Marketplace overview", color = Color(0xFF666666), fontSize = 14.sp)
             }
+            TextButton(onClick = { selectedSection = "Notification Settings" }) { Text("Notifications", color = ZelpxOrange, fontWeight = FontWeight.SemiBold) }
             TextButton(onClick = { refresh() }, enabled = !loading) { Text("Refresh", color = ZelpxOrange) }
         }
         if (loading && metrics == null) {
