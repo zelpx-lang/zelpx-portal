@@ -830,8 +830,22 @@ private fun loadAdminSection(title: String, accessToken: String): List<AdminReco
             val profiles = fetchSupabaseRpcRows("admin_get_customer_profiles", JSONObject().put("p_user_ids", ids), accessToken)
             for (i in 0 until profiles.length()) {
                 val profile = profiles.getJSONObject(i)
-                customerProfileNames[profile.optString("user_id")] =
-                    listOf(profile.optString("full_name"), profile.optString("phone")).filter { it.isNotBlank() }.joinToString(" • ")
+                customerProfileNames[profile.optString("user_id")] = profile.optString("full_name") + " • " + profile.optString("phone")
+            }
+        }
+        val requestIds = LinkedHashSet<String>()
+        for (i in 0 until pendingRequests.length()) pendingRequests.getJSONObject(i).optString("id").takeIf { it.isNotBlank() }?.let { requestIds.add(it) }
+        if (requestIds.isNotEmpty()) {
+            val encoded = java.net.URLEncoder.encode(requestIds.joinToString(","), "UTF-8")
+            val checks = fetchSupabaseRows("lead_verification_checks", "select=request_id,risk_score,risk_level,checks,checked_at&request_id=in.($encoded)", accessToken)
+            val checksByRequest = HashMap<String, JSONObject>()
+            for (i in 0 until checks.length()) {
+                val item = checks.getJSONObject(i)
+                checksByRequest[item.optString("request_id")] = item
+            }
+            for (i in 0 until pendingRequests.length()) {
+                val request = pendingRequests.getJSONObject(i)
+                checksByRequest[request.optString("id")]?.let { request.put("automatic_verification", it) }
             }
         }
         pendingRequests
@@ -939,18 +953,35 @@ private fun loadAdminSection(title: String, accessToken: String): List<AdminReco
                     .firstOrNull { it.isNotBlank() }?.take(160)
                     .orEmpty().ifBlank { "No project description provided." }
                 val customer = customerProfileNames[value("user_id")].orEmpty()
+                val verification = row.optJSONObject("automatic_verification") ?: JSONObject()
+                val checks = verification.optJSONObject("checks") ?: JSONObject()
                 val detailLines = listOf(
-                    "Request ID: " + value("id"),
-                    "Customer: " + customer,
-                    "Status: " + status,
                     "Submitted: " + value("created_at"),
-                    "Address: " + location,
-                    "Customer ID: " + value("user_id"),
-                    "Linked marketplace lead: " + value("lead_id").ifBlank { "Not published yet" },
-                    "Urgency: " + value("urgency")
+                    "Customer: " + customer.substringBefore(" • "),
+                    "Phone: " + customer.substringAfter(" • ", "").ifBlank { "Not provided" },
+                    "Address: " + value("property_address").ifBlank { "Not provided" },
+                    "Customer project budget: " + value("customer_budget_choice").ifBlank {
+                        value("customer_budget_cents").toLongOrNull()?.let { "$" + "%.2f".format(it / 100.0) } ?: "Not specified"
+                    },
+                    "Preferred time: " + value("preferred_time").ifBlank { "Not specified" },
+                    "Request ID: " + value("id"),
+                    "JOB DETAILS",
+                    category,
+                    value("description"),
+                    "Automatic verification",
+                    "Risk: " + verification.optString("risk_level", "Not available").uppercase() + " • Score " + verification.optString("risk_score", "—") + "/100",
+                    "Email confirmed: " + checks.optString("email_confirmed", "Not checked"),
+                    "Phone confirmed by SMS: " + checks.optString("phone_verified", "Not checked"),
+                    "ZIP format valid: " + checks.optString("zip_valid", "Not checked"),
+                    "Possible repeat request from same customer: " + checks.optString("repeat_customer", "Not checked"),
+                    "Repeated description detected: " + checks.optString("repeated_description", "Not checked"),
+                    "Multiple requests within 24 hours: " + checks.optString("multiple_requests_24h", "Not checked"),
+                    "Photo reuse: " + checks.optString("photo_reuse", "not checked"),
+                    "Checked: " + verification.optString("checked_at", "Not checked"),
+                    "Linked marketplace lead: " + value("lead_id").ifBlank { "Not published yet" }
                 ).filterNot { it.endsWith(": ") }
-                AdminRecord(value("id"), category, status + " • " + listOf(value("service_city"), value("service_state"), value("service_zip_code")).filter { it.isNotBlank() }.joinToString(", "),
-                    preview + if (customer.isNotBlank()) "\nCustomer: $customer" else "", row.toString(2), detailLines.joinToString("\n") + "\n\n" + value("description"))
+                AdminRecord(value("id"), category, value("created_at") + " • " + listOf(value("service_city"), value("service_state"), value("service_zip_code")).filter { it.isNotBlank() }.joinToString(", ") + " • " + status.lowercase(),
+                    "Customer: " + customer.substringBefore(" • ") + if (customer.contains(" • ")) " • " + customer.substringAfter(" • ") else "", row.toString(2), detailLines.joinToString("\\n"))
             }
             "Lead Pricing" -> AdminRecord(value("id"), value("name"), value("slug"), if (row.optBoolean("is_active")) "Active" else "Inactive", row.toString(2))
             "Contractor Activity" -> {
