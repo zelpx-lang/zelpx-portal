@@ -472,7 +472,7 @@ private fun AdminDashboard(accessToken: String?, onSignOut: () -> Unit) {
         val sections = listOf(
             "Contractors" to "Review and manage contractor accounts",
             "Customers" to "View and manage customer accounts",
-            "Incoming Leads" to "Review and manage service requests",
+            "New Leads" to "Review and manage service requests",
             "Lead Pricing" to "View service categories and pricing setup",
             "Contractor Activity" to "Review contractor profile change requests",
             "Payments & Revenue" to "Review recorded lead purchases",
@@ -511,7 +511,7 @@ private fun loadUnreadSectionCounts(accessToken: String, prefs: android.content.
     val sections = listOf(
         Triple("Contractors", "contractors", "created_at"),
         Triple("Customers", "profiles", "created_at"),
-        Triple("Incoming Leads", "service_requests", "created_at"),
+        Triple("New Leads", "service_requests", "created_at"),
         Triple("Lead Pricing", "service_categories", "created_at"),
         Triple("Contractor Activity", "contractor_change_requests", "created_at"),
         Triple("Payments & Revenue", "lead_purchases", "purchased_at"),
@@ -526,7 +526,7 @@ private fun loadUnreadSectionCounts(accessToken: String, prefs: android.content.
         val filter = buildString {
             append(timeColumn + "=gt." + java.net.URLEncoder.encode(iso, "UTF-8"))
             when (section) {
-                "Incoming Leads" -> append("&status=eq.new&lead_id=is.null")
+                "New Leads" -> append("&status=eq.new&lead_id=is.null")
                 "Contractor Activity", "Fraud Protection" -> append("&status=eq.pending")
             }
         }
@@ -783,7 +783,7 @@ private fun loadAdminSection(title: String, accessToken: String): List<AdminReco
     val config = when (title) {
         "Contractors" -> Triple("contractors", "select=id,user_id,company_name,email,contractor_phone,verification_status,account_status,blocked_at,block_reason,service_address,service_city,service_state,service_zip_code,service_radius_miles,has_license,license_number,license_state,license_type,license_expiration_date,license_review_status,license_review_notes,license_number_2,license_state_2,license_type_2,insurance_agency_name,insurance_policy_number,insurance_expiration_date,insurance_review_status,insurance_agent_phone,has_insurance_certificate,created_at", "created_at")
         "Customers" -> Triple("profiles", "select=id,full_name,phone,customer_address,customer_city,customer_state,customer_zip_code,customer_account_status,created_at&role=eq.customer", "created_at")
-        "Incoming Leads" -> Triple("service_requests", "select=id,service_type,description,status,created_at,property_address,preferred_time,service_city,service_state,service_zip_code,service_latitude,service_longitude,urgency,request_type,lead_id,user_id,customer_budget_cents,customer_budget_choice", "created_at")
+        "New Leads" -> Triple("service_requests", "select=id,service_type,description,status,created_at,property_address,preferred_time,service_city,service_state,service_zip_code,service_latitude,service_longitude,urgency,request_type,lead_id,user_id,customer_budget_cents,customer_budget_choice", "created_at")
         "Lead Pricing" -> Triple("service_categories", "select=id,name,slug,is_active,created_at", "created_at")
         "Contractor Activity" -> Triple("contractor_change_requests", "select=id,contractor_id,user_id,request_type,requested_changes,status,admin_note,reviewed_at,created_at", "created_at")
         "Payments & Revenue" -> Triple("lead_purchases", "select=id,lead_id,contractor_id,price_cents,purchased_at,hidden_at,retention_kept_at", "purchased_at")
@@ -795,7 +795,7 @@ private fun loadAdminSection(title: String, accessToken: String): List<AdminReco
     val customerProfileNames = HashMap<String, String>()
     val contractorServices = HashMap<String, MutableList<String>>()
     val contractorQualifications = HashMap<String, MutableList<String>>()
-    val rows = if (title == "Incoming Leads") {
+    val rows = if (title == "New Leads") {
         val allRequests = fetchSupabaseRpcRows("admin_list_service_requests", JSONObject(), accessToken)
         val pendingRequests = JSONArray()
         val customerIds = LinkedHashSet<String>()
@@ -916,7 +916,7 @@ private fun loadAdminSection(title: String, accessToken: String): List<AdminReco
             }
             "Customers" -> AdminRecord(value("id"), value("full_name").ifBlank { "Customer account" }, value("phone"),
                 listOf(value("customer_address"), value("customer_city"), value("customer_state"), value("customer_zip_code"), value("customer_account_status")).filter { it.isNotBlank() }.joinToString(" • "), row.toString(2))
-            "Incoming Leads" -> {
+            "New Leads" -> {
                 val category = value("service_type").ifBlank { "Customer service request" }
                 val location = listOf(value("property_address"), value("service_city"), value("service_state"), value("service_zip_code"))
                     .filter { it.isNotBlank() }.joinToString(", ")
