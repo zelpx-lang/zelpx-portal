@@ -697,7 +697,25 @@ private fun AdminRecordScreen(record: AdminRecord, accessToken: String?, onBack:
     }
     val isServiceRequest = requestJson.has("service_type") && requestJson.has("user_id")
     val isContractor = requestJson.has("company_name") && requestJson.has("user_id")
+    val isCustomer = requestJson.optString("role") == "customer"
+    val isChangeRequest = requestJson.has("request_type") && requestJson.has("requested_changes")
+    val isProtectionClaim = requestJson.has("purchase_id") && requestJson.has("reason")
     val isBlocked = requestJson.optString("account_status") == "blocked"
+    val customerBlocked = requestJson.optString("customer_account_status") == "blocked"
+    val requestedChanges = requestJson.optJSONObject("requested_changes") ?: JSONObject()
+    fun runAdminAction(functionName: String, payload: JSONObject, failure: String) {
+        val token = accessToken
+        if (token == null) { actionError = "Admin session expired. Sign in again."; return }
+        scope.launch {
+            actionBusy = true
+            actionError = ""
+            try {
+                withContext(Dispatchers.IO) { callSupabaseRpc(functionName, payload, token) }
+                onActionComplete()
+            } catch (e: Exception) { actionError = e.message ?: failure }
+            finally { actionBusy = false }
+        }
+    }
     Column(
         modifier = Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
@@ -832,6 +850,16 @@ private fun AdminRecordScreen(record: AdminRecord, accessToken: String?, onBack:
         if (isContractor) {
             Divider(color = Color(0xFFE7E2DE))
             Text("Administrator controls", fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = Ink)
+            if (requestJson.optString("verification_status") == "pending") {
+                Button(onClick = { runAdminAction("admin_approve_contractor", JSONObject().put("p_contractor_id", record.id), "Unable to approve contractor.") },
+                    enabled = !actionBusy, modifier = Modifier.fillMaxWidth()) { Text("Approve Contractor") }
+                OutlinedButton(onClick = { runAdminAction("admin_reject_contractor", JSONObject().put("p_contractor_id", record.id), "Unable to decline contractor.") },
+                    enabled = !actionBusy, modifier = Modifier.fillMaxWidth()) { Text("Decline Contractor") }
+            }
+            if (requestJson.optBoolean("has_license") && requestJson.optString("license_review_status") != "verified") {
+                OutlinedButton(onClick = { runAdminAction("admin_verify_contractor_company_license", JSONObject().put("p_contractor_id", record.id), "Unable to verify company license.") },
+                    enabled = !actionBusy, modifier = Modifier.fillMaxWidth()) { Text("Verify Company License") }
+            }
             Text("Current account status: " + requestJson.optString("account_status", "active").replaceFirstChar { it.uppercase() },
                 color = if (isBlocked) Color(0xFFB3261E) else Color(0xFF247A43), fontWeight = FontWeight.SemiBold)
             if (!isBlocked) {
@@ -860,6 +888,71 @@ private fun AdminRecordScreen(record: AdminRecord, accessToken: String?, onBack:
                 else Text(if (isBlocked) "Unblock Contractor" else "Block Contractor")
             }
             if (actionError.isNotBlank()) Text(actionError, color = Color(0xFFB3261E), fontSize = 13.sp)
+        }
+        if (isCustomer) {
+            Divider(color = Color(0xFFE7E2DE))
+            Text("Administrator controls", fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = Ink)
+            Text("Account status: " + requestJson.optString("customer_account_status", "active"),
+                color = if (customerBlocked) Color(0xFFB3261E) else Color(0xFF247A43))
+            if (!customerBlocked) OutlinedTextField(value = blockReason, onValueChange = { blockReason = it },
+                label = { Text("Reason for blocking (optional)") }, modifier = Modifier.fillMaxWidth())
+            Button(onClick = {
+                runAdminAction("admin_set_customer_account_status",
+                    JSONObject().put("p_user_id", record.id)
+                        .put("p_status", if (customerBlocked) "active" else "blocked")
+                        .put("p_reason", if (customerBlocked) JSONObject.NULL else blockReason.trim().ifBlank { JSONObject.NULL }),
+                    "Unable to update customer account.")
+            }, enabled = !actionBusy, modifier = Modifier.fillMaxWidth(),
+                colors = ButtonDefaults.buttonColors(containerColor = if (customerBlocked) Color(0xFF247A43) else Color(0xFFB3261E))) {
+                Text(if (customerBlocked) "Unblock Customer" else "Block Customer")
+            }
+        }
+        if (isChangeRequest && requestJson.optString("status") == "pending") {
+            Divider(color = Color(0xFFE7E2DE))
+            Text("Review contractor changes", fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = Ink)
+            OutlinedTextField(value = blockReason, onValueChange = { blockReason = it },
+                label = { Text("Admin review note (optional)") }, modifier = Modifier.fillMaxWidth())
+            Button(onClick = {
+                val decision = if (requestJson.optString("request_type") == "company_profile" && requestedChanges.optBoolean("has_license"))
+                    "approved_with_license" else "approved_without_license"
+                runAdminAction("admin_approve_contractor_change_request_with_cleanup",
+                    JSONObject().put("p_request_id", record.id).put("p_decision", decision)
+                        .put("p_admin_note", blockReason.trim().ifBlank { JSONObject.NULL }),
+                    "Unable to approve contractor changes.")
+            }, enabled = !actionBusy, modifier = Modifier.fillMaxWidth()) { Text("Approve Changes") }
+            OutlinedButton(onClick = {
+                runAdminAction("admin_approve_contractor_change_request_with_cleanup",
+                    JSONObject().put("p_request_id", record.id).put("p_decision", "rejected")
+                        .put("p_admin_note", blockReason.trim().ifBlank { JSONObject.NULL }),
+                    "Unable to decline contractor changes.")
+            }, enabled = !actionBusy, modifier = Modifier.fillMaxWidth()) { Text("Decline Changes") }
+        }
+        if (isProtectionClaim && requestJson.optString("status") !in listOf("refunded", "refund_rejected")) {
+            Divider(color = Color(0xFFE7E2DE))
+            Text("Lead protection decision", fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = Ink)
+            OutlinedTextField(value = blockReason, onValueChange = { blockReason = it },
+                label = { Text("Admin note (optional)") }, modifier = Modifier.fillMaxWidth())
+            Button(onClick = {
+                runAdminAction("admin_resolve_lead_protection_claim",
+                    JSONObject().put("p_claim_id", record.id).put("p_decision", "approve")
+                        .put("p_admin_note", blockReason.trim().ifBlank { JSONObject.NULL }),
+                    "Unable to approve protection claim.")
+            }, enabled = !actionBusy, modifier = Modifier.fillMaxWidth()) { Text("Approve Refund") }
+            OutlinedButton(onClick = {
+                runAdminAction("admin_resolve_lead_protection_claim",
+                    JSONObject().put("p_claim_id", record.id).put("p_decision", "hold")
+                        .put("p_admin_note", blockReason.trim().ifBlank { JSONObject.NULL }),
+                    "Unable to place claim on hold.")
+            }, enabled = !actionBusy, modifier = Modifier.fillMaxWidth()) { Text("Put on Hold") }
+            OutlinedButton(onClick = {
+                runAdminAction("admin_resolve_lead_protection_claim",
+                    JSONObject().put("p_claim_id", record.id).put("p_decision", "reject")
+                        .put("p_admin_note", blockReason.trim().ifBlank { JSONObject.NULL }),
+                    "Unable to reject protection claim.")
+            }, enabled = !actionBusy, modifier = Modifier.fillMaxWidth()) { Text("Reject Claim") }
+        }
+        if ((isCustomer || isChangeRequest || isProtectionClaim) && actionError.isNotBlank()) {
+            Text(actionError, color = Color(0xFFB3261E), fontSize = 13.sp)
         }
     }
 }
@@ -902,7 +995,7 @@ private fun callSupabaseRpc(functionName: String, payload: JSONObject, accessTok
 private fun loadAdminSection(title: String, accessToken: String): List<AdminRecord> {
     val config = when (title) {
         "Contractors" -> Triple("contractors", "select=id,user_id,company_name,email,contractor_phone,verification_status,account_status,blocked_at,block_reason,service_address,service_city,service_state,service_zip_code,service_radius_miles,has_license,license_number,license_state,license_type,license_expiration_date,license_review_status,license_review_notes,license_number_2,license_state_2,license_type_2,insurance_agency_name,insurance_policy_number,insurance_expiration_date,insurance_review_status,insurance_agent_phone,has_insurance_certificate,created_at", "created_at")
-        "Customers" -> Triple("profiles", "select=id,full_name,phone,customer_address,customer_city,customer_state,customer_zip_code,customer_account_status,created_at&role=eq.customer", "created_at")
+        "Customers" -> Triple("profiles", "select=id,role,full_name,phone,customer_address,customer_city,customer_state,customer_zip_code,customer_account_status,customer_block_reason,created_at&role=eq.customer", "created_at")
         "New Leads" -> Triple("service_requests", "select=id,service_type,description,status,created_at,property_address,preferred_time,service_city,service_state,service_zip_code,service_latitude,service_longitude,urgency,request_type,lead_id,user_id,customer_budget_cents,customer_budget_choice", "created_at")
         "Lead Pricing" -> Triple("service_categories", "select=id,name,slug,is_active,created_at", "created_at")
         "Contractor Activity" -> Triple("contractor_change_requests", "select=id,contractor_id,user_id,request_type,requested_changes,status,admin_note,reviewed_at,created_at", "created_at")
