@@ -229,8 +229,8 @@ private fun ComponentActivity.createAdminNotificationChannel() {
         val prefs = getSharedPreferences(PREFS, android.content.Context.MODE_PRIVATE)
         val soundEnabled = prefs.getBoolean("alerts_sound", true)
         val vibrationEnabled = prefs.getBoolean("alerts_vibration", true)
-        val channelId = ADMIN_ALERT_CHANNEL + "_s" + if (soundEnabled) "1" else "0" +
-            "_v" + if (vibrationEnabled) "1" else "0"
+        val channelId = ADMIN_ALERT_CHANNEL + "_s" + (if (soundEnabled) "1" else "0") +
+            "_v" + (if (vibrationEnabled) "1" else "0")
         val channel = NotificationChannel(
             channelId,
             "ZELPX Admin Alerts",
@@ -361,6 +361,7 @@ private data class AdminMetrics(
     val contractors: Int = 0,
     val verifiedContractors: Int = 0,
     val pendingApprovals: Int = 0,
+    val pendingCustomerRequests: Int = 0,
     val leads: Int = 0,
     val purchases: Int = 0,
     val revenueCents: Long = 0L
@@ -440,8 +441,12 @@ private fun AdminDashboard(accessToken: String?, onSignOut: () -> Unit) {
                 MetricCard("Total leads", m.leads.toString(), Modifier.weight(1f))
             }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                MetricCard("New customer requests", m.pendingCustomerRequests.toString(), Modifier.weight(1f))
+                MetricCard("Pending contractor reviews", m.pendingApprovals.toString(), Modifier.weight(1f))
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 MetricCard("Lead purchases", m.purchases.toString(), Modifier.weight(1f))
-                MetricCard("Pending reviews", m.pendingApprovals.toString(), Modifier.weight(1f))
+                MetricCard("Total leads", m.leads.toString(), Modifier.weight(1f))
             }
             Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color.White)) {
                 Column(Modifier.padding(18.dp)) {
@@ -826,13 +831,14 @@ private fun loadAdminMetrics(accessToken: String): AdminMetrics {
     val contractors = fetchSupabaseCount("contractors", null, accessToken)
     val verifiedContractors = fetchSupabaseCount("contractors", "verification_status=eq.verified", accessToken)
     val pendingApprovals = fetchSupabaseCount("contractor_change_requests", "status=eq.pending", accessToken)
+    val pendingCustomerRequests = fetchSupabaseCount("service_requests", "status=eq.new", accessToken)
     val leads = fetchSupabaseCount("leads", null, accessToken)
     val purchaseRows = fetchSupabaseRows("lead_purchases", "select=price_cents", accessToken)
     var revenue = 0L
     for (i in 0 until purchaseRows.length()) {
         revenue += purchaseRows.getJSONObject(i).optLong("price_cents", 0L)
     }
-    return AdminMetrics(customers, contractors, verifiedContractors, pendingApprovals, leads, purchaseRows.length(), revenue)
+    return AdminMetrics(customers, contractors, verifiedContractors, pendingApprovals, pendingCustomerRequests, leads, purchaseRows.length(), revenue)
 }
 
 private fun fetchSupabaseCount(table: String, filter: String?, accessToken: String): Int {
