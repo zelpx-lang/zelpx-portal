@@ -226,20 +226,29 @@ private const val ADMIN_ALERT_CHANNEL = "zelpx_admin_alerts"
 
 private fun ComponentActivity.createAdminNotificationChannel() {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        val prefs = getSharedPreferences(PREFS, android.content.Context.MODE_PRIVATE)
+        val soundEnabled = prefs.getBoolean("alerts_sound", true)
+        val vibrationEnabled = prefs.getBoolean("alerts_vibration", true)
+        val channelId = ADMIN_ALERT_CHANNEL + "_s" + if (soundEnabled) "1" else "0" +
+            "_v" + if (vibrationEnabled) "1" else "0"
         val channel = NotificationChannel(
-            ADMIN_ALERT_CHANNEL,
+            channelId,
             "ZELPX Admin Alerts",
             NotificationManager.IMPORTANCE_HIGH
         ).apply {
             description = "Important marketplace, lead, sales, registration and verification alerts"
-            enableVibration(true)
-            setSound(
-                android.provider.Settings.System.DEFAULT_NOTIFICATION_URI,
-                android.media.AudioAttributes.Builder()
-                    .setUsage(android.media.AudioAttributes.USAGE_NOTIFICATION)
-                    .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                    .build()
-            )
+            enableVibration(vibrationEnabled)
+            if (soundEnabled) {
+                setSound(
+                    android.provider.Settings.System.DEFAULT_NOTIFICATION_URI,
+                    android.media.AudioAttributes.Builder()
+                        .setUsage(android.media.AudioAttributes.USAGE_NOTIFICATION)
+                        .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                        .build()
+                )
+            } else {
+                setSound(null, null)
+            }
         }
         getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
     }
@@ -623,11 +632,36 @@ private fun loadAdminSection(title: String, accessToken: String): List<AdminReco
         else -> error("Unknown administration section.")
     }
     val rows = if (title == "Incoming Leads") {
-        fetchSupabaseRpcRows("admin_list_service_requests", JSONObject(), accessToken)
+        val allRequests = fetchSupabaseRpcRows("admin_list_service_requests", JSONObject(), accessToken)
+        val pendingRequests = JSONArray()
+        val customerIds = LinkedHashSet<String>()
+        for (i in 0 until allRequests.length()) {
+            val request = allRequests.getJSONObject(i)
+            val leadId = request.optString("lead_id")
+            val status = request.optString("status").lowercase()
+            if (leadId.isBlank() || leadId == "null") {
+                if (status != "published") {
+                    pendingRequests.put(request)
+                    request.optString("user_id").takeIf { it.isNotBlank() && it != "null" }?.let { customerIds.add(it) }
+                }
+            }
+        }
+        if (customerIds.isNotEmpty()) {
+            val ids = JSONArray()
+            customerIds.forEach { ids.put(it) }
+            val profiles = fetchSupabaseRpcRows("admin_get_customer_profiles", JSONObject().put("p_user_ids", ids), accessToken)
+            for (i in 0 until profiles.length()) {
+                val profile = profiles.getJSONObject(i)
+                customerProfileNames[profile.optString("user_id")] =
+                    listOf(profile.optString("full_name"), profile.optString("phone")).filter { it.isNotBlank() }.joinToString(" • ")
+            }
+        }
+        pendingRequests
     } else {
         fetchSupabaseRows(config.first, config.second + "&order=" + config.third + ".desc&limit=100", accessToken)
     }
     val professionNames = HashMap<String, String>()
+    val customerProfileNames = HashMap<String, String>()
     if (title == "Contractor Activity") {
         val professionIds = LinkedHashSet<String>()
         for (i in 0 until rows.length()) {
@@ -668,8 +702,10 @@ private fun loadAdminSection(title: String, accessToken: String): List<AdminReco
                 val preview = value("description").lineSequence().map { it.trim() }
                     .firstOrNull { it.isNotBlank() }?.take(160)
                     .orEmpty().ifBlank { "No project description provided." }
+                val customer = customerProfileNames[value("user_id")].orEmpty()
                 val detailLines = listOf(
                     "Request ID: " + value("id"),
+                    "Customer: " + customer,
                     "Status: " + status,
                     "Submitted: " + value("created_at"),
                     "Address: " + location,
@@ -678,7 +714,7 @@ private fun loadAdminSection(title: String, accessToken: String): List<AdminReco
                     "Urgency: " + value("urgency")
                 ).filterNot { it.endsWith(": ") }
                 AdminRecord(value("id"), category, status + " • " + listOf(value("service_city"), value("service_state"), value("service_zip_code")).filter { it.isNotBlank() }.joinToString(", "),
-                    preview, row.toString(2), detailLines.joinToString("\n") + "\n\n" + value("description"))
+                    preview + if (customer.isNotBlank()) "\nCustomer: $customer" else "", row.toString(2), detailLines.joinToString("\n") + "\n\n" + value("description"))
             }
             "Lead Pricing" -> AdminRecord(value("id"), value("name"), value("slug"), if (row.optBoolean("is_active")) "Active" else "Inactive", row.toString(2))
             "Contractor Activity" -> {
