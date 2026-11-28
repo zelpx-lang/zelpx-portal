@@ -43,7 +43,7 @@ class MainActivity : ComponentActivity() {
         setContent { ZELPXHome(onCustomer = { openPortal("/customer") }, onContractor = { openPortal("/contractor") }, onBrowse = { openPortal("/browse-jobs") }) }
     }
     private fun openPortal(path: String) {
-        startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://app.zelpx.com$path")))
+        startActivity(Intent(this, PortalActivity::class.java).putExtra("path", path))
     }
 }
 
