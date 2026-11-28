@@ -1,0 +1,87 @@
+package com.zelpx.app
+
+import android.annotation.SuppressLint
+import android.app.Activity
+import android.content.Intent
+import android.graphics.Color
+import android.net.Uri
+import android.os.Bundle
+import android.view.View
+import android.webkit.CookieManager
+import android.webkit.JavascriptInterface
+import android.webkit.WebChromeClient
+import android.webkit.WebResourceRequest
+import android.webkit.WebSettings
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import android.widget.FrameLayout
+import android.widget.ProgressBar
+import androidx.activity.ComponentActivity
+
+class PortalActivity : ComponentActivity() {
+    private var web: WebView? = null
+    private var progress: ProgressBar? = null
+    @SuppressLint("SetJavaScriptEnabled")
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val path = intent.getStringExtra("path") ?: "/"
+        val root = FrameLayout(this)
+        val bar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply { max = 100 }
+        progress = bar
+        root.addView(bar, FrameLayout.LayoutParams(-1, 4))
+        val view = WebView(this)
+        web = view
+        CookieManager.getInstance().setAcceptCookie(true)
+        CookieManager.getInstance().setAcceptThirdPartyCookies(view, true)
+        view.settings.apply {
+            javaScriptEnabled = true
+            domStorageEnabled = true
+            databaseEnabled = true
+            loadsImagesAutomatically = true
+            javaScriptCanOpenWindowsAutomatically = true
+            setSupportMultipleWindows(false)
+            cacheMode = WebSettings.LOAD_DEFAULT
+            allowFileAccess = false
+            allowContentAccess = true
+            mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+            userAgentString = "$userAgentString ZELPX-Android/NativeShell"
+        }
+        view.addJavascriptInterface(object {
+            @JavascriptInterface fun onAuthenticated(token: String) {
+                if (token.isNotBlank()) registerZelpxFcmToken(this@PortalActivity, token)
+            }
+        }, "ZELPXNative")
+        view.webViewClient = object : WebViewClient() {
+            override fun shouldOverrideUrlLoading(v: WebView, request: WebResourceRequest): Boolean {
+                val uri = request.url
+                val host = uri.host?.lowercase()
+                if (uri.scheme == "https" && (host == "app.zelpx.com" || host == "zelpx.com" || host == "www.zelpx.com")) return false
+                if (uri.scheme in listOf("https", "http", "mailto", "tel")) {
+                    runCatching { startActivity(Intent(Intent.ACTION_VIEW, uri)) }
+                    return true
+                }
+                return true
+            }
+            override fun onPageFinished(v: WebView?, url: String?) {
+                progress?.visibility = View.GONE
+                CookieManager.getInstance().flush()
+                val host = runCatching { Uri.parse(url).host?.lowercase() }.getOrNull()
+                if (host == "app.zelpx.com" || host == "zelpx.com" || host == "www.zelpx.com") {
+                    val js = "(function(){var n=0;function bind(){if(window.zelpxDb&&window.zelpxDb.auth){window.zelpxDb.auth.getSession().then(function(r){if(r.data&&r.data.session&&window.ZELPXNative)window.ZELPXNative.onAuthenticated(r.data.session.access_token)});window.zelpxDb.auth.onAuthStateChange(function(e,s){if(s&&window.ZELPXNative)window.ZELPXNative.onAuthenticated(s.access_token)});}else if(n++<30)setTimeout(bind,500)}bind()})();"
+                    v?.evaluateJavascript(js, null)
+                }
+            }
+        }
+        view.webChromeClient = object : WebChromeClient() {
+            override fun onProgressChanged(v: WebView?, value: Int) { bar.progress = value; bar.visibility = if (value >= 100) View.GONE else View.VISIBLE }
+        }
+        root.addView(view, FrameLayout.LayoutParams(-1, -1))
+        setContentView(root)
+        view.loadUrl("https://app.zelpx.com" + path)
+    }
+    override fun onBackPressed() {
+        val current = web
+        if (current?.canGoBack() == true) current.goBack() else super.onBackPressed()
+    }
+    override fun onDestroy() { web?.stopLoading(); web?.destroy(); web = null; super.onDestroy() }
+}
