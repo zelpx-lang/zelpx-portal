@@ -140,8 +140,8 @@ private fun AdminLoginScreen() {
                             colors = CheckboxDefaults.colors(checkedColor = ZelpxOrange)
                         )
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("Сохранить вход на этом устройстве", fontWeight = FontWeight.Medium, color = Ink)
-                            Text("В следующий раз вход будет автоматическим", fontSize = 12.sp, color = Color(0xFF666666))
+                            Text("Remember me on this device", fontWeight = FontWeight.Medium, color = Ink)
+                            Text("Sign in automatically next time", fontSize = 12.sp, color = Color(0xFF666666))
                         }
                     }
                     Spacer(Modifier.height(16.dp))
