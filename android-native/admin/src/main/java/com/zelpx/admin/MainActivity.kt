@@ -555,6 +555,7 @@ private fun AdminSectionScreen(
     var loading by remember { mutableStateOf(true) }
     var errorText by remember { mutableStateOf("") }
     var searchText by remember { mutableStateOf("") }
+    var statusFilter by remember { mutableStateOf("all") }
     var refreshVersion by remember { mutableIntStateOf(0) }
 
     BackHandler(onBack = onBack)
@@ -576,11 +577,13 @@ private fun AdminSectionScreen(
         }
     }
 
-    val filteredRecords = remember(records, searchText) {
-        if (searchText.isBlank()) records
-        else records.filter {
-            listOf(it.title, it.subtitle, it.details, it.rawDetails)
+    val filteredRecords = remember(records, searchText, statusFilter) {
+        records.filter { record ->
+            val matchesSearch = searchText.isBlank() || listOf(record.title, record.subtitle, record.details, record.rawDetails)
                 .any { value -> value.contains(searchText, ignoreCase = true) }
+            val status = runCatching { JSONObject(record.rawDetails).optString("status", "new") }.getOrDefault("new")
+            val matchesStatus = when (statusFilter) { "new" -> status == "new"; "other" -> status != "new"; else -> true }
+            matchesSearch && matchesStatus
         }
     }
 
@@ -599,17 +602,26 @@ private fun AdminSectionScreen(
                 "Approved " + countStatus("approved"), "Verified " + countStatus("verified"),
                 "Rejected " + countStatus("rejected", "declined"), "Sold " + countStatus("sold", "purchased"))
         }
-        Text(statuses.joinToString("  •  "), color = Color(0xFF666666), fontSize = 12.sp)
-        OutlinedTextField(
-            value = searchText,
-            onValueChange = { searchText = it },
-            modifier = Modifier.fillMaxWidth(),
-            singleLine = true,
-            label = { Text("Search " + title) },
-            trailingIcon = {
-                if (searchText.isNotEmpty()) TextButton(onClick = { searchText = "" }) { Text("Clear") }
+        if (title == "New Leads") {
+            Text("New customer service requests arrive here first. Review the customer details, automatic verification and job information, verify the ZIP code, set the lead price, and publish only after your approval.",
+                color = Color(0xFF666666), fontSize = 13.sp, lineHeight = 18.sp)
+            OutlinedTextField(value = searchText, onValueChange = { searchText = it }, modifier = Modifier.fillMaxWidth(),
+                singleLine = true, label = { Text("Search customer / request") },
+                placeholder = { Text("Name, phone, address, service, request ID") })
+            Text("Filter by status", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF666666))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("all" to "All new leads", "new" to "New", "other" to "Other statuses").forEach { (value, label) ->
+                    FilterChip(selected = statusFilter == value, onClick = { statusFilter = value }, label = { Text(label) })
+                }
             }
-        )
+            OutlinedButton(onClick = { refreshVersion++ }, enabled = !loading, modifier = Modifier.fillMaxWidth()) { Text("Refresh new leads") }
+            Text("${filteredRecords.size} of ${records.size} new leads", color = Color(0xFF666666), fontSize = 13.sp)
+        } else {
+            Text(statuses.joinToString("  •  "), color = Color(0xFF666666), fontSize = 12.sp)
+            OutlinedTextField(value = searchText, onValueChange = { searchText = it }, modifier = Modifier.fillMaxWidth(),
+                singleLine = true, label = { Text("Search " + title) },
+                trailingIcon = { if (searchText.isNotEmpty()) TextButton(onClick = { searchText = "" }) { Text("Clear") } })
+        }
         if (loading) {
             LinearProgressIndicator(modifier = Modifier.fillMaxWidth(), color = ZelpxOrange)
             Text("Loading…", color = Color(0xFF666666))
@@ -622,23 +634,25 @@ private fun AdminSectionScreen(
             Text(if (records.isEmpty()) "No records found." else "No matching records.", color = Color(0xFF666666))
         }
         filteredRecords.forEach { record ->
-            Card(
-                modifier = Modifier.fillMaxWidth().clickable { onOpenRecord(record) },
-                colors = CardDefaults.cardColors(containerColor = Color.White)
-            ) {
-                Row(modifier = Modifier.fillMaxWidth().padding(15.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                        Text(record.title, fontWeight = FontWeight.SemiBold, color = Ink)
-                        if (record.subtitle.isNotBlank()) Text(record.subtitle, color = ZelpxOrange, fontSize = 13.sp)
-                        if (record.details.isNotBlank()) Text(
-                            record.details,
-                            color = Color(0xFF666666),
-                            fontSize = 12.sp,
-                            maxLines = 2,
-                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-                        )
+            Card(colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                    Text(record.title, fontWeight = FontWeight.Bold, color = Ink, fontSize = 16.sp)
+                    Text(record.subtitle, color = Color(0xFF666666), fontSize = 12.sp)
+                    if (title == "New Leads") {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Surface(color = Color(0xFFFFF1E8), shape = androidx.compose.foundation.shape.RoundedCornerShape(50)) {
+                                Text("🔔 Review", color = Color(0xFFB9471D), fontSize = 11.sp, fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp))
+                            }
+                            Spacer(Modifier.weight(1f))
+                            Button(onClick = { onOpenRecord(record) }) { Text("Open") }
+                        }
+                        Text("⚠ Review required", color = Color(0xFF263746), fontSize = 13.sp)
+                    } else {
+                        if (record.details.isNotBlank()) Text(record.details, color = Color(0xFF666666), fontSize = 12.sp,
+                            maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                        TextButton(onClick = { onOpenRecord(record) }) { Text("Open ›", color = ZelpxOrange) }
                     }
-                    Text("›", color = ZelpxOrange, fontSize = 24.sp)
                 }
             }
         }
