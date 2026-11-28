@@ -510,9 +510,10 @@ private fun AdminSectionScreen(
     var loading by remember { mutableStateOf(true) }
     var errorText by remember { mutableStateOf("") }
     var searchText by remember { mutableStateOf("") }
+    var refreshVersion by remember { mutableIntStateOf(0) }
 
     BackHandler(onBack = onBack)
-    LaunchedEffect(title, accessToken) {
+    LaunchedEffect(title, accessToken, refreshVersion) {
         val token = accessToken
         if (token == null) {
             errorText = "Your session has expired. Please sign in again."
@@ -541,7 +542,8 @@ private fun AdminSectionScreen(
     Column(modifier = Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = onBack) { Text("‹ Back", color = ZelpxOrange) }
-            Text(title, fontSize = 21.sp, fontWeight = FontWeight.Bold, color = Ink)
+            Text(title, fontSize = 21.sp, fontWeight = FontWeight.Bold, color = Ink, modifier = Modifier.weight(1f))
+            TextButton(onClick = { refreshVersion++ }, enabled = !loading) { Text("Refresh", color = ZelpxOrange) }
         }
         val statuses = remember(records) {
             fun countStatus(vararg words: String): Int = records.count { record ->
