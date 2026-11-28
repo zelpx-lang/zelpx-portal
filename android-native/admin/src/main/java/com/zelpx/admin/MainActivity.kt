@@ -471,8 +471,12 @@ private fun AdminDashboard(accessToken: String?, onSignOut: () -> Unit) {
         Text("Management", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Ink)
         val sections = listOf(
             "Contractors" to "Review and manage contractor accounts",
+            "Find Contractors" to "Search all contractor accounts by name, business, email or phone",
+            "New Contractor Registrations" to "Review new registrations and approve with license, without license, or decline",
             "Customers" to "View and manage customer accounts",
             "New Leads" to "Review and manage service requests",
+            "Verified Leads" to "View published leads posted for sale",
+            "Refund Requests" to "Review contractor refund requests and purchased lead details",
             "Lead Pricing" to "View service categories and pricing setup",
             "Contractor Activity" to "Review contractor profile change requests",
             "Payments & Revenue" to "Review recorded lead purchases",
@@ -1117,13 +1121,13 @@ private fun callSupabaseRpc(functionName: String, payload: JSONObject, accessTok
 
 private fun loadAdminSection(title: String, accessToken: String): List<AdminRecord> {
     val config = when (title) {
-        "Contractors" -> Triple("contractors", "select=id,user_id,company_name,email,contractor_phone,verification_status,account_status,blocked_at,block_reason,service_address,service_city,service_state,service_zip_code,service_radius_miles,has_license,license_number,license_state,license_type,license_expiration_date,license_review_status,license_review_notes,license_number_2,license_state_2,license_type_2,insurance_agency_name,insurance_policy_number,insurance_expiration_date,insurance_review_status,insurance_agent_phone,has_insurance_certificate,created_at", "created_at")
+        "Contractors", "Find Contractors", "New Contractor Registrations" -> Triple("contractors", "select=id,user_id,company_name,email,contractor_phone,verification_status,account_status,blocked_at,block_reason,service_address,service_city,service_state,service_zip_code,service_radius_miles,has_license,license_number,license_state,license_type,license_expiration_date,license_review_status,license_review_notes,license_number_2,license_state_2,license_type_2,insurance_agency_name,insurance_policy_number,insurance_expiration_date,insurance_review_status,insurance_agent_phone,has_insurance_certificate,created_at", "created_at")
         "Customers" -> Triple("profiles", "select=id,role,full_name,phone,customer_address,customer_city,customer_state,customer_zip_code,customer_account_status,customer_block_reason,created_at&role=eq.customer", "created_at")
-        "New Leads" -> Triple("service_requests", "select=id,service_type,description,status,created_at,property_address,preferred_time,service_city,service_state,service_zip_code,service_latitude,service_longitude,urgency,request_type,lead_id,user_id,customer_budget_cents,customer_budget_choice", "created_at")
+        "New Leads", "Verified Leads" -> Triple("service_requests", "select=id,service_type,description,status,created_at,property_address,preferred_time,service_city,service_state,service_zip_code,service_latitude,service_longitude,urgency,request_type,lead_id,user_id,customer_budget_cents,customer_budget_choice", "created_at")
         "Lead Pricing" -> Triple("service_categories", "select=id,name,slug,is_active,created_at", "created_at")
         "Contractor Activity" -> Triple("contractor_change_requests", "select=id,contractor_id,user_id,request_type,requested_changes,status,admin_note,reviewed_at,created_at", "created_at")
         "Payments & Revenue" -> Triple("lead_purchases", "select=id,lead_id,contractor_id,price_cents,purchased_at,hidden_at,retention_kept_at", "purchased_at")
-        "Fraud Protection" -> Triple("lead_protection_claims", "select=id,purchase_id,lead_id,contractor_id,reason,details,status,admin_note,reviewed_at,created_at", "created_at")
+        "Fraud Protection", "Refund Requests" -> Triple("lead_protection_claims", "select=id,purchase_id,lead_id,contractor_id,reason,details,status,admin_note,reviewed_at,created_at", "created_at")
         "Maintenance Mode" -> Triple("site_settings", "select=id,maintenance_mode,maintenance_message,updated_at,updated_by", "updated_at")
         else -> error("Unknown administration section.")
     }
@@ -1131,7 +1135,7 @@ private fun loadAdminSection(title: String, accessToken: String): List<AdminReco
     val customerProfileNames = HashMap<String, String>()
     val contractorServices = HashMap<String, MutableList<String>>()
     val contractorQualifications = HashMap<String, MutableList<String>>()
-    val rows = if (title == "New Leads") {
+    val rows = if (title == "New Leads" || title == "Verified Leads") {
         val allRequests = fetchSupabaseRpcRows("admin_list_service_requests", JSONObject(), accessToken)
         val pendingRequests = JSONArray()
         val customerIds = LinkedHashSet<String>()
@@ -1139,11 +1143,11 @@ private fun loadAdminSection(title: String, accessToken: String): List<AdminReco
             val request = allRequests.getJSONObject(i)
             val leadId = request.optString("lead_id")
             val status = request.optString("status").lowercase()
-            if (leadId.isBlank() || leadId == "null") {
-                if (status == "new") {
-                    pendingRequests.put(request)
-                    request.optString("user_id").takeIf { it.isNotBlank() && it != "null" }?.let { customerIds.add(it) }
-                }
+            val isPublished = leadId.isNotBlank() && leadId != "null" || status == "published"
+            val include = if (title == "Verified Leads") isPublished else !isPublished && status == "new"
+            if (include) {
+                pendingRequests.put(request)
+                request.optString("user_id").takeIf { it.isNotBlank() && it != "null" }?.let { customerIds.add(it) }
             }
         }
         if (customerIds.isNotEmpty()) {
@@ -1174,7 +1178,7 @@ private fun loadAdminSection(title: String, accessToken: String): List<AdminReco
     } else {
         fetchSupabaseRows(config.first, config.second + "&order=" + config.third + ".desc&limit=100", accessToken)
     }
-    if (title == "Contractors") {
+    if (title in listOf("Contractors", "Find Contractors", "New Contractor Registrations")) {
         val contractorIds = LinkedHashSet<String>()
         for (i in 0 until rows.length()) rows.getJSONObject(i).optString("id").takeIf { it.isNotBlank() }?.let { contractorIds.add(it) }
         if (contractorIds.isNotEmpty()) {
@@ -1238,7 +1242,7 @@ private fun loadAdminSection(title: String, accessToken: String): List<AdminReco
         val row = rows.getJSONObject(i)
         fun value(key: String): String = row.optString(key).takeUnless { it == "null" } ?: ""
         val record = when (title) {
-            "Contractors" -> {
+            "Contractors", "Find Contractors", "New Contractor Registrations" -> {
                 val serviceLines = contractorServices[value("id")].orEmpty()
                 val qualificationLines = contractorQualifications[value("id")].orEmpty()
                 val details = buildList {
@@ -1266,7 +1270,7 @@ private fun loadAdminSection(title: String, accessToken: String): List<AdminReco
             }
             "Customers" -> AdminRecord(value("id"), value("full_name").ifBlank { "Customer account" }, value("phone"),
                 listOf(value("customer_address"), value("customer_city"), value("customer_state"), value("customer_zip_code"), value("customer_account_status")).filter { it.isNotBlank() }.joinToString(" • "), row.toString(2))
-            "New Leads" -> {
+            "New Leads", "Verified Leads" -> {
                 val category = value("service_type").ifBlank { "Customer service request" }
                 val location = listOf(value("property_address"), value("service_city"), value("service_state"), value("service_zip_code"))
                     .filter { it.isNotBlank() }.joinToString(", ")
@@ -1346,7 +1350,7 @@ private fun loadAdminSection(title: String, accessToken: String): List<AdminReco
             }
             "Payments & Revenue" -> AdminRecord(value("id"), "Lead purchase", "Amount: $" + "%.2f".format((value("price_cents").toLongOrNull() ?: 0L) / 100.0),
                 "Lead: " + value("lead_id") + " • Contractor: " + value("contractor_id"), row.toString(2))
-            "Fraud Protection" -> AdminRecord(value("id"), value("reason").ifBlank { "Protection claim" }, value("status"),
+            "Fraud Protection", "Refund Requests" -> AdminRecord(value("id"), value("reason").ifBlank { "Refund request" }, value("status"),
                 listOf(value("details"), value("lead_id"), value("contractor_id"), value("admin_note")).filter { it.isNotBlank() }.joinToString(" • "), row.toString(2))
             "Maintenance Mode" -> AdminRecord(value("id"), if (row.optBoolean("maintenance_mode")) "Maintenance is ON" else "Maintenance is OFF", value("maintenance_message"),
                 "Last updated: " + value("updated_at"), row.toString(2))
