@@ -29,3 +29,7 @@ external links, back navigation, rotation, app lifecycle, notification permissio
 end-to-end push delivery. A debug APK is not a Play Store release. A signed Android App
 Bundle, privacy/data-safety disclosures, store assets, and final policy checks remain.
 Never put Supabase service-role keys or payment secrets in the app.
+
+
+## Unified Android native integration
+The single `com.zelpx.app` client uses the website homepage as the shared Customer/Contractor entry point. Firebase Cloud Messaging is configured for the unified package; after a user signs in through the existing portal, the Android client forwards the authenticated Supabase access token to the existing `zelpx-fcm-call` registration function. Admin entry is intentionally excluded. Native push delivery must still be verified end-to-end against the production function and Firebase project.
