@@ -666,6 +666,7 @@ private fun AdminRecordScreen(record: AdminRecord, accessToken: String?, onBack:
     var priceText by remember { mutableStateOf("") }
     var actionBusy by remember { mutableStateOf(false) }
     var actionError by remember { mutableStateOf("") }
+    var showDeleteConfirm by remember { mutableStateOf(false) }
     var blockReason by remember { mutableStateOf("") }
     var serviceCategory by remember(record.id) { mutableStateOf("") }
     var categoryOptions by remember { mutableStateOf<List<String>>(emptyList()) }
@@ -791,17 +792,31 @@ private fun AdminRecordScreen(record: AdminRecord, accessToken: String?, onBack:
                 modifier = Modifier.fillMaxWidth()) {
                 if (actionBusy) CircularProgressIndicator(Modifier.size(18.dp), color = Color.White, strokeWidth = 2.dp) else Text("Verify and publish Regular Lead")
             }
-            OutlinedButton(onClick = {
-                val token = accessToken ?: return@OutlinedButton
-                scope.launch {
-                    actionBusy = true; actionError = ""
-                    try {
-                        withContext(Dispatchers.IO) { callSupabaseRpc("admin_delete_unpublished_service_request", JSONObject().put("p_request_id", record.id), token) }
-                        onActionComplete()
-                    } catch (e: Exception) { actionError = e.message ?: "Unable to delete request." }
-                    finally { actionBusy = false }
-                }
-            }, enabled = !actionBusy, modifier = Modifier.fillMaxWidth()) { Text("Delete request", color = Color(0xFFB3261E)) }
+            OutlinedButton(onClick = { showDeleteConfirm = true }, enabled = !actionBusy, modifier = Modifier.fillMaxWidth()) {
+                Text("Delete request", color = Color(0xFFB3261E))
+            }
+            if (showDeleteConfirm) {
+                AlertDialog(
+                    onDismissRequest = { showDeleteConfirm = false },
+                    title = { Text("Delete this request?") },
+                    text = { Text("This permanently deletes the unpublished customer request and its automatic verification record. This action cannot be undone.") },
+                    confirmButton = {
+                        TextButton(onClick = {
+                            showDeleteConfirm = false
+                            val token = accessToken ?: return@TextButton
+                            scope.launch {
+                                actionBusy = true; actionError = ""
+                                try {
+                                    withContext(Dispatchers.IO) { callSupabaseRpc("admin_delete_unpublished_service_request", JSONObject().put("p_request_id", record.id), token) }
+                                    onActionComplete()
+                                } catch (e: Exception) { actionError = e.message ?: "Unable to delete request." }
+                                finally { actionBusy = false }
+                            }
+                        }) { Text("Delete", color = Color(0xFFB3261E)) }
+                    },
+                    dismissButton = { TextButton(onClick = { showDeleteConfirm = false }) { Text("Cancel") } }
+                )
+            }
             if (actionError.isNotBlank()) Text(actionError, color = Color(0xFFB3261E), fontSize = 13.sp)
         }
         if (isContractor) {
