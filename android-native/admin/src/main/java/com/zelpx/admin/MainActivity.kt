@@ -328,10 +328,11 @@ private fun AdminDashboard(accessToken: String?, onSignOut: () -> Unit) {
     var errorText by remember { mutableStateOf("") }
     var selectedSection by remember { mutableStateOf<String?>(null) }
     var selectedRecord by remember { mutableStateOf<AdminRecord?>(null) }
+    val scope = rememberCoroutineScope()
 
     fun refresh() {
         val token = accessToken ?: return
-        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main).launch {
+        scope.launch {
             loading = true
             errorText = ""
             try {
