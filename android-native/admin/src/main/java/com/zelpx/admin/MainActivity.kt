@@ -921,6 +921,28 @@ private fun AdminRecordScreen(record: AdminRecord, accessToken: String?, onBack:
             }
             if (actionError.isNotBlank()) Text(actionError, color = Color(0xFFB3261E), fontSize = 13.sp)
         }
+        if (isServiceRequest && requestJson.optString("lead_id").isNotBlank() && requestJson.optString("lead_id") != "null") {
+            Divider(color = Color(0xFFE7E2DE))
+            Text("Published marketplace lead", fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = Ink)
+            Text("This request is already published and visible in the contractor marketplace.",
+                color = Color(0xFF666666), fontSize = 13.sp)
+            OutlinedButton(onClick = {
+                scope.launch {
+                    actionBusy = true
+                    actionError = ""
+                    try {
+                        withContext(Dispatchers.IO) {
+                            patchSupabaseRow("leads", requestJson.optString("lead_id"),
+                                JSONObject().put("status", "removed"), accessToken ?: error("Admin session expired."))
+                        }
+                        onActionComplete()
+                    } catch (e: Exception) { actionError = e.message ?: "Unable to remove lead from marketplace." }
+                    finally { actionBusy = false }
+                }
+            }, enabled = !actionBusy, modifier = Modifier.fillMaxWidth()) {
+                Text("Remove Lead from Marketplace", color = Color(0xFFB3261E))
+            }
+        }
         if (isContractor) {
             Divider(color = Color(0xFFE7E2DE))
             Text("Administrator controls", fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = Ink)
@@ -1176,22 +1198,14 @@ private fun loadAdminSection(title: String, accessToken: String): List<AdminReco
             }
         }
         pendingRequests
+    } else if (title == "Unlicensed Contractors") {
+        fetchSupabaseRpcRows("admin_list_unlicensed_contractors", JSONObject(), accessToken)
     } else {
         val query = when (title) {
             "New Contractor Registrations" -> config.second + "&verification_status=eq.pending"
             else -> config.second
         }
-        val fetched = fetchSupabaseRows(config.first, query + "&order=" + config.third + ".desc&limit=1000", accessToken)
-        if (title == "Unlicensed Contractors") {
-            JSONArray().also { filtered ->
-                for (i in 0 until fetched.length()) {
-                    val row = fetched.getJSONObject(i)
-                    val hasLicense = row.optBoolean("has_license")
-                    val review = row.optString("license_review_status").lowercase()
-                    if (!hasLicense || review != "verified") filtered.put(row)
-                }
-            }
-        } else fetched
+        fetchSupabaseRows(config.first, query + "&order=" + config.third + ".desc&limit=1000", accessToken)
     }
     if (title in listOf("Contractors", "Find Contractors", "New Contractor Registrations", "Unlicensed Contractors")) {
         val contractorIds = LinkedHashSet<String>()
