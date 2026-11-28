@@ -748,7 +748,7 @@ private fun callSupabaseRpc(functionName: String, payload: JSONObject, accessTok
 
 private fun loadAdminSection(title: String, accessToken: String): List<AdminRecord> {
     val config = when (title) {
-        "Contractors" -> Triple("contractors", "select=id,company_name,email,contractor_phone,verification_status,service_address,service_city,service_state,service_zip_code,has_license,license_number,license_state,license_review_status,created_at", "created_at")
+        "Contractors" -> Triple("contractors", "select=id,user_id,company_name,email,contractor_phone,verification_status,account_status,blocked_at,block_reason,service_address,service_city,service_state,service_zip_code,service_radius_miles,has_license,license_number,license_state,license_type,license_expiration_date,license_review_status,license_review_notes,license_number_2,license_state_2,license_type_2,insurance_agency_name,insurance_policy_number,insurance_expiration_date,insurance_review_status,insurance_agent_phone,has_insurance_certificate,created_at", "created_at")
         "Customers" -> Triple("profiles", "select=id,full_name,phone,customer_address,customer_city,customer_state,customer_zip_code,customer_account_status,created_at&role=eq.customer", "created_at")
         "Incoming Leads" -> Triple("service_requests", "select=id,service_type,description,status,created_at,property_address,preferred_time,service_city,service_state,service_zip_code,service_latitude,service_longitude,urgency,request_type,lead_id,user_id,customer_budget_cents,customer_budget_choice", "created_at")
         "Lead Pricing" -> Triple("service_categories", "select=id,name,slug,is_active,created_at", "created_at")
@@ -760,6 +760,8 @@ private fun loadAdminSection(title: String, accessToken: String): List<AdminReco
     }
     val professionNames = HashMap<String, String>()
     val customerProfileNames = HashMap<String, String>()
+    val contractorServices = HashMap<String, MutableList<String>>()
+    val contractorQualifications = HashMap<String, MutableList<String>>()
     val rows = if (title == "Incoming Leads") {
         val allRequests = fetchSupabaseRpcRows("admin_list_service_requests", JSONObject(), accessToken)
         val pendingRequests = JSONArray()
@@ -789,6 +791,46 @@ private fun loadAdminSection(title: String, accessToken: String): List<AdminReco
     } else {
         fetchSupabaseRows(config.first, config.second + "&order=" + config.third + ".desc&limit=100", accessToken)
     }
+    if (title == "Contractors") {
+        val contractorIds = LinkedHashSet<String>()
+        for (i in 0 until rows.length()) rows.getJSONObject(i).optString("id").takeIf { it.isNotBlank() }?.let { contractorIds.add(it) }
+        if (contractorIds.isNotEmpty()) {
+            val encoded = java.net.URLEncoder.encode(contractorIds.joinToString(","), "UTF-8")
+            val categoryLinks = fetchSupabaseRows("contractor_service_categories", "select=contractor_id,category_id&contractor_id=in.($encoded)", accessToken)
+            val categoryIds = LinkedHashSet<String>()
+            for (i in 0 until categoryLinks.length()) categoryLinks.getJSONObject(i).optString("category_id").takeIf { it.isNotBlank() }?.let { categoryIds.add(it) }
+            val categoryNames = HashMap<String, String>()
+            if (categoryIds.isNotEmpty()) {
+                val ids = java.net.URLEncoder.encode(categoryIds.joinToString(","), "UTF-8")
+                val categories = fetchSupabaseRows("service_categories", "select=id,name&id=in.($ids)", accessToken)
+                for (i in 0 until categories.length()) { val item = categories.getJSONObject(i); categoryNames[item.optString("id")] = item.optString("name") }
+            }
+            for (i in 0 until categoryLinks.length()) {
+                val item = categoryLinks.getJSONObject(i)
+                val name = categoryNames[item.optString("category_id")] ?: continue
+                contractorServices.getOrPut(item.optString("contractor_id")) { mutableListOf() }.add(name)
+            }
+            val qualifications = fetchSupabaseRows("contractor_profession_qualifications",
+                "select=contractor_id,profession_id,state_code,license_required_at_registration,license_number,license_type,issuing_authority,license_expiration_date,verification_status,work_role&contractor_id=in.($encoded)", accessToken)
+            val professionIds = LinkedHashSet<String>()
+            for (i in 0 until qualifications.length()) qualifications.getJSONObject(i).optString("profession_id").takeIf { it.isNotBlank() }?.let { professionIds.add(it) }
+            val qualificationNames = HashMap<String, String>()
+            if (professionIds.isNotEmpty()) {
+                val ids = java.net.URLEncoder.encode(professionIds.joinToString(","), "UTF-8")
+                val catalog = fetchSupabaseRows("zelpx_professions", "select=id,profession_name&id=in.($ids)", accessToken)
+                for (i in 0 until catalog.length()) { val item = catalog.getJSONObject(i); qualificationNames[item.optString("id")] = item.optString("profession_name") }
+            }
+            for (i in 0 until qualifications.length()) {
+                val item = qualifications.getJSONObject(i)
+                val profession = qualificationNames[item.optString("profession_id")] ?: "Profession"
+                val required = if (item.optBoolean("license_required_at_registration")) "License required" else "No license required"
+                val status = item.optString("verification_status").ifBlank { "Not provided" }.replace('_', ' ')
+                val number = item.optString("license_number").takeIf { it.isNotBlank() }?.let { " • License $it" }.orEmpty()
+                val state = item.optString("state_code").takeIf { it.isNotBlank() }?.let { " • $it" }.orEmpty()
+                contractorQualifications.getOrPut(item.optString("contractor_id")) { mutableListOf() }.add("$profession — $required — $status$state$number")
+            }
+        }
+    }
     if (title == "Contractor Activity") {
         val professionIds = LinkedHashSet<String>()
         for (i in 0 until rows.length()) {
@@ -813,12 +855,32 @@ private fun loadAdminSection(title: String, accessToken: String): List<AdminReco
         val row = rows.getJSONObject(i)
         fun value(key: String): String = row.optString(key).takeUnless { it == "null" } ?: ""
         val record = when (title) {
-            "Contractors" -> AdminRecord(value("id"), value("company_name").ifBlank { "Contractor account" },
-                listOf(value("email"), value("contractor_phone")).filter { it.isNotBlank() }.joinToString(" • "),
-                listOf(value("verification_status"), value("service_address"), value("service_city"), value("service_state"), value("service_zip_code"),
-                    if (value("has_license").isNotBlank()) "Has license: " + value("has_license") else "",
-                    if (value("license_number").isNotBlank()) "License " + value("license_number") + " (" + value("license_state") + ")" else "",
-                    "License review: " + value("license_review_status")).filter { it.isNotBlank() }.joinToString(" • "), row.toString(2))
+            "Contractors" -> {
+                val serviceLines = contractorServices[value("id")].orEmpty()
+                val qualificationLines = contractorQualifications[value("id")].orEmpty()
+                val details = buildList {
+                    add("Account status: " + value("account_status").ifBlank { "active" })
+                    add("Verification: " + value("verification_status").ifBlank { "Not provided" })
+                    add("Address: " + listOf(value("service_address"), value("service_city"), value("service_state"), value("service_zip_code")).filter { it.isNotBlank() }.joinToString(", ").ifBlank { "Not provided" })
+                    add("Services / Categories: " + serviceLines.joinToString(", ").ifBlank { "Not provided" })
+                    add("Professions selected at registration: " + qualificationLines.joinToString("\\n").ifBlank { "Not provided" })
+                    add("Has license: " + if (row.has("has_license") && !row.isNull("has_license")) value("has_license") else "Not provided")
+                    add("Primary license: " + listOf(value("license_number"), value("license_type"), value("license_state"), value("license_expiration_date")).filter { it.isNotBlank() }.joinToString(" • ").ifBlank { "Not provided" })
+                    add("Second license: " + listOf(value("license_number_2"), value("license_type_2"), value("license_state_2")).filter { it.isNotBlank() }.joinToString(" • ").ifBlank { "Not provided" })
+                    add("License review: " + value("license_review_status").ifBlank { "Not provided" })
+                    add("License review notes: " + value("license_review_notes").ifBlank { "None" })
+                    add("Insurance provided: " + if (row.has("has_insurance_certificate") && !row.isNull("has_insurance_certificate")) value("has_insurance_certificate") else "Not provided")
+                    add("Insurance company: " + value("insurance_agency_name").ifBlank { "Not provided" })
+                    add("Insurance policy number: " + value("insurance_policy_number").ifBlank { "Not provided" })
+                    add("Insurance agent phone: " + value("insurance_agent_phone").ifBlank { "Not provided" })
+                    add("Insurance expiration: " + value("insurance_expiration_date").ifBlank { "Not provided" })
+                    add("Insurance review: " + value("insurance_review_status").ifBlank { "Not provided" })
+                    if (value("block_reason").isNotBlank()) add("Block reason: " + value("block_reason"))
+                }
+                AdminRecord(value("id"), value("company_name").ifBlank { "Contractor account" },
+                    listOf(value("email"), value("contractor_phone")).filter { it.isNotBlank() }.joinToString(" • "),
+                    details.joinToString("\\n"), row.toString(2), details.joinToString("\\n"))
+            }
             "Customers" -> AdminRecord(value("id"), value("full_name").ifBlank { "Customer account" }, value("phone"),
                 listOf(value("customer_address"), value("customer_city"), value("customer_state"), value("customer_zip_code"), value("customer_account_status")).filter { it.isNotBlank() }.joinToString(" • "), row.toString(2))
             "Incoming Leads" -> {
