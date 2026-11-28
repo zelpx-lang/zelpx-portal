@@ -226,15 +226,15 @@ private fun AdminLoginScreen() {
 
 private const val ADMIN_ALERT_CHANNEL = "zelpx_admin_alerts"
 
-private fun ComponentActivity.createAdminNotificationChannel() {
+private fun ComponentActivity.createAdminNotificationChannel(forceUpdate: Boolean = false) {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
         val prefs = getSharedPreferences(PREFS, android.content.Context.MODE_PRIVATE)
         val soundEnabled = prefs.getBoolean("alerts_sound", true)
         val vibrationEnabled = prefs.getBoolean("alerts_vibration", true)
-        val channelId = ADMIN_ALERT_CHANNEL + "_s" + (if (soundEnabled) "1" else "0") +
-            "_v" + (if (vibrationEnabled) "1" else "0")
+        val manager = getSystemService(NotificationManager::class.java)
+        if (forceUpdate) manager.deleteNotificationChannel(ADMIN_ALERT_CHANNEL)
         val channel = NotificationChannel(
-            channelId,
+            ADMIN_ALERT_CHANNEL,
             "ZELPX Admin Alerts",
             NotificationManager.IMPORTANCE_HIGH
         ).apply {
@@ -252,7 +252,7 @@ private fun ComponentActivity.createAdminNotificationChannel() {
                 setSound(null, null)
             }
         }
-        getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
+        manager.createNotificationChannel(channel)
     }
 }
 
@@ -795,7 +795,7 @@ private fun NotificationSettingsScreen(onBack: () -> Unit) {
         TextButton(onClick = onBack) { Text("‹ Back", color = ZelpxOrange) }
         Text("Notification Settings", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Ink)
         Text("Choose which ZELPX events should alert you and how alerts should behave.", color = Color(0xFF666666), fontSize = 13.sp)
-        NotificationSettingRow("Sound", "Play a notification sound", sound) { sound = it; save("alerts_sound", it); (context as? ComponentActivity)?.createAdminNotificationChannel() }
+        NotificationSettingRow("Sound", "Play a notification sound", sound) { sound = it; save("alerts_sound", it); (context as? ComponentActivity)?.createAdminNotificationChannel(forceUpdate = true) }
         NotificationSettingRow("Vibration", "Vibrate when an alert arrives", vibration) { vibration = it; save("alerts_vibration", it); (context as? ComponentActivity)?.createAdminNotificationChannel() }
         Divider()
         Text("Alert events", fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = Ink)
