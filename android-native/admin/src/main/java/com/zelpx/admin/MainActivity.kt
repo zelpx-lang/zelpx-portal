@@ -411,7 +411,7 @@ private fun AdminDashboard(accessToken: String?, onSignOut: () -> Unit) {
             if (selectedSection == "Notification Settings") {
                 NotificationSettingsScreen(onBack = { selectedSection = null })
             } else {
-                LaunchedEffect(selectedSection) { selectedSection?.let { seenPrefs.edit().putLong("seen_$it", System.currentTimeMillis()).apply() } }
+                LaunchedEffect(selectedSection) { selectedSection?.let { seenPrefs.edit().putLong("seen_$it", System.currentTimeMillis()).apply(); unreadCounts = unreadCounts + (it to 0) } }
                 AdminSectionScreen(
                     title = selectedSection!!,
                     accessToken = accessToken,
@@ -769,7 +769,7 @@ private fun loadAdminSection(title: String, accessToken: String): List<AdminReco
             val leadId = request.optString("lead_id")
             val status = request.optString("status").lowercase()
             if (leadId.isBlank() || leadId == "null") {
-                if (status != "published") {
+                if (status == "new") {
                     pendingRequests.put(request)
                     request.optString("user_id").takeIf { it.isNotBlank() && it != "null" }?.let { customerIds.add(it) }
                 }
