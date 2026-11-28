@@ -392,12 +392,16 @@ private fun AdminDashboard(accessToken: String?, onSignOut: () -> Unit) {
         if (selectedRecord != null) {
             AdminRecordScreen(record = selectedRecord!!, onBack = { selectedRecord = null })
         } else {
-            AdminSectionScreen(
-                title = selectedSection!!,
-                accessToken = accessToken,
-                onBack = { selectedSection = null },
-                onOpenRecord = { selectedRecord = it }
-            )
+            if (selectedSection == "Notification Settings") {
+                NotificationSettingsScreen(onBack = { selectedSection = null })
+            } else {
+                AdminSectionScreen(
+                    title = selectedSection!!,
+                    accessToken = accessToken,
+                    onBack = { selectedSection = null },
+                    onOpenRecord = { selectedRecord = it }
+                )
+            }
         }
         return
     }
@@ -451,7 +455,8 @@ private fun AdminDashboard(accessToken: String?, onSignOut: () -> Unit) {
             "Contractor Activity" to "Review contractor profile change requests",
             "Payments & Revenue" to "Review recorded lead purchases",
             "Fraud Protection" to "Review lead protection claims",
-            "Maintenance Mode" to "View site maintenance settings"
+            "Maintenance Mode" to "View site maintenance settings",
+            "Notification Settings" to "Control sound, vibration and background alert preferences"
         )
         sections.forEach { (title, subtitle) ->
             Card(
@@ -609,7 +614,7 @@ private fun loadAdminSection(title: String, accessToken: String): List<AdminReco
     val config = when (title) {
         "Contractors" -> Triple("contractors", "select=id,company_name,email,contractor_phone,verification_status,service_address,service_city,service_state,service_zip_code,has_license,license_number,license_state,license_review_status,created_at", "created_at")
         "Customers" -> Triple("profiles", "select=id,full_name,phone,customer_address,customer_city,customer_state,customer_zip_code,customer_account_status,created_at&role=eq.customer", "created_at")
-        "Incoming Leads" -> Triple("leads", "select=id,service_category,zip_code,description,urgency,price_cents,status,created_at,work_details,service_city,service_state,lead_type", "created_at")
+        "Incoming Leads" -> Triple("service_requests", "select=id,service_type,description,status,created_at,property_address,service_city,service_state,service_zip_code,urgency,request_type,lead_id,user_id", "created_at")
         "Lead Pricing" -> Triple("service_categories", "select=id,name,slug,is_active,created_at", "created_at")
         "Contractor Activity" -> Triple("contractor_change_requests", "select=id,contractor_id,user_id,request_type,requested_changes,status,admin_note,reviewed_at,created_at", "created_at")
         "Payments & Revenue" -> Triple("lead_purchases", "select=id,lead_id,contractor_id,price_cents,purchased_at,hidden_at,retention_kept_at", "purchased_at")
@@ -617,7 +622,11 @@ private fun loadAdminSection(title: String, accessToken: String): List<AdminReco
         "Maintenance Mode" -> Triple("site_settings", "select=id,maintenance_mode,maintenance_message,updated_at,updated_by", "updated_at")
         else -> error("Unknown administration section.")
     }
-    val rows = fetchSupabaseRows(config.first, config.second + "&order=" + config.third + ".desc&limit=100", accessToken)
+    val rows = if (title == "Incoming Leads") {
+        fetchSupabaseRpcRows("admin_list_service_requests", JSONObject(), accessToken)
+    } else {
+        fetchSupabaseRows(config.first, config.second + "&order=" + config.third + ".desc&limit=100", accessToken)
+    }
     val professionNames = HashMap<String, String>()
     if (title == "Contractor Activity") {
         val professionIds = LinkedHashSet<String>()
@@ -652,31 +661,24 @@ private fun loadAdminSection(title: String, accessToken: String): List<AdminReco
             "Customers" -> AdminRecord(value("id"), value("full_name").ifBlank { "Customer account" }, value("phone"),
                 listOf(value("customer_address"), value("customer_city"), value("customer_state"), value("customer_zip_code"), value("customer_account_status")).filter { it.isNotBlank() }.joinToString(" • "), row.toString(2))
             "Incoming Leads" -> {
-                val category = value("service_category").ifBlank { "Service request" }
-                val location = listOf(value("service_city"), value("service_state"), value("zip_code"))
+                val category = value("service_type").ifBlank { "Customer service request" }
+                val location = listOf(value("property_address"), value("service_city"), value("service_state"), value("service_zip_code"))
                     .filter { it.isNotBlank() }.joinToString(", ")
-                val statusLine = listOf(
-                    value("status"),
-                    value("urgency"),
-                    if (value("price_cents").isNotBlank()) "$" + "%.2f".format((value("price_cents").toLongOrNull() ?: 0L) / 100.0) else "",
-                    value("lead_type")
-                ).filter { it.isNotBlank() }.joinToString(" • ")
-                val fullDescription = value("description").ifBlank { value("work_details") }
-                    .replace("\\r", "")
-                    .replace("\\n", "\n")
-                    .lineSequence()
-                    .filter { it.isNotBlank() && !it.trim().equals("JOB DETAILS", ignoreCase = true) }
-                    .filterNot { it.trim().endsWith(": Not provided", ignoreCase = true) || it.trim().equals("Not provided", ignoreCase = true) }
-                    .joinToString("\n")
-                    .trim()
-                val preview = fullDescription.lineSequence()
-                    .map { it.trim() }
-                    .firstOrNull { it.isNotBlank() && !it.equals(category, ignoreCase = true) }
-                    ?.take(120)
-                    .orEmpty()
-                    .ifBlank { "No additional description provided." }
-                val cardSubtitle = listOf(location, statusLine).filter { it.isNotBlank() }.joinToString(" • ")
-                AdminRecord(value("id"), category, cardSubtitle, preview, row.toString(2), fullDescription.ifBlank { "No additional description provided." })
+                val status = value("status").ifBlank { "new" }.replace('_', ' ').replaceFirstChar { it.uppercase() }
+                val preview = value("description").lineSequence().map { it.trim() }
+                    .firstOrNull { it.isNotBlank() }?.take(160)
+                    .orEmpty().ifBlank { "No project description provided." }
+                val detailLines = listOf(
+                    "Request ID: " + value("id"),
+                    "Status: " + status,
+                    "Submitted: " + value("created_at"),
+                    "Address: " + location,
+                    "Customer ID: " + value("user_id"),
+                    "Linked marketplace lead: " + value("lead_id").ifBlank { "Not published yet" },
+                    "Urgency: " + value("urgency")
+                ).filterNot { it.endsWith(": ") }
+                AdminRecord(value("id"), category, status + " • " + listOf(value("service_city"), value("service_state"), value("service_zip_code")).filter { it.isNotBlank() }.joinToString(", "),
+                    preview, row.toString(2), detailLines.joinToString("\n") + "\n\n" + value("description"))
             }
             "Lead Pricing" -> AdminRecord(value("id"), value("name"), value("slug"), if (row.optBoolean("is_active")) "Active" else "Inactive", row.toString(2))
             "Contractor Activity" -> {
@@ -731,6 +733,49 @@ private fun loadAdminSection(title: String, accessToken: String): List<AdminReco
 }
 
 @Composable
+private fun NotificationSettingsScreen(onBack: () -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val prefs = remember { context.getSharedPreferences(PREFS, android.content.Context.MODE_PRIVATE) }
+    var sound by remember { mutableStateOf(prefs.getBoolean("alerts_sound", true)) }
+    var vibration by remember { mutableStateOf(prefs.getBoolean("alerts_vibration", true)) }
+    var background by remember { mutableStateOf(prefs.getBoolean("alerts_background", true)) }
+    var newRequests by remember { mutableStateOf(prefs.getBoolean("alerts_new_requests", true)) }
+    var sales by remember { mutableStateOf(prefs.getBoolean("alerts_sales", true)) }
+    var registrations by remember { mutableStateOf(prefs.getBoolean("alerts_registrations", true)) }
+    var verifications by remember { mutableStateOf(prefs.getBoolean("alerts_verifications", true)) }
+    BackHandler(onBack = onBack)
+    fun save(key: String, value: Boolean) { prefs.edit().putBoolean(key, value).apply() }
+    Column(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        TextButton(onClick = onBack) { Text("‹ Back", color = ZelpxOrange) }
+        Text("Notification Settings", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Ink)
+        Text("Choose which ZELPX events should alert you and how alerts should behave.", color = Color(0xFF666666), fontSize = 13.sp)
+        NotificationSettingRow("Sound", "Play a notification sound", sound) { sound = it; save("alerts_sound", it); (context as? ComponentActivity)?.createAdminNotificationChannel() }
+        NotificationSettingRow("Vibration", "Vibrate when an alert arrives", vibration) { vibration = it; save("alerts_vibration", it); (context as? ComponentActivity)?.createAdminNotificationChannel() }
+        Divider()
+        Text("Alert events", fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = Ink)
+        NotificationSettingRow("New customer requests", "A customer submits a new service request", newRequests) { newRequests = it; save("alerts_new_requests", it) }
+        NotificationSettingRow("Lead sales", "A contractor purchases a lead", sales) { sales = it; save("alerts_sales", it) }
+        NotificationSettingRow("Contractor registrations", "A new contractor account is registered", registrations) { registrations = it; save("alerts_registrations", it) }
+        NotificationSettingRow("Verifications and approvals", "License checks and profile approvals need attention", verifications) { verifications = it; save("alerts_verifications", it) }
+        Divider()
+        Text("Background notifications", fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = Ink)
+        NotificationSettingRow("Allow background alerts", "Receive enabled alerts when the app is not open", background) { background = it; save("alerts_background", it) }
+        Text("Background delivery requires Firebase Cloud Messaging and server-side event triggers. These preferences are saved in the app; remote delivery is not active until that connection is configured.", color = Color(0xFF777777), fontSize = 12.sp, lineHeight = 17.sp)
+    }
+}
+
+@Composable
+private fun NotificationSettingRow(title: String, description: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(title, fontWeight = FontWeight.Medium, color = Ink)
+            Text(description, color = Color(0xFF777777), fontSize = 12.sp)
+        }
+        Switch(checked = checked, onCheckedChange = onChange)
+    }
+}
+
+@Composable
 private fun MetricCard(label: String, value: String, modifier: Modifier = Modifier) {
     Card(modifier = modifier, colors = CardDefaults.cardColors(containerColor = Color.White)) {
         Column(Modifier.fillMaxWidth().padding(16.dp)) {
@@ -774,6 +819,28 @@ private fun fetchSupabaseCount(table: String, filter: String?, accessToken: Stri
         if (status !in 200..299) error("Dashboard query failed for $table (HTTP $status): $body")
         val contentRange = connection.getHeaderField("Content-Range")
         return contentRange?.substringAfter("/")?.toIntOrNull() ?: JSONArray(body).length()
+    } finally {
+        connection.disconnect()
+    }
+}
+
+private fun fetchSupabaseRpcRows(functionName: String, payload: JSONObject, accessToken: String): JSONArray {
+    val connection = URL("$SUPABASE_URL/rest/v1/rpc/$functionName").openConnection() as HttpURLConnection
+    try {
+        connection.requestMethod = "POST"
+        connection.doOutput = true
+        connection.connectTimeout = 15000
+        connection.readTimeout = 20000
+        connection.setRequestProperty("apikey", SUPABASE_PUBLISHABLE_KEY)
+        connection.setRequestProperty("Authorization", "Bearer $accessToken")
+        connection.setRequestProperty("Content-Type", "application/json")
+        connection.setRequestProperty("Accept", "application/json")
+        connection.outputStream.use { it.write(payload.toString().toByteArray(Charsets.UTF_8)) }
+        val status = connection.responseCode
+        val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+        val body = stream.bufferedReader().use { it.readText() }
+        if (status !in 200..299) error("Administrator request queue failed (HTTP $status): $body")
+        return JSONArray(body)
     } finally {
         connection.disconnect()
     }
