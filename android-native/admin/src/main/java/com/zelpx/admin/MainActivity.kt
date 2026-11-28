@@ -603,8 +603,11 @@ private fun loadAdminSection(title: String, accessToken: String): List<AdminReco
                 val preview = fullDescription.lineSequence()
                     .map { it.trim() }
                     .firstOrNull { it.isNotBlank() && !it.equals(category, ignoreCase = true) }
-                    ?.take(120).orEmpty()
-                AdminRecord(value("id"), category, location, preview, row.toString(2), fullDescription.ifBlank { "No description provided." })
+                    ?.take(120)
+                    .orEmpty()
+                    .ifBlank { "No additional description provided." }
+                val cardSubtitle = listOf(location, statusLine).filter { it.isNotBlank() }.joinToString(" • ")
+                AdminRecord(value("id"), category, cardSubtitle, preview, row.toString(2), fullDescription.ifBlank { "No additional description provided." })
             }
             "Lead Pricing" -> AdminRecord(value("id"), value("name"), value("slug"), if (row.optBoolean("is_active")) "Active" else "Inactive", row.toString(2))
             "Contractor Activity" -> AdminRecord(value("id"), value("request_type").ifBlank { "Profile change request" }, value("status"),
