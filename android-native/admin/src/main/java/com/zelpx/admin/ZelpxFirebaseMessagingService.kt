@@ -18,10 +18,10 @@ class ZelpxFirebaseMessagingService : FirebaseMessagingService() {
     override fun onMessageReceived(message: RemoteMessage) {
         val title = message.notification?.title ?: message.data["title"] ?: "ZELPX"
         val body = message.notification?.body ?: message.data["body"] ?: "You have a new notification."
-        val channelId = "zelpx_messages"
+        val channelId = "zelpx_admin_alerts"
         val manager = getSystemService(NotificationManager::class.java)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            manager.createNotificationChannel(NotificationChannel(channelId, "ZELPX Notifications", NotificationManager.IMPORTANCE_HIGH))
+            manager.createNotificationChannel(NotificationChannel(channelId, "ZELPX Admin Alerts", NotificationManager.IMPORTANCE_HIGH))
         }
         val intent = Intent(this, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
