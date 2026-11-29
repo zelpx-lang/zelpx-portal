@@ -47,22 +47,40 @@ class PortalActivity : ComponentActivity() {
             userAgentString = "$userAgentString ZELPX-Android/NativeShell"
         }
         view.webViewClient = object : WebViewClient() {
+            private fun isNativeHome(uri: Uri): Boolean {
+                val host = uri.host?.lowercase()
+                val path = uri.path?.lowercase().orEmpty()
+                return uri.scheme == "https" &&
+                    host in setOf("app.zelpx.com", "zelpx.com", "www.zelpx.com") &&
+                    (path.isBlank() || path == "/" || path == "/index.html")
+            }
+            private fun returnToNativeHome() {
+                startActivity(Intent(this@PortalActivity, MainActivity::class.java)
+                    .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
+                finish()
+            }
             override fun shouldOverrideUrlLoading(v: WebView, request: WebResourceRequest): Boolean {
                 val uri = request.url
                 val host = uri.host?.lowercase()
-                if (uri.scheme == "https" && (host == "app.zelpx.com" || host == "zelpx.com" || host == "www.zelpx.com")) {
-                    if (uri.path.isNullOrBlank() || uri.path == "/") {
-                        startActivity(Intent(this@PortalActivity, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
-                        finish()
-                        return true
-                    }
-                    return false
+                if (isNativeHome(uri)) {
+                    returnToNativeHome()
+                    return true
                 }
+                if (uri.scheme == "https" && host in setOf("app.zelpx.com", "zelpx.com", "www.zelpx.com")) return false
                 if (uri.scheme in listOf("https", "http", "mailto", "tel")) {
                     runCatching { startActivity(Intent(Intent.ACTION_VIEW, uri)) }
                     return true
                 }
                 return true
+            }
+            override fun onPageStarted(v: WebView?, url: String?, favicon: android.graphics.Bitmap?) {
+                val uri = runCatching { Uri.parse(url) }.getOrNull()
+                if (uri != null && isNativeHome(uri)) {
+                    returnToNativeHome()
+                    v?.stopLoading()
+                    return
+                }
+                super.onPageStarted(v, url, favicon)
             }
             override fun onPageFinished(v: WebView?, url: String?) {
                 progress?.visibility = View.GONE
