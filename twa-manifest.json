@@ -12,7 +12,7 @@
   "navigationDividerColorDark": "#15171c",
   "backgroundColor": "#f6f2ec",
   "enableNotifications": true,
-  "startUrl": "/contractor",
+  "startUrl": "/contractor-app.html",
   "iconUrl": "https://app.zelpx.com/icons/zelpx-512.svg",
   "splashScreenFadeOutDuration": 300,
   "signingKey": {
