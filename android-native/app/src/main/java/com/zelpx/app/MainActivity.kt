@@ -498,7 +498,10 @@ private fun NativeDashboard(
             while (true) {
                 kotlinx.coroutines.delay(12000)
                 io.execute {
-                    val latest = runCatching { auth.loadNativeConversations(role) }
+                    val latest = runCatching {
+                        if (selectedConversationId.isNotBlank()) auth.markNativeConversationRead(role, selectedConversationId)
+                        auth.loadNativeConversations(role)
+                    }
                     postToUi {
                         latest.onSuccess { fresh ->
                             val oldIds = (0 until conversations.length()).flatMap { conversations.optJSONObject(it)?.optJSONArray("messages")?.let { arr -> (0 until arr.length()).mapNotNull { j -> arr.optJSONObject(j)?.optString("id") } } ?: emptyList() }.toSet()
@@ -774,12 +777,12 @@ private fun NativeDashboard(
                             for (i in 0 until msgs.length()) {
                                 val msg = msgs.optJSONObject(i) ?: continue
                                 Surface(color = if (msg.optString("sender_type") == role) Color(0xFFFFE8DC) else White, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-                                    Text(msg.optString("message"), color = Ink, fontSize = 14.sp, modifier = Modifier.padding(12.dp))
+                                    Text(if (msg.optString("message").startsWith("[[ZELPX_AUDIO:")) "Audio message removed." else msg.optString("message"), color = Ink, fontSize = 14.sp, modifier = Modifier.padding(12.dp))
                                 }
                             }
                         }
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            OutlinedTextField(value = messageDraft, onValueChange = { messageDraft = it }, modifier = Modifier.weight(1f), placeholder = { Text("Write a message") }, maxLines = 3)
+                            OutlinedTextField(value = messageDraft, onValueChange = { messageDraft = it.take(5000) }, modifier = Modifier.weight(1f), placeholder = { Text("Write a message") }, maxLines = 3)
                             Spacer(Modifier.width(8.dp))
                             Button(enabled = messageDraft.isNotBlank(), onClick = {
                                 val textToSend = messageDraft
