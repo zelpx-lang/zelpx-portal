@@ -206,6 +206,58 @@ class NativeAuthRepository(context: Context) {
         return rows.getJSONObject(0).optString("role")
     }
 
+    fun loadCustomerRequestContext(): JSONObject {
+        val token = validAccessToken()
+        val id = requireUserId()
+        val query = "select=phone,phone_verified_at,phone_verified_number,customer_address,customer_city,customer_state,customer_zip_code,customer_latitude,customer_longitude,customer_address_verified_at&id=" +
+            URLEncoder.encode("eq.$id", "UTF-8") + "&limit=1"
+        val rows = request("/rest/v1/profiles?$query", null, "GET", token).optJSONArray("data")
+            ?: throw IllegalStateException("Could not load your customer profile.")
+        if (rows.length() == 0) throw IllegalStateException("Customer profile not found.")
+        return rows.getJSONObject(0)
+    }
+
+    fun submitCustomerServiceRequest(serviceType: String, details: String, preferredTime: String,
+        budgetChoice: String, budgetCents: Long?, consentAccepted: Boolean) {
+        require(serviceType.isNotBlank()) { "Choose a service." }
+        require(details.isNotBlank()) { "Describe the work you need." }
+        require(consentAccepted) { "Please accept the service-sharing terms before submitting." }
+        require(budgetChoice in setOf("customer_entered", "not_decided", "pricing_guidance")) { "Choose a project budget option." }
+        if (budgetChoice == "customer_entered") require(budgetCents != null && budgetCents > 0L) { "Enter a valid project budget." }
+        val profile = loadCustomerRequestContext()
+        val phoneVerified = profile.optString("phone_verified_at").isNotBlank() &&
+            profile.optString("phone_verified_number").isNotBlank() &&
+            profile.optString("phone_verified_number") == profile.optString("phone")
+        require(phoneVerified) { "Phone verification is required. Verify your phone number in the customer website first." }
+        require(profile.optString("customer_address_verified_at").isNotBlank() &&
+            profile.optString("customer_address").isNotBlank() &&
+            profile.optString("customer_city").isNotBlank() &&
+            profile.optString("customer_state").matches(Regex("[A-Z]{2}")) &&
+            profile.optString("customer_zip_code").matches(Regex("[0-9]{5}"))) {
+            "Add and verify your primary home address in My Profile before submitting a service request."
+        }
+        val latitude = profile.optDouble("customer_latitude", Double.NaN)
+        val longitude = profile.optDouble("customer_longitude", Double.NaN)
+        require(latitude.isFinite() && longitude.isFinite()) { "Your verified address is missing map coordinates. Update it in My Profile." }
+        val body = JSONObject()
+            .put("user_id", requireUserId())
+            .put("request_type", "regular")
+            .put("service_type", serviceType.trim())
+            .put("property_address", profile.optString("customer_address"))
+            .put("service_city", profile.optString("customer_city"))
+            .put("service_state", profile.optString("customer_state"))
+            .put("service_zip_code", profile.optString("customer_zip_code"))
+            .put("service_latitude", latitude)
+            .put("service_longitude", longitude)
+            .put("description", "JOB DETAILS\\n" + details.trim())
+            .put("preferred_time", preferredTime.trim().ifBlank { JSONObject.NULL })
+            .put("customer_budget_cents", budgetCents ?: JSONObject.NULL)
+            .put("customer_budget_choice", budgetChoice)
+            .put("commercial_sharing_consent_at", java.time.Instant.now().toString())
+            .put("commercial_sharing_consent_version", "2026-11-22-v1")
+        request("/rest/v1/service_requests", body, "POST", validAccessToken())
+    }
+
     fun loadCustomerRequests(): org.json.JSONArray {
         val token = requireToken()
         val id = requireUserId()
