@@ -218,6 +218,96 @@ class NativeAuthRepository(context: Context) {
         request("/rest/v1/rpc/$function", JSONObject().put(parameter, conversationId), "POST", requireToken())
     }
 
+
+    fun loadContractorProfile(): JSONObject {
+        val token = requireToken()
+        val userId = requireUserId()
+        val profileRows = request("/rest/v1/profiles?select=id,full_name,phone,avatar_url,role&id=" +
+            URLEncoder.encode("eq.$userId", "UTF-8") + "&limit=1", null, "GET", token).optJSONArray("data")
+        val profile = profileRows?.optJSONObject(0) ?: JSONObject()
+        val contractorRows = request("/rest/v1/contractors?select=*&user_id=" +
+            URLEncoder.encode("eq.$userId", "UTF-8") + "&limit=1", null, "GET", token).optJSONArray("data")
+        val contractor = contractorRows?.optJSONObject(0) ?: JSONObject()
+        val result = JSONObject()
+        result.put("profile", profile)
+        result.put("contractor", contractor)
+        return result
+    }
+
+    fun loadActiveStates(): org.json.JSONArray =
+        request("/rest/v1/us_states?select=state_code,state_name&is_active=eq.true&order=state_name.asc", null, "GET", requireToken())
+            .optJSONArray("data") ?: org.json.JSONArray()
+
+    fun loadServiceCatalog(): org.json.JSONArray =
+        request("/rest/v1/service_categories?select=id,name,slug,category_group&is_active=eq.true&order=name.asc", null, "GET", requireToken())
+            .optJSONArray("data") ?: org.json.JSONArray()
+
+    fun loadProfessionCatalog(): org.json.JSONArray =
+        request("/rest/v1/zelpx_professions?select=id,profession_name,category_name&is_active=eq.true&order=profession_name.asc", null, "GET", requireToken())
+            .optJSONArray("data") ?: org.json.JSONArray()
+
+    fun loadContractorQualifications(state: String): org.json.JSONArray {
+        val contractorId = currentContractorId()
+        val query = "select=profession_id,state_code,work_role,verification_status,license_number,license_type&contractor_id=" +
+            URLEncoder.encode("eq.$contractorId", "UTF-8") + "&state_code=" + URLEncoder.encode("eq.$state", "UTF-8")
+        return request("/rest/v1/contractor_profession_qualifications?$query", null, "GET", requireToken()).optJSONArray("data") ?: org.json.JSONArray()
+    }
+
+    fun loadProfessionEligibility(state: String, workRole: String): org.json.JSONArray {
+        val query = "select=profession_id,worker_role,eligibility_status,scope_summary,license_name,licensing_authority,official_source_url,verified_on&state_code=" +
+            URLEncoder.encode("eq.$state", "UTF-8") + "&worker_role=" + URLEncoder.encode("eq.$workRole", "UTF-8")
+        return request("/rest/v1/state_profession_eligibility?$query", null, "GET", requireToken()).optJSONArray("data") ?: org.json.JSONArray()
+    }
+
+    fun loadContractorServiceCategoryIds(): org.json.JSONArray {
+        val contractorId = currentContractorId()
+        return request("/rest/v1/contractor_service_categories?select=category_id&contractor_id=" +
+            URLEncoder.encode("eq.$contractorId", "UTF-8"), null, "GET", requireToken()).optJSONArray("data") ?: org.json.JSONArray()
+    }
+
+    fun saveContractorProfile(profile: JSONObject, contractor: JSONObject, compliance: JSONObject) {
+        val token = requireToken()
+        val userId = requireUserId()
+        val contractorId = currentContractorId()
+        val profileBody = JSONObject()
+            .put("full_name", profile.optString("full_name"))
+            .put("phone", profile.optString("phone"))
+        request("/rest/v1/profiles?id=" + URLEncoder.encode("eq.$userId", "UTF-8"), profileBody, "PATCH", token)
+
+        val active = JSONObject()
+        val activeKeys = listOf("company_name", "email", "service_address", "service_city", "service_state",
+            "service_zip_code", "service_radius_miles", "lead_email_notifications")
+        activeKeys.forEach { key -> if (contractor.has(key)) active.put(key, contractor.opt(key)) }
+        request("/rest/v1/contractors?id=" + URLEncoder.encode("eq.$contractorId", "UTF-8") +
+            "&user_id=" + URLEncoder.encode("eq.$userId", "UTF-8"), active, "PATCH", token)
+
+        request("/rest/v1/rpc/submit_contractor_change_request",
+            JSONObject().put("p_type", "company_profile").put("p_changes", compliance), "POST", token)
+    }
+
+    fun submitProfessionQualifications(state: String, workRole: String, items: org.json.JSONArray) {
+        request("/rest/v1/rpc/submit_contractor_change_request",
+            JSONObject().put("p_type", "profession_qualifications")
+                .put("p_changes", JSONObject().put("state_code", state).put("work_role", workRole).put("items", items)),
+            "POST", requireToken())
+    }
+
+    fun verifyContractorAddress(address: String, city: String, state: String, zip: String): JSONObject {
+        val token = requireToken()
+        return request("/functions/v1/verify-service-address",
+            JSONObject().put("purpose", "contractor_profile").put("address", address)
+                .put("city", city).put("state", state).put("zip", zip), "POST", token)
+    }
+
+    fun createCreditCheckout(amountCents: Long): String {
+        require(amountCents in 1000L..1000000L) { "Enter an amount from $10 to $10,000." }
+        val result = request("/functions/v1/create-checkout-session",
+            JSONObject().put("amount_cents", amountCents), "POST", requireToken())
+        val checkoutUrl = result.optString("url")
+        require(checkoutUrl.startsWith("https://")) { result.optString("error").ifBlank { "Stripe did not return a valid checkout link." } }
+        return checkoutUrl
+    }
+
     private fun requireToken(): String = currentAccessToken()?.takeIf { it.isNotBlank() }
         ?: throw IllegalStateException("Please sign in again.")
 
