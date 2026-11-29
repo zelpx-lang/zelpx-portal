@@ -871,6 +871,9 @@ private fun NativeContractorProfile(
     var city by remember { mutableStateOf("") }
     var state by remember { mutableStateOf("") }
     var zip by remember { mutableStateOf("") }
+    var zipStatus by remember { mutableStateOf("") }
+    var serviceLatitude by remember { mutableStateOf<Double?>(null) }
+    var serviceLongitude by remember { mutableStateOf<Double?>(null) }
     var radius by remember { mutableStateOf("25") }
     var hasLicense by remember { mutableStateOf("") }
     var licenseNumber by remember { mutableStateOf("") }
@@ -1269,6 +1272,22 @@ private fun NativeContractorRegistration(
                 NativeField("City", city, { city = it })
                 NativeField("State abbreviation", state, { state = it.uppercase().take(2) })
                 NativeField("5-digit ZIP code", zip, { zip = it.filter(Char::isDigit).take(5) })
+                OutlinedButton(enabled = zip.matches(Regex("[0-9]{5}")), onClick = {
+                    zipStatus = "Looking up ZIP code…"
+                    io.execute {
+                        val lookup = runCatching { auth.lookupUsZip(zip) }
+                        postToUi {
+                            lookup.onSuccess { result ->
+                                city = result.optString("city")
+                                state = result.optString("state")
+                                serviceLatitude = result.optDouble("latitude").takeIf { result.has("latitude") && !result.isNull("latitude") }
+                                serviceLongitude = result.optDouble("longitude").takeIf { result.has("longitude") && !result.isNull("longitude") }
+                                zipStatus = "City and state filled from ZIP. Please verify the address."
+                            }.onFailure { zipStatus = it.message ?: "ZIP lookup failed." }
+                        }
+                    }
+                }, modifier = Modifier.fillMaxWidth()) { Text("Look up ZIP code") }
+                if (zipStatus.isNotBlank()) Text(zipStatus, color = Muted, fontSize = 11.sp)
                 NativeField("Service radius (10, 25, 50, 100, 150, 250 miles)", radius, { radius = it })
                 Divider(color = Line, modifier = Modifier.padding(vertical = 12.dp))
                 Text("License and insurance", color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
@@ -1403,6 +1422,8 @@ private fun NativeContractorRegistration(
                             .put("company_name", company.trim()).put("service_address", address.trim())
                             .put("service_city", city.trim()).put("service_state", state)
                             .put("service_zip_code", zip).put("service_radius_miles", radiusValue)
+                            .put("service_latitude", serviceLatitude ?: org.json.JSONObject.NULL)
+                            .put("service_longitude", serviceLongitude ?: org.json.JSONObject.NULL)
                             .put("has_license", hasLicense == "yes")
                             .put("license_number", if (hasLicense == "yes") licenseNumber.trim() else org.json.JSONObject.NULL)
                             .put("license_state", if (hasLicense == "yes") licenseState else org.json.JSONObject.NULL)
