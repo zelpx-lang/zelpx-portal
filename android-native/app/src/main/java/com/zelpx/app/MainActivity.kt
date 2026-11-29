@@ -489,6 +489,24 @@ private fun NativeDashboard(
     }
 
     LaunchedEffect(role) { refresh() }
+    LaunchedEffect(tab, role) {
+        if (tab == "messages") {
+            while (true) {
+                kotlinx.coroutines.delay(12000)
+                io.execute {
+                    val latest = runCatching { auth.loadNativeConversations(role) }
+                    postToUi {
+                        latest.onSuccess { fresh ->
+                            val oldIds = (0 until conversations.length()).flatMap { conversations.optJSONObject(it)?.optJSONArray("messages")?.let { arr -> (0 until arr.length()).mapNotNull { j -> arr.optJSONObject(j)?.optString("id") } } ?: emptyList() }.toSet()
+                            val newIncoming = (0 until fresh.length()).flatMap { fresh.optJSONObject(it)?.optJSONArray("messages")?.let { arr -> (0 until arr.length()).mapNotNull { j -> arr.optJSONObject(j)?.takeIf { msg -> msg.optString("sender_type") != role && msg.optString("id") !in oldIds } } } ?: emptyList() }
+                            conversations = fresh
+                            if (newIncoming.isNotEmpty()) notice = "New customer message received."
+                        }
+                    }
+                }
+            }
+        }
+    }
 
     Column(Modifier.fillMaxSize().background(Paper)) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -510,7 +528,16 @@ private fun NativeDashboard(
             val second = if (role == "customer") "messages" else "purchases"
             FilterChip(selected = tab == first, onClick = { tab = first }, label = { Text(if (role == "customer") "My Requests" else "Available Leads") })
             FilterChip(selected = tab == second, onClick = { tab = second }, label = { Text(if (role == "customer") "Messages" else "My Purchases") })
-            if (role == "contractor") FilterChip(selected = tab == "messages", onClick = { tab = "messages" }, label = { Text("Messages") })
+            if (role == "contractor") {
+                val unread = (0 until conversations.length()).sumOf { i ->
+                    val msgs = conversations.optJSONObject(i)?.optJSONArray("messages") ?: org.json.JSONArray()
+                    (0 until msgs.length()).count { j ->
+                        val msg = msgs.optJSONObject(j) ?: return@count false
+                        msg.optString("sender_type") != role && msg.isNull("contractor_read_at")
+                    }
+                }
+                FilterChip(selected = tab == "messages", onClick = { tab = "messages" }, label = { Text(if (unread > 0) "Messages ($unread)" else "Messages") })
+            }
             if (role == "contractor") FilterChip(selected = tab == "profile", onClick = { tab = "profile" }, label = { Text("Company profile") })
             Spacer(Modifier.weight(1f))
             IconButton(onClick = { refresh() }) { Text("↻", color = Orange, fontSize = 22.sp) }
