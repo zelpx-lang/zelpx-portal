@@ -536,7 +536,7 @@ private fun NativeDashboard(
                 if (role == "contractor") Text("Available balance: $" + String.format("%.2f", walletCents / 100.0), color = Color(0xFFFFB18C), fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 12.dp))
             }
         }
-        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             val first = if (role == "customer") "requests" else "leads"
             val second = if (role == "customer") "messages" else "purchases"
             FilterChip(selected = tab == first, onClick = { tab = first }, label = { Text(if (role == "customer") "My Requests" else "Available Leads") })
@@ -560,7 +560,6 @@ private fun NativeDashboard(
                 FilterChip(selected = tab == "messages", onClick = { tab = "messages" }, label = { Text(if (unread > 0) "Messages ($unread)" else "Messages") })
             }
             if (role == "contractor") FilterChip(selected = tab == "profile", onClick = { tab = "profile" }, label = { Text("Company profile") })
-            Spacer(Modifier.weight(1f))
             IconButton(onClick = { refresh() }) { Text("↻", color = Orange, fontSize = 22.sp) }
         }
         if (notice.isNotBlank()) Text(notice, color = Color(0xFF16734B), fontSize = 13.sp, modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp))
