@@ -1231,7 +1231,7 @@ private fun NativeContractorRegistration(
     var state by remember { mutableStateOf("WA") }
     var zip by remember { mutableStateOf("") }
     var radius by remember { mutableStateOf("25") }
-    var hasLicense by remember { mutableStateOf("no") }
+    var hasLicense by remember { mutableStateOf("") }
     var licenseNumber by remember { mutableStateOf("") }
     var licenseState by remember { mutableStateOf("WA") }
     var licenseType by remember { mutableStateOf("") }
@@ -1437,6 +1437,7 @@ private fun NativeContractorRegistration(
                         email.isBlank() || !email.contains("@") || password.length < 8 -> "Enter a valid email and a password with at least 8 characters."
                         fullName.isBlank() || phone.isBlank() || company.isBlank() || address.isBlank() || city.isBlank() || !state.matches(Regex("[A-Z]{2}")) || !zip.matches(Regex("[0-9]{5}")) -> "Complete your name, phone, company and valid business address."
                         radiusValue !in listOf(10, 25, 50, 100, 150, 250) -> "Choose a valid service radius."
+                        hasLicense !in listOf("yes", "no") -> "Select whether you have a current license."
                         selectedCategories.isEmpty() -> "Select at least one service category."
                         explicitlyRequiredWithoutLicense.isNotEmpty() && hasLicense != "yes" -> "A current license or individual trade credential is required for one or more selected professions."
                         needsPersonalCredential && (hasLicense != "yes" || licenseNumber.isBlank() || !licenseState.matches(Regex("[A-Z]{2}")) || licenseType.isBlank()) -> "Enter your license number, issuing state and type for the selected work."
