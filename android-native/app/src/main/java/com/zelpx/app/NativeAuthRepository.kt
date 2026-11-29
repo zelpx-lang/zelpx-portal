@@ -95,6 +95,67 @@ class NativeAuthRepository(context: Context) {
         return request("/rest/v1/rpc/buy_lead", JSONObject().put("p_lead_id", leadId), "POST", requireToken())
     }
 
+
+    fun loadNativeConversations(role: String): org.json.JSONArray {
+        val token = requireToken()
+        val leadIds = org.json.JSONArray()
+        if (role == "customer") {
+            val userId = requireUserId()
+            val requests = request("/rest/v1/service_requests?select=lead_id&user_id=" +
+                URLEncoder.encode("eq.$userId", "UTF-8") + "&lead_id=not.is.null&hidden_at=is.null", null, "GET", token).optJSONArray("data") ?: org.json.JSONArray()
+            for (i in 0 until requests.length()) requests.optJSONObject(i)?.optString("lead_id")?.takeIf { it.isNotBlank() }?.let { leadIds.put(it) }
+        } else {
+            val purchases = loadContractorPurchases()
+            for (i in 0 until purchases.length()) purchases.optJSONObject(i)?.optString("lead_id")?.takeIf { it.isNotBlank() }?.let { leadIds.put(it) }
+        }
+        val unique = (0 until leadIds.length()).map { leadIds.optString(it) }.distinct()
+        val result = org.json.JSONArray()
+        if (unique.isEmpty()) return result
+        val inList = unique.joinToString(",")
+        val conversations = request("/rest/v1/lead_conversations?select=id,lead_id&lead_id=in.(" +
+            URLEncoder.encode(inList, "UTF-8") + ")", null, "GET", token).optJSONArray("data") ?: return result
+        for (i in 0 until conversations.length()) {
+            val conversation = conversations.optJSONObject(i) ?: continue
+            val conversationId = conversation.optString("id")
+            val messages = request("/rest/v1/lead_messages?select=id,message,sender_type,sender_user_id,created_at,customer_read_at,contractor_read_at&conversation_id=" +
+                URLEncoder.encode("eq.$conversationId", "UTF-8") + "&order=created_at.asc&limit=200", null, "GET", token).optJSONArray("data") ?: org.json.JSONArray()
+            conversation.put("messages", messages)
+            result.put(conversation)
+        }
+        return result
+    }
+
+    fun openContractorConversation(leadId: String): String {
+        val response = request("/rest/v1/rpc/get_or_create_lead_conversation", JSONObject().put("p_lead_id", leadId), "POST", requireToken())
+        val value = response.optString("value")
+        if (value.isNotBlank()) return value
+        val data = response.optJSONArray("data")
+        if (data != null && data.length() > 0) {
+            val first = data.opt(0)
+            if (first is JSONObject) return first.optString("id")
+            if (first is String) return first
+        }
+        return response.optString("id").takeIf { it.isNotBlank() }
+            ?: throw IllegalStateException("Could not open this conversation.")
+    }
+
+    fun sendNativeMessage(role: String, conversationId: String, message: String) {
+        require(message.isNotBlank()) { "Write a message first." }
+        val userId = requireUserId()
+        val payload = JSONObject()
+            .put("conversation_id", conversationId)
+            .put("sender_type", role)
+            .put("sender_user_id", userId)
+            .put("message", message.trim())
+        request("/rest/v1/lead_messages", payload, "POST", requireToken())
+    }
+
+    fun markNativeConversationRead(role: String, conversationId: String) {
+        val function = if (role == "customer") "mark_customer_messages_read" else "mark_contractor_messages_read"
+        val parameter = if (role == "customer") "p_conversation_id" else "p_conversation_id"
+        request("/rest/v1/rpc/$function", JSONObject().put(parameter, conversationId), "POST", requireToken())
+    }
+
     private fun requireToken(): String = currentAccessToken()?.takeIf { it.isNotBlank() }
         ?: throw IllegalStateException("Please sign in again.")
 
