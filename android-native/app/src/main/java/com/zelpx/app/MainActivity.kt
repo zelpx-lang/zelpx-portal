@@ -333,6 +333,20 @@ private fun NativeDashboard(
                     for (i in 0 until purchases.length()) {
                         val item = purchases.optJSONObject(i) ?: continue
                         NativeDataCard("Purchased lead", item.optString("purchased_at"), "Purchase price: $" + String.format("%.2f", item.optLong("price_cents") / 100.0), "PURCHASED")
+                        OutlinedButton(onClick = {
+                            loading = true
+                            io.execute {
+                                val opened = runCatching { auth.openContractorConversation(item.optString("lead_id")) }
+                                postToUi {
+                                    loading = false
+                                    opened.onSuccess { id ->
+                                        selectedConversationId = id
+                                        tab = "messages"
+                                        refresh()
+                                    }.onFailure { error = it.message ?: "Could not open conversation." }
+                                }
+                            }
+                        }, modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)) { Text("Open conversation") }
                     }
                 }
             }
