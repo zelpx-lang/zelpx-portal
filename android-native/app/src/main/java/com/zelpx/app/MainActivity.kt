@@ -729,15 +729,53 @@ private fun NativeContractorProfile(
     var insurancePhone by remember { mutableStateOf("") }
     var insuranceExpiration by remember { mutableStateOf("") }
     var leadEmails by remember { mutableStateOf(true) }
+    var professionState by remember { mutableStateOf("") }
+    var workRole by remember { mutableStateOf("independent") }
+    var professionSearch by remember { mutableStateOf("") }
+    var professionCatalog by remember { mutableStateOf(org.json.JSONArray()) }
+    var professionRules by remember { mutableStateOf(org.json.JSONArray()) }
+    var qualifications by remember { mutableStateOf(org.json.JSONArray()) }
+    var selectedProfessionIds by remember { mutableStateOf(setOf<String>()) }
+    var savedProfessionIds by remember { mutableStateOf(setOf<String>()) }
+    var additionalLicenses by remember { mutableStateOf(org.json.JSONArray()) }
+    var secondLicenseNumber by remember { mutableStateOf("") }
+    var secondLicenseState by remember { mutableStateOf("") }
+    var secondLicenseType by remember { mutableStateOf("") }
 
     LaunchedEffect(Unit) {
         io.execute {
-            val result = runCatching { auth.loadContractorProfile() }
+            val result = runCatching {
+                val bundle = auth.loadContractorProfile()
+                val contractor = bundle.optJSONObject("contractor") ?: org.json.JSONObject()
+                val stateCode = contractor.optString("service_state").ifBlank { "WA" }
+                val catalog = auth.loadProfessionCatalog()
+                val role = "independent"
+                val rules = auth.loadRoleEligibilityRules(stateCode, role)
+                val quals = auth.loadContractorQualifications(stateCode)
+                val pending = auth.loadPendingProfessionChange()
+                val extraLicenses = auth.loadAdditionalStateLicenses()
+                val savedIds = (0 until quals.length()).mapNotNull { quals.optJSONObject(it)?.optString("profession_id")?.takeIf(String::isNotBlank) }.toSet()
+                val pendingItems = pending?.optJSONArray("items")
+                val selectedIds = if (pendingItems != null) (0 until pendingItems.length()).mapNotNull { pendingItems.optJSONObject(it)?.optString("profession_id")?.takeIf(String::isNotBlank) }.toSet() else savedIds
+                Triple(bundle, Triple(catalog, rules, quals), Triple(extraLicenses, selectedIds, savedIds))
+            }
             postToUi {
                 loading = false
-                result.onSuccess { bundle ->
+                result.onSuccess { loaded ->
+                    val bundle = loaded.first
                     val p = bundle.optJSONObject("profile") ?: org.json.JSONObject()
                     val c = bundle.optJSONObject("contractor") ?: org.json.JSONObject()
+                    professionCatalog = loaded.second.first
+                    professionRules = loaded.second.second
+                    qualifications = loaded.second.third
+                    additionalLicenses = loaded.third.first
+                    selectedProfessionIds = loaded.third.second
+                    savedProfessionIds = loaded.third.third
+                    professionState = c.optString("service_state").ifBlank { "WA" }
+                    workRole = "independent"
+                    secondLicenseNumber = c.optString("license_number_2")
+                    secondLicenseState = c.optString("license_state_2")
+                    secondLicenseType = c.optString("license_type_2")
                     fullName = p.optString("full_name")
                     phone = p.optString("phone")
                     companyName = c.optString("company_name")
@@ -788,9 +826,93 @@ private fun NativeContractorProfile(
                     NativeField("License number", licenseNumber, { licenseNumber = it })
                     NativeField("License state", licenseState, { licenseState = it.uppercase().take(2) })
                     NativeField("License type", licenseType, { licenseType = it })
+                    Text("Second state license (optional)", color = Ink, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp))
+                    NativeField("Second license number", secondLicenseNumber, { secondLicenseNumber = it })
+                    NativeField("Second license state", secondLicenseState, { secondLicenseState = it.uppercase().take(2) })
+                    NativeField("Second license type", secondLicenseType, { secondLicenseType = it })
                     NativeField("Insurance agency", insuranceAgency, { insuranceAgency = it })
                     NativeField("Insurance agent phone", insurancePhone, { insurancePhone = it })
                     NativeField("Insurance expiration date (YYYY-MM-DD)", insuranceExpiration, { insuranceExpiration = it })
+                }
+                Divider(color = Line, modifier = Modifier.padding(vertical = 14.dp))
+                Text("Work types & license requirements", color = Ink, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                Text("Choose the state where you perform the work, select your work status and the professions you offer. Changes are reviewed by ZELPX.", color = Muted, fontSize = 12.sp, modifier = Modifier.padding(vertical = 6.dp))
+                NativeField("Profession state (two-letter code)", professionState, { next ->
+                    professionState = next.uppercase().take(2)
+                    if (professionState.matches(Regex("[A-Z]{2}"))) {
+                        saving = true
+                        io.execute {
+                            val fresh = runCatching { auth.loadRoleEligibilityRules(professionState, workRole) }
+                            postToUi { saving = false; fresh.onSuccess { professionRules = it }.onFailure { error = it.message ?: "Could not load state rules." } }
+                        }
+                    }
+                })
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(selected = workRole == "independent", onClick = {
+                        workRole = "independent"
+                        io.execute { val fresh = runCatching { auth.loadRoleEligibilityRules(professionState, "independent") }; postToUi { fresh.onSuccess { professionRules = it } } }
+                    }, label = { Text("Independent") })
+                    FilterChip(selected = workRole == "employee", onClick = {
+                        workRole = "employee"
+                        io.execute { val fresh = runCatching { auth.loadRoleEligibilityRules(professionState, "employee") }; postToUi { fresh.onSuccess { professionRules = it } } }
+                    }, label = { Text("Employee") })
+                }
+                NativeField("Search professions", professionSearch, { professionSearch = it })
+                val visibleProfessions = (0 until professionCatalog.length()).mapNotNull { professionCatalog.optJSONObject(it) }
+                    .filter { (it.optString("profession_name") + " " + it.optString("category_name")).contains(professionSearch, true) }
+                if (visibleProfessions.isEmpty()) Text("No professions found.", color = Muted, fontSize = 13.sp)
+                visibleProfessions.forEach { profession ->
+                    val id = profession.optString("id")
+                    val rule = (0 until professionRules.length()).mapNotNull { professionRules.optJSONObject(it) }.firstOrNull { it.optString("profession_id") == id }
+                    val status = when (rule?.optString("requirement_status")) {
+                        "not_required" -> "No individual license identified for this limited scope"
+                        "required" -> "License / credential required"
+                        "conditional" -> "Conditional / employer supervision"
+                        "local_only" -> "Local review required"
+                        else -> "Not yet verified"
+                    }
+                    val saved = (0 until qualifications.length()).mapNotNull { qualifications.optJSONObject(it) }.firstOrNull { it.optString("profession_id") == id }
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
+                        Checkbox(checked = id in selectedProfessionIds, onCheckedChange = { checked ->
+                            selectedProfessionIds = if (checked) selectedProfessionIds + id else selectedProfessionIds - id
+                        })
+                        Column(Modifier.weight(1f)) {
+                            Text(profession.optString("profession_name"), color = Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                            Text(status + (saved?.optString("verification_status")?.takeIf { it.isNotBlank() }?.let { " · $it" } ?: ""), color = Muted, fontSize = 10.sp)
+                            if (rule != null && rule.optString("scope_summary").isNotBlank()) Text(rule.optString("scope_summary"), color = Muted, fontSize = 10.sp)
+                        }
+                    }
+                }
+                Button(enabled = !saving, onClick = {
+                    if (!professionState.matches(Regex("[A-Z]{2}"))) {
+                        error = "Enter a valid two-letter state code."
+                    } else if (selectedProfessionIds.isEmpty()) {
+                        error = "Select at least one profession before saving."
+                    } else {
+                        saving = true
+                        io.execute {
+                            val submitted = runCatching {
+                                val items = org.json.JSONArray()
+                                selectedProfessionIds.forEach { id ->
+                                    val rule = (0 until professionRules.length()).mapNotNull { professionRules.optJSONObject(it) }.firstOrNull { it.optString("profession_id") == id }
+                                    val requires = rule?.optString("requirement_status") == "required" || (rule?.optString("requirement_status") == "conditional" && workRole == "independent")
+                                    items.put(org.json.JSONObject().put("profession_id", id)
+                                        .put("license_required_at_registration", requires)
+                                        .put("verification_status", if (requires) "not_submitted" else if (rule?.optString("requirement_status") == "not_required") "not_required" else "pending"))
+                                }
+                                auth.submitProfessionQualifications(professionState, workRole, items)
+                                "Work types submitted for administrator review."
+                            }
+                            postToUi { saving = false; submitted.onSuccess { status = it; error = "" }.onFailure { error = it.message ?: "Could not submit work types." } }
+                        }
+                    }
+                }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text(if (saving) "Submitting…" else "Submit work types for review") }
+                if (additionalLicenses.length() > 0) {
+                    Text("Additional state licenses", color = Ink, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 14.dp))
+                    for (i in 0 until additionalLicenses.length()) {
+                        val item = additionalLicenses.optJSONObject(i) ?: continue
+                        Text(item.optString("state_code") + " · " + item.optString("license_type") + " · " + item.optString("review_status"), color = Muted, fontSize = 12.sp)
+                    }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(checked = leadEmails, onCheckedChange = { leadEmails = it })
@@ -823,9 +945,17 @@ private fun NativeContractorProfile(
                                     .put("license_number", if (hasLicense == "yes") licenseNumber.trim() else org.json.JSONObject.NULL)
                                     .put("license_state", if (hasLicense == "yes") licenseState else org.json.JSONObject.NULL)
                                     .put("license_type", if (hasLicense == "yes") licenseType.trim() else org.json.JSONObject.NULL)
-                                    .put("license_number_2", org.json.JSONObject.NULL)
-                                    .put("license_state_2", org.json.JSONObject.NULL)
-                                    .put("license_type_2", org.json.JSONObject.NULL)
+                                    .put("license_number_2", if (hasLicense == "yes" && secondLicenseNumber.isNotBlank()) secondLicenseNumber.trim() else org.json.JSONObject.NULL)
+                                    .put("license_state_2", if (hasLicense == "yes" && secondLicenseState.isNotBlank()) secondLicenseState else org.json.JSONObject.NULL)
+                                    .put("license_type_2", if (hasLicense == "yes" && secondLicenseType.isNotBlank()) secondLicenseType.trim() else org.json.JSONObject.NULL)
+                                    .put("additional_state_licenses", org.json.JSONArray().also { arr ->
+                                        for (i in 0 until additionalLicenses.length()) {
+                                            val item = additionalLicenses.optJSONObject(i) ?: continue
+                                            arr.put(org.json.JSONObject().put("state_code", item.optString("state_code"))
+                                                .put("license_number", item.optString("license_number"))
+                                                .put("license_type", item.optString("license_type")))
+                                        }
+                                    })
                                     .put("insurance_agency_name", insuranceAgency.trim().ifBlank { null } ?: org.json.JSONObject.NULL)
                                     .put("insurance_agent_phone", insurancePhone.trim().ifBlank { null } ?: org.json.JSONObject.NULL)
                                     .put("insurance_expiration_date", insuranceExpiration.ifBlank { null } ?: org.json.JSONObject.NULL)
