@@ -40,6 +40,10 @@ class PortalActivity : ComponentActivity() {
             loadsImagesAutomatically = true
             javaScriptCanOpenWindowsAutomatically = true
             setSupportMultipleWindows(false)
+            // Keep the portal in a phone-sized layout inside the Android app.
+            useWideViewPort = false
+            loadWithOverviewMode = false
+            textZoom = 100
             cacheMode = WebSettings.LOAD_DEFAULT
             allowFileAccess = false
             allowContentAccess = true
@@ -66,7 +70,7 @@ class PortalActivity : ComponentActivity() {
                     returnToNativeHome()
                     return true
                 }
-                if (uri.scheme == "https" && host in setOf("app.zelpx.com", "zelpx.com", "www.zelpx.com")) return false
+                if (uri.scheme in listOf("https", "http") && host in setOf("app.zelpx.com", "zelpx.com", "www.zelpx.com")) return false
                 if (uri.scheme in listOf("https", "http", "mailto", "tel")) {
                     runCatching { startActivity(Intent(Intent.ACTION_VIEW, uri)) }
                     return true
