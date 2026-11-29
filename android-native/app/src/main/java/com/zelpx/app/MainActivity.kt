@@ -87,17 +87,18 @@ class MainActivity : ComponentActivity() {
                             val outcome = runCatching {
                                 val (_, expectedRole) = auth.exchangeFacebookOAuthCode(code)
                                 val actualRole = auth.currentProfileRole()
-                                if (actualRole != expectedRole) {
+                                if (actualRole == "admin") {
                                     auth.signOut()
-                                    throw IllegalStateException("This Facebook account is not registered as a $expectedRole account.")
+                                    throw IllegalStateException("Administrator accounts can only use the administrator website.")
                                 }
-                                actualRole
+                                expectedRole
                             }
                             runOnUiThread {
                                 busy = false
                                 outcome.onSuccess {
                                     loggedInRole = it
                                     selectedRole = it
+                                    getSharedPreferences("zelpx_native_auth", MODE_PRIVATE).edit().putString("active_role", it).apply()
                                     message = "Welcome to ZELPX."
                                     success = true
                                 }.onFailure {
@@ -113,9 +114,12 @@ class MainActivity : ComponentActivity() {
                 LaunchedEffect(Unit) {
                     intent.data?.takeIf { it.scheme == "com.zelpx.mobile" && it.host == "auth" }?.let { oauthCallbackHandler?.invoke(it) }
                     io.execute {
-                        val restoredRole = runCatching { auth.currentProfileRole() }.getOrNull()
+                        val restoredProfileRole = runCatching { auth.currentProfileRole() }.getOrNull()
+                        val savedActiveRole = getSharedPreferences("zelpx_native_auth", MODE_PRIVATE).getString("active_role", null)
+                        val restoredRole = savedActiveRole?.takeIf { it == "customer" || it == "contractor" }
+                            ?: restoredProfileRole?.takeIf { it == "customer" || it == "contractor" }
                         runOnUiThread {
-                            if (restoredRole == "customer" || restoredRole == "contractor") {
+                            if (restoredRole != null) {
                                 loggedInRole = restoredRole
                                 selectedRole = restoredRole
                             }
@@ -164,10 +168,11 @@ class MainActivity : ComponentActivity() {
                             runTask {
                                 auth.signInWithPassword(email, password)
                                 val actualRole = auth.currentProfileRole()
-                                if (actualRole != role) {
+                                if (actualRole == "admin") {
                                     auth.signOut()
-                                    throw IllegalStateException(if (actualRole == "admin") "Administrator accounts can only use the administrator website." else "This account is not registered as a $role account.")
+                                    throw IllegalStateException("Administrator accounts can only use the administrator website.")
                                 }
+                                getSharedPreferences("zelpx_native_auth", MODE_PRIVATE).edit().putString("active_role", role).apply()
                                 runOnUiThread { loggedInRole = role }
                                 "Welcome to ZELPX."
                             }
@@ -191,16 +196,17 @@ class MainActivity : ComponentActivity() {
                                                 val outcome = runCatching {
                                                     auth.signInWithProviderToken("google", idToken)
                                                     val actualRole = auth.currentProfileRole()
-                                                    if (actualRole != (selectedRole ?: "customer")) {
+                                                    if (actualRole == "admin") {
                                                         auth.signOut()
-                                                        throw IllegalStateException("This Google account is not registered for the selected account type.")
+                                                        throw IllegalStateException("Administrator accounts can only use the administrator website.")
                                                     }
-                                                    actualRole
+                                                    selectedRole ?: "customer"
                                                 }
                                                 runOnUiThread {
                                                     busy = false
                                                     outcome.onSuccess {
                                                         loggedInRole = it
+                                                        getSharedPreferences("zelpx_native_auth", MODE_PRIVATE).edit().putString("active_role", it).apply()
                                                         message = "Welcome to ZELPX."
                                                         success = true
                                                     }.onFailure {
