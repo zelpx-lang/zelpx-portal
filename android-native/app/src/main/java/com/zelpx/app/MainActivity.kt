@@ -446,6 +446,9 @@ private fun NativeDashboard(
     var purchaseContacts by remember { mutableStateOf<Map<String, org.json.JSONObject>>(emptyMap()) }
     var contactLoadingId by remember { mutableStateOf("") }
     var selectedLeadToBuy by remember { mutableStateOf<org.json.JSONObject?>(null) }
+    var creditAmount by remember { mutableStateOf("25.00") }
+    var checkoutBusy by remember { mutableStateOf(false) }
+    val dashboardContext = androidx.compose.ui.platform.LocalContext.current
 
     fun refresh() {
         loading = true
@@ -585,6 +588,32 @@ private fun NativeDashboard(
             }
             role == "contractor" && tab == "leads" -> {
                 Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
+                    Surface(color = White, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
+                        Column(Modifier.padding(14.dp)) {
+                            Text("ZELPX credit wallet", color = Ink, fontWeight = FontWeight.Bold)
+                            Text("Balance: $" + String.format("%.2f", walletCents / 100.0), color = Orange, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+                            OutlinedTextField(value = creditAmount, onValueChange = { creditAmount = it }, label = { Text("Amount to add (USD)") }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp), singleLine = true)
+                            Button(enabled = !checkoutBusy, onClick = {
+                                val dollars = creditAmount.toBigDecimalOrNull()
+                                if (dollars == null || dollars < java.math.BigDecimal("10.00") || dollars > java.math.BigDecimal("10000.00") || dollars.scale().coerceAtLeast(0) > 2) {
+                                    error = "Enter an amount from $10 to $10,000 with no more than 2 decimal places."
+                                } else {
+                                    checkoutBusy = true
+                                    io.execute {
+                                        val checkout = runCatching { auth.createCreditCheckout(dollars.movePointRight(2).longValueExact()) }
+                                        postToUi {
+                                            checkoutBusy = false
+                                            checkout.onSuccess { url ->
+                                                runCatching { dashboardContext.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url))) }
+                                                    .onFailure { error = it.message ?: "Could not open Stripe checkout." }
+                                            }.onFailure { error = it.message ?: "Could not start Stripe checkout." }
+                                        }
+                                    }
+                                }
+                            }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text(if (checkoutBusy) "Connecting to Stripe…" else "Add credits with Stripe") }
+                            Text("Credits appear after Stripe confirms payment. Refresh your balance after checkout.", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 5.dp))
+                        }
+                    }
                     OutlinedTextField(value = leadSearch, onValueChange = { leadSearch = it }, label = { Text("Search service, ZIP or details") }, modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp), singleLine = true)
                     if (!purchaseAllowed) Text(purchaseReason, color = Color(0xFF9A4D16), fontSize = 13.sp, modifier = Modifier.padding(vertical = 8.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
