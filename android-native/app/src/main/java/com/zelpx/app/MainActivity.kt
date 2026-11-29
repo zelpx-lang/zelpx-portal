@@ -854,6 +854,7 @@ private fun NativeContractorProfile(
     var selectedProfessionIds by remember { mutableStateOf(setOf<String>()) }
     var savedProfessionIds by remember { mutableStateOf(setOf<String>()) }
     var additionalLicenses by remember { mutableStateOf(org.json.JSONArray()) }
+    var changeRequests by remember { mutableStateOf(org.json.JSONArray()) }
     var serviceCatalog by remember { mutableStateOf(org.json.JSONArray()) }
     var selectedServiceIds by remember { mutableStateOf(setOf<String>()) }
     var secondLicenseNumber by remember { mutableStateOf("") }
@@ -867,6 +868,7 @@ private fun NativeContractorProfile(
         io.execute {
             val result = runCatching {
                 val bundle = auth.loadContractorProfile()
+                bundle.put("change_requests", auth.loadContractorChangeRequests())
                 val contractor = bundle.optJSONObject("contractor") ?: org.json.JSONObject()
                 val stateCode = contractor.optString("service_state").ifBlank { "WA" }
                 val catalog = auth.loadProfessionCatalog()
@@ -891,6 +893,10 @@ private fun NativeContractorProfile(
                     val bundle = loaded.first
                     val p = bundle.optJSONObject("profile") ?: org.json.JSONObject()
                     val c = bundle.optJSONObject("contractor") ?: org.json.JSONObject()
+                    val pendingCompany = bundle.optJSONObject("pending_company_changes") ?: org.json.JSONObject()
+                    changeRequests = bundle.optJSONArray("change_requests") ?: org.json.JSONArray()
+                    fun draftValue(key: String, active: String): String =
+                        if (pendingCompany.has(key) && !pendingCompany.isNull(key)) pendingCompany.optString(key) else active
                     professionCatalog = loaded.second.first.first
                     professionRules = loaded.second.first.second
                     qualifications = loaded.second.first.third
@@ -904,22 +910,22 @@ private fun NativeContractorProfile(
                     secondLicenseNumber = c.optString("license_number_2")
                     secondLicenseState = c.optString("license_state_2")
                     secondLicenseType = c.optString("license_type_2")
-                    fullName = p.optString("full_name")
-                    phone = p.optString("phone")
-                    companyName = c.optString("company_name")
-                    companyEmail = c.optString("email")
-                    address = c.optString("service_address")
-                    city = c.optString("service_city")
-                    state = c.optString("service_state")
-                    zip = c.optString("service_zip_code")
-                    radius = c.optInt("service_radius_miles", 25).toString()
-                    hasLicense = if (c.isNull("has_license")) "" else if (c.optBoolean("has_license")) "yes" else "no"
-                    licenseNumber = c.optString("license_number")
-                    licenseState = c.optString("license_state")
-                    licenseType = c.optString("license_type")
-                    insuranceAgency = c.optString("insurance_agency_name")
-                    insurancePhone = c.optString("insurance_agent_phone")
-                    insuranceExpiration = c.optString("insurance_expiration_date")
+                    fullName = draftValue("full_name", p.optString("full_name"))
+                    phone = draftValue("phone", p.optString("phone"))
+                    companyName = draftValue("company_name", c.optString("company_name"))
+                    companyEmail = draftValue("email", c.optString("email"))
+                    address = draftValue("service_address", c.optString("service_address"))
+                    city = draftValue("service_city", c.optString("service_city"))
+                    state = draftValue("service_state", c.optString("service_state"))
+                    zip = draftValue("service_zip_code", c.optString("service_zip_code"))
+                    radius = if (pendingCompany.has("service_radius_miles") && !pendingCompany.isNull("service_radius_miles")) pendingCompany.optInt("service_radius_miles", 25).toString() else c.optInt("service_radius_miles", 25).toString()
+                    hasLicense = if (pendingCompany.has("has_license") && !pendingCompany.isNull("has_license")) if (pendingCompany.optBoolean("has_license")) "yes" else "no" else if (c.isNull("has_license")) "" else if (c.optBoolean("has_license")) "yes" else "no"
+                    licenseNumber = draftValue("license_number", c.optString("license_number"))
+                    licenseState = draftValue("license_state", c.optString("license_state"))
+                    licenseType = draftValue("license_type", c.optString("license_type"))
+                    insuranceAgency = draftValue("insurance_agency_name", c.optString("insurance_agency_name"))
+                    insurancePhone = draftValue("insurance_agent_phone", c.optString("insurance_agent_phone"))
+                    insuranceExpiration = draftValue("insurance_expiration_date", c.optString("insurance_expiration_date"))
                     leadEmails = c.optBoolean("lead_email_notifications", true)
                 }.onFailure { error = it.message ?: "Could not load contractor profile." }
             }
@@ -1050,6 +1056,16 @@ private fun NativeContractorProfile(
                         }
                     }
                 }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text(if (saving) "Submitting…" else "Submit work types for review") }
+                if (changeRequests.length() > 0) {
+                    Divider(color = Line, modifier = Modifier.padding(vertical = 14.dp))
+                    Text("Change request history", color = Ink, fontWeight = FontWeight.Bold)
+                    for (i in 0 until changeRequests.length()) {
+                        val request = changeRequests.optJSONObject(i) ?: continue
+                        Text(request.optString("request_type").replace("_", " ") + " · " + request.optString("status").uppercase(), color = Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 6.dp))
+                        if (request.optString("admin_notes").isNotBlank()) Text("Administrator note: " + request.optString("admin_notes"), color = Muted, fontSize = 11.sp)
+                        Text(request.optString("created_at"), color = Muted, fontSize = 10.sp)
+                    }
+                }
                 Text("Additional state licenses", color = Ink, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 14.dp))
                 for (i in 0 until additionalLicenses.length()) {
                     val item = additionalLicenses.optJSONObject(i) ?: continue
