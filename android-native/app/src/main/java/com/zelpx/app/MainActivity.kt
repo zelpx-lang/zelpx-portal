@@ -783,7 +783,13 @@ private fun NativeDashboard(
                             for (i in 0 until msgs.length()) {
                                 val msg = msgs.optJSONObject(i) ?: continue
                                 Surface(color = if (msg.optString("sender_type") == role) Color(0xFFFFE8DC) else White, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-                                    Text(if (msg.optString("message").startsWith("[[ZELPX_AUDIO:")) "Audio message removed." else msg.optString("message"), color = Ink, fontSize = 14.sp, modifier = Modifier.padding(12.dp))
+                                    Column(Modifier.padding(12.dp)) {
+                                        Text(if (msg.optString("message").startsWith("[[ZELPX_AUDIO:")) "Audio message removed." else msg.optString("message"), color = Ink, fontSize = 14.sp)
+                                        Text(msg.optString("created_at"), color = Muted, fontSize = 9.sp, modifier = Modifier.padding(top = 4.dp))
+                                        if (role == "contractor" && msg.optString("sender_type") == "contractor" && !msg.isNull("customer_read_at")) {
+                                            Text("Read by customer", color = Muted, fontSize = 9.sp)
+                                        }
+                                    }
                                 }
                             }
                         }
