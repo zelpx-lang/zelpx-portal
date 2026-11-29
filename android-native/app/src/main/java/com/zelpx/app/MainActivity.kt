@@ -1100,8 +1100,25 @@ private fun NativeContractorProfile(
                     if (professionState.matches(Regex("[A-Z]{2}"))) {
                         saving = true
                         io.execute {
-                            val fresh = runCatching { auth.loadRoleEligibilityRules(professionState, workRole) }
-                            postToUi { saving = false; fresh.onSuccess { professionRules = it }.onFailure { error = it.message ?: "Could not load state rules." } }
+                            val fresh = runCatching {
+                                val newQualifications = auth.loadContractorQualifications(professionState)
+                                val pending = auth.loadPendingProfessionChange()?.takeIf { it.optString("state_code").uppercase() == professionState }
+                                val newRules = auth.loadRoleEligibilityRules(professionState, workRole)
+                                Triple(newQualifications, pending, newRules)
+                            }
+                            postToUi {
+                                saving = false
+                                fresh.onSuccess { loaded ->
+                                    qualifications = loaded.first
+                                    professionRules = loaded.third
+                                    val pendingItems = loaded.second?.optJSONArray("items")
+                                    selectedProfessionIds = if (pendingItems != null) {
+                                        (0 until pendingItems.length()).mapNotNull { pendingItems.optJSONObject(it)?.optString("profession_id")?.takeIf(String::isNotBlank) }.toSet()
+                                    } else {
+                                        (0 until loaded.first.length()).mapNotNull { loaded.first.optJSONObject(it)?.optString("profession_id")?.takeIf(String::isNotBlank) }.toSet()
+                                    }
+                                }.onFailure { error = it.message ?: "Could not load state rules." }
+                            }
                         }
                     }
                 })
