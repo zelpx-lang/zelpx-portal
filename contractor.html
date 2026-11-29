@@ -1104,7 +1104,9 @@ html.zelpx-maintenance-check body{visibility:hidden!important}
       const { data, error } = await db.auth.signInWithOAuth({
         provider,
         options: {
-          redirectTo: new URL("/contractor", window.location.origin).toString(),
+          redirectTo: navigator.userAgent.includes("ZELPX-Android/NativeShell")
+            ? "com.zelpx.mobile://auth/callback"
+            : new URL("/contractor", window.location.origin).toString(),
           skipBrowserRedirect: true,
           ...(provider === "google" ? { queryParams: { prompt: "select_account" } } : {})
         }
