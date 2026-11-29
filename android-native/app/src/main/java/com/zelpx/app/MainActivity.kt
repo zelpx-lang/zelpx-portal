@@ -1351,16 +1351,24 @@ private fun NativeContractorRegistration(
                 }
                 Text("Select service categories", color = Ink, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
                 if (loading) CircularProgressIndicator(color = Orange, modifier = Modifier.size(24.dp))
-                serviceCatalog.let { catalog ->
-                    for (i in 0 until catalog.length()) {
-                        val item = catalog.optJSONObject(i) ?: continue
-                        val id = item.optString("id")
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Checkbox(checked = id in selectedCategories, onCheckedChange = { checked ->
-                                selectedCategories = if (checked) selectedCategories + id else selectedCategories - id
-                            })
-                            Text(item.optString("name"), color = Ink, fontSize = 13.sp)
+                val visibleServiceCategories = (0 until serviceCatalog.length()).mapNotNull { serviceCatalog.optJSONObject(it) }
+                    .filter { category ->
+                        val mapping = (0 until categoryMap.length()).mapNotNull { categoryMap.optJSONObject(it) }
+                            .firstOrNull { it.optString("category_id") == category.optString("id") && it.optString("mapping_status") == "mapped" }
+                        val rule = mapping?.let { map ->
+                            (0 until rules.length()).mapNotNull { rules.optJSONObject(it) }.firstOrNull { it.optString("profession_id") == map.optString("profession_id") }
                         }
+                        val requirement = rule?.optString("requirement_status") ?: "unverified"
+                        (hasLicense == "yes" && requirement in listOf("required", "conditional")) ||
+                            (hasLicense == "no" && requirement == "not_required") || hasLicense.isBlank()
+                    }
+                visibleServiceCategories.forEach { item ->
+                    val id = item.optString("id")
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(checked = id in selectedCategories, onCheckedChange = { checked ->
+                            selectedCategories = if (checked) selectedCategories + id else selectedCategories - id
+                        })
+                        Text(item.optString("name"), color = Ink, fontSize = 13.sp)
                     }
                 }
                 Text("Select professions", color = Ink, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
