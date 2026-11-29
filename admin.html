@@ -2291,6 +2291,19 @@
       const newRequests = (requests || []).filter(request =>
         !request.lead_id && String(request.status || "").toLowerCase() !== "published"
       );
+      const requestIds = newRequests.map(request => request.id);
+      let verificationByRequest = {};
+      if (requestIds.length) {
+        const { data: verificationRows, error: verificationError } = await db
+          .from("lead_verification_checks")
+          .select("request_id,risk_score,risk_level,checks,checked_at")
+          .in("request_id", requestIds);
+        if (verificationError) {
+          console.warn("Automatic verification results could not be loaded:", verificationError.message);
+        } else {
+          (verificationRows || []).forEach(row => { verificationByRequest[row.request_id] = row; });
+        }
+      }
       // Category lookup is only needed for the publish form. It must never
       // prevent customer requests from appearing in the New leads queue.
       let serviceCategories = [];
@@ -2394,89 +2407,55 @@
           selectedBox.append(selectedTitle, selectedList); card.append(selectedBox);
         }
 
-        // Every customer request requires an explicit administrator decision.
-        const adminVerificationBox = document.createElement("div");
-        adminVerificationBox.className = "request-card";
-        adminVerificationBox.style.cssText = "margin:14px 0;padding:14px;border:1px solid #e7e0d5;border-radius:14px;background:#fffaf5;";
-        const adminVerificationTitle = document.createElement("strong");
-        adminVerificationTitle.textContent = "ADMIN VERIFICATION — REQUIRED";
-        adminVerificationTitle.style.cssText = "display:block;margin-bottom:8px;color:#15171c;";
-        const adminVerificationStatus = document.createElement("p");
-        adminVerificationStatus.style.cssText = "margin:6px 0;font-weight:800;";
-        const adminVerificationInfo = document.createElement("p");
-        adminVerificationInfo.className = "muted";
-        adminVerificationInfo.style.cssText = "margin:6px 0;font-size:13px;";
-        const adminVerificationFeedback = document.createElement("div");
-        adminVerificationFeedback.className = "message hidden";
-        const adminVerificationActions = document.createElement("div");
-        adminVerificationActions.className = "actions";
-        const approveVerificationButton = document.createElement("button");
-        approveVerificationButton.type = "button";
-        approveVerificationButton.textContent = "Approve Verification";
-        const rejectVerificationButton = document.createElement("button");
-        rejectVerificationButton.type = "button";
-        rejectVerificationButton.className = "danger";
-        rejectVerificationButton.textContent = "Reject Request";
-        const refreshAdminVerificationView = () => {
-          const statusValue = request.admin_verification_status || "pending";
-          adminVerificationStatus.textContent = statusValue === "approved"
-            ? "Status: APPROVED"
-            : statusValue === "rejected" ? "Status: REJECTED" : "Status: PENDING — administrator decision required";
-          adminVerificationStatus.style.color = statusValue === "approved" ? "#147d55" : statusValue === "rejected" ? "#b42318" : "#a15c00";
-          adminVerificationInfo.textContent = "Review the customer details, then approve or reject this request. Administrator approval is required before publication.";
-          approveVerificationButton.disabled = statusValue === "approved";
-          rejectVerificationButton.disabled = statusValue === "rejected";
-        };
-        const saveAdminVerification = async (modeValue, decisionValue, noteValue) => {
-          const buttons = [approveVerificationButton, rejectVerificationButton];
-          buttons.forEach(button => { button.disabled = true; });
-          adminVerificationFeedback.className = "message";
-          adminVerificationFeedback.textContent = "Saving administrator verification…";
-          try {
-            const { error } = await db.rpc("admin_set_service_request_verification", {
-              p_request_id: request.id,
-              p_mode: "manual",
-              p_decision: decisionValue,
-              p_note: noteValue || null
-            });
-            if (error) throw error;
-            request.admin_verification_mode = modeValue;
-            request.admin_verification_status = decisionValue;
-            request.admin_verification_reviewed_at = decisionValue === "pending" ? null : new Date().toISOString();
-            request.admin_verification_note = noteValue || null;
-            adminVerificationFeedback.className = "message success";
-            adminVerificationFeedback.textContent = decisionValue === "approved"
-              ? "Request approved by administrator. You can now publish it."
-              : decisionValue === "rejected"
-                ? "Request rejected. It will not be published."
-                : modeValue === "automatic"
-                  : "Request rejected. It will not be published.";
-            refreshAdminVerificationView();
-          } catch (error) {
-            adminVerificationFeedback.className = "message error";
-            adminVerificationFeedback.textContent = "Could not save verification: " + (error.message || "Unknown error");
-            refreshAdminVerificationView();
-          } finally {
-            buttons.forEach(button => { button.disabled = false; });
-            refreshAdminVerificationView();
-          }
-        };
-        approveVerificationButton.addEventListener("click", () => {
-          const note = window.prompt("Optional administrator verification note:", request.admin_verification_note || "");
-          if (note === null) return;
-          if (!window.confirm("Approve this customer request? It will still require the separate Publish action before contractors can see it.")) return;
-          void saveAdminVerification("manual", "approved", note.trim());
-        });
-        rejectVerificationButton.addEventListener("click", () => {
-          const note = window.prompt("Reason for rejecting this request:", request.admin_verification_note || "");
-          if (note === null) return;
-          if (!window.confirm("Reject this customer request? It will not be published to contractors.")) return;
-          void saveAdminVerification("manual", "rejected", note.trim());
-        });
-        adminVerificationActions.append(approveVerificationButton, rejectVerificationButton);
-        adminVerificationBox.append(adminVerificationTitle, adminVerificationStatus, adminVerificationInfo, adminVerificationActions, adminVerificationFeedback);
-        card.append(adminVerificationBox);
-        refreshAdminVerificationView();
+        const verification = verificationByRequest[request.id];
+        const verificationBox = document.createElement("div");
+        verificationBox.className = "request-card";
+        verificationBox.style.margin = "14px 0";
+        const verificationTitle = document.createElement("strong");
+        verificationTitle.textContent = "Automatic verification";
+        verificationBox.append(verificationTitle);
+        if (!verification) {
+          const pending = document.createElement("p"); pending.className = "muted";
+          pending.textContent = "No automatic result found. Refresh the request list or review manually.";
+          verificationBox.append(pending);
+        } else {
+          const risk = document.createElement("p");
+          risk.textContent = "Risk: " + verification.risk_level.toUpperCase() + " · Score " + verification.risk_score + "/100";
+          risk.style.fontWeight = "700";
+          risk.style.color = verification.risk_level === "high" ? "#b42318" : verification.risk_level === "review" ? "#a15c00" : "#147d55";
+          verificationBox.append(risk);
+          const checkLabels = [
+            ["email_confirmed", "Email confirmed"],
+            ["phone_sms_confirmed", "Phone confirmed by SMS"],
+            ["zip_format_valid", "ZIP format valid"],
+            ["same_customer_duplicate", "Possible repeat request from same customer"],
+            ["duplicate_description", "Repeated description detected"],
+            ["high_submission_frequency", "Multiple requests within 24 hours"]
+          ];
+          const checkList = document.createElement("ul");
+          checkList.style.margin = "8px 0";
+          checkList.style.paddingLeft = "20px";
+          checkLabels.forEach(([key, label]) => {
+            const item = document.createElement("li");
+            const passed = verification.checks?.[key] === true;
+            if (key === "phone_sms_confirmed" && !passed) {
+              item.textContent = label + ": SMS verification is not configured yet";
+              item.style.color = "#667085";
+            } else {
+              const flagged = ["same_customer_duplicate","duplicate_description","high_submission_frequency"].includes(key) ? passed : !passed;
+              item.textContent = label + ": " + (flagged ? "Needs attention" : "OK");
+              item.style.color = flagged ? "#a15c00" : "#147d55";
+            }
+            checkList.append(item);
+          });
+          const photos = document.createElement("p"); photos.className = "muted";
+          photos.textContent = "Photo reuse: not checked — customer photo upload is not enabled yet.";
+          verificationBox.append(checkList, photos);
+          const checkedAt = document.createElement("p"); checkedAt.className = "muted";
+          checkedAt.textContent = "Checked: " + new Date(verification.checked_at).toLocaleString();
+          verificationBox.append(checkedAt);
+        }
+        card.append(verificationBox);
 
         if (request.lead_id || request.status === "published") {
           const note = document.createElement("p"); note.className = "message success";
@@ -2596,14 +2575,9 @@
             projectValueWrap.append(projectValueLabel, valueNote);
             fields.append(projectValueWrap);
           }
-          publish.textContent = isPackage ? "Publish Approved Special Lead Package" : "Publish Approved Regular Lead";
+          publish.textContent = isPackage ? "Verify and publish Special Lead Package" : "Verify and publish Regular Lead";
           publish.addEventListener("click", async () => {
             if (!isAdmin) { feedback.textContent = "Only an administrator can set the lead price and publish this request."; feedback.className = "message error"; return; }
-            if (request.admin_verification_status !== "approved" || request.admin_verification_mode !== "manual") {
-              feedback.textContent = "Administrator approval is required before publishing. Approve this request first.";
-              feedback.className = "message error";
-              return;
-            }
             const categoryValue = category.value, zipValue = zip.value.trim(), cityValue = city.value.trim(), stateValue = state.value.trim().toUpperCase(), priceValue = Number(price.value);
             if (!categoryValue) { feedback.textContent = "Choose a service category."; feedback.className = "message error"; return; }
             if (!/^[0-9]{5}(-[0-9]{4})?$/.test(zipValue)) { feedback.textContent = "Enter a valid 5-digit US ZIP code (ZIP+4 is also accepted)."; feedback.className = "message error"; return; }
@@ -2760,6 +2734,44 @@
         const needsAttention = requestStatus === "new";
         summaryMeta.textContent = modalDate + (modalAddress ? " · " + modalAddress : "") + " · " + (requestStatus === "published" ? "Published" : requestStatus);
         summaryMain.append(summaryName, summaryMeta);
+
+        // Show the automatic sale-saleVerification result directly in the compact
+        // incoming-request list, without requiring the admin to open each order.
+        const saleVerification = verificationByRequest[request.id];
+        const saleVerificationChecks = saleVerification?.checks || {};
+        const saleVerificationHasFlags =
+          saleVerificationChecks.same_customer_duplicate === true ||
+          saleVerificationChecks.duplicate_description === true ||
+          saleVerificationChecks.high_submission_frequency === true;
+        const saleVerificationPassed = Boolean(
+          saleVerification &&
+          String(saleVerification.risk_level || "").toLowerCase() === "low" &&
+          saleVerificationChecks.email_confirmed === true &&
+          saleVerificationChecks.phone_sms_confirmed === true &&
+          saleVerificationChecks.zip_format_valid === true &&
+          !saleVerificationHasFlags
+        );
+        const saleVerificationNeedsReview = Boolean(
+          saleVerification &&
+          (String(saleVerification.risk_level || "").toLowerCase() === "high" ||
+           String(saleVerification.risk_level || "").toLowerCase() === "review" ||
+           saleVerificationHasFlags)
+        );
+        const saleVerificationBadge = document.createElement("span");
+        saleVerificationBadge.className = "request-saleVerification-badge " +
+          (saleVerificationPassed ? "is-verified" : saleVerificationNeedsReview ? "is-review" : "is-pending");
+        saleVerificationBadge.setAttribute("role", "status");
+        if (saleVerificationPassed) {
+          saleVerificationBadge.textContent = "✓ Verified for sale";
+          saleVerificationBadge.setAttribute("aria-label", "All automatic sale saleVerification checks passed");
+        } else if (saleVerificationNeedsReview) {
+          saleVerificationBadge.textContent = "⚠ Review required";
+          saleVerificationBadge.setAttribute("aria-label", "Automatic saleVerification flagged this request for review");
+        } else {
+          saleVerificationBadge.textContent = "◷ Verification pending";
+          saleVerificationBadge.setAttribute("aria-label", "Sale saleVerification is incomplete or no result is available");
+        }
+        summaryMain.append(saleVerificationBadge);
 
         let attentionBell = null;
         if (needsAttention) {
