@@ -424,6 +424,10 @@ private fun NativeDashboard(
     var selectedServiceNames by remember { mutableStateOf<Set<String>>(emptySet()) }
     var licenseEligibleNames by remember { mutableStateOf<Set<String>>(emptySet()) }
     var leadSearch by remember { mutableStateOf("") }
+    var leadStatusFilter by remember { mutableStateOf("available") }
+    var leadCategoryFilter by remember { mutableStateOf("") }
+    var purchaseContacts by remember { mutableStateOf<Map<String, org.json.JSONObject>>(emptyMap()) }
+    var contactLoadingId by remember { mutableStateOf("") }
 
     fun refresh() {
         loading = true
@@ -515,13 +519,26 @@ private fun NativeDashboard(
                 Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
                     OutlinedTextField(value = leadSearch, onValueChange = { leadSearch = it }, label = { Text("Search service, ZIP or details") }, modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp), singleLine = true)
                     if (!purchaseAllowed) Text(purchaseReason, color = Color(0xFF9A4D16), fontSize = 13.sp, modifier = Modifier.padding(vertical = 8.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        FilterChip(selected = leadStatusFilter == "available", onClick = { leadStatusFilter = "available" }, label = { Text("Available") })
+                        FilterChip(selected = leadStatusFilter == "all", onClick = { leadStatusFilter = "all" }, label = { Text("All") })
+                    }
+                    val categoryNames = (0 until leads.length()).mapNotNull { leads.optJSONObject(it)?.optString("service_category")?.takeIf(String::isNotBlank) }.distinct().sorted()
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        FilterChip(selected = leadCategoryFilter.isBlank(), onClick = { leadCategoryFilter = "" }, label = { Text("All services") })
+                        categoryNames.take(5).forEach { category -> FilterChip(selected = leadCategoryFilter == category, onClick = { leadCategoryFilter = category }, label = { Text(category, maxLines = 1) }) }
+                    }
                     if (leads.length() == 0) EmptyNativeState("No available leads", "New opportunities will appear here when they are published.")
+                    var visibleCount = 0
                     for (i in 0 until leads.length()) {
                         val item = leads.optJSONObject(i) ?: continue
                         val id = item.optString("id")
                         val title = item.optString("service_category").ifBlank { "Home service" }
                         val haystack = (title + " " + item.optString("zip_code") + " " + item.optString("description") + " " + item.optString("urgency")).lowercase()
+                        if (leadStatusFilter == "available" && item.optString("status") != "available") continue
+                        if (leadCategoryFilter.isNotBlank() && title != leadCategoryFilter) continue
                         if (leadSearch.isNotBlank() && !haystack.contains(leadSearch.trim().lowercase())) continue
+                        visibleCount++
                         val price = item.optLong("price_cents")
                         val categoryKey = title.lowercase()
                         val serviceSelected = categoryKey in selectedServiceNames
@@ -563,6 +580,22 @@ private fun NativeDashboard(
                     for (i in 0 until purchases.length()) {
                         val item = purchases.optJSONObject(i) ?: continue
                         NativeDataCard("Purchased lead", item.optString("purchased_at"), "Purchase price: $" + String.format("%.2f", item.optLong("price_cents") / 100.0), "PURCHASED")
+                        val purchasedId = item.optString("lead_id")
+                        val contact = purchaseContacts[purchasedId]
+                        if (contact != null) {
+                            NativeDataCard("Customer contact", contact.optString("customer_name"), listOf(contact.optString("customer_phone"), contact.optString("customer_email"), contact.optString("customer_address")).filter { it.isNotBlank() }.joinToString("\n"), "PRIVATE")
+                        }
+                        OutlinedButton(enabled = contactLoadingId != purchasedId, onClick = {
+                            contactLoadingId = purchasedId
+                            io.execute {
+                                val details = runCatching { auth.getPurchasedLeadContact(purchasedId) }
+                                postToUi {
+                                    contactLoadingId = ""
+                                    details.onSuccess { data -> purchaseContacts = purchaseContacts + (purchasedId to data) }
+                                        .onFailure { error = it.message ?: "Could not load customer contact details." }
+                                }
+                            }
+                        }, modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)) { Text(if (contactLoadingId == purchasedId) "Loading contact…" else if (contact == null) "View customer contact details" else "Refresh customer contact") }
                         OutlinedButton(onClick = {
                             loading = true
                             io.execute {
