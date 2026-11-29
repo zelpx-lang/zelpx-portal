@@ -13,17 +13,6 @@ android {
         versionCode = 1
         versionName = "1.0.0"
     }
-    signingConfigs {
-        getByName("debug") {
-            storeFile = rootProject.file("zelpx-debug.keystore")
-            storePassword = "zelpx-debug-2026"
-            keyAlias = "zelpxdebug"
-            keyPassword = "zelpx-debug-2026"
-        }
-    }
-    buildTypes {
-        getByName("debug") { signingConfig = signingConfigs.getByName("debug") }
-    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
