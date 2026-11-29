@@ -787,7 +787,7 @@ private fun NativeContractorProfile(
                     val radiusValue = radius.toIntOrNull()
                     if (fullName.isBlank() || phone.isBlank() || companyName.isBlank() || !companyEmail.contains("@") ||
                         address.isBlank() || city.isBlank() || !state.matches(Regex("[A-Z]{2}")) ||
-                        !zip.matches(Regex("[0-9]{5}")) || radiusValue !in listOf(10, 25, 50, 100, 150, 250) ||
+                        !zip.matches(Regex("[0-9]{5}")) || radiusValue == null || radiusValue !in listOf(10, 25, 50, 100, 150, 250) ||
                         hasLicense !in listOf("yes", "no") ||
                         (hasLicense == "yes" && (licenseNumber.isBlank() || !licenseState.matches(Regex("[A-Z]{2}")) || licenseType.isBlank()))) {
                         error = "Complete all required contact, company, address, ZIP and license fields."
