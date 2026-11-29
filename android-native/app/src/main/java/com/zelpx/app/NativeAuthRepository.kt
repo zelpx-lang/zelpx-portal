@@ -546,7 +546,7 @@ class NativeAuthRepository(context: Context) {
 
         val active = JSONObject()
         val activeKeys = listOf("company_name", "email", "service_address", "service_city", "service_state",
-            "service_zip_code", "service_radius_miles", "lead_email_notifications")
+            "service_zip_code", "service_radius_miles", "service_latitude", "service_longitude", "lead_email_notifications")
         activeKeys.forEach { key -> if (contractor.has(key)) active.put(key, contractor.opt(key)) }
         request("/rest/v1/contractors?id=" + URLEncoder.encode("eq.$contractorId", "UTF-8") +
             "&user_id=" + URLEncoder.encode("eq.$userId", "UTF-8"), active, "PATCH", token)
