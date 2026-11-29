@@ -442,7 +442,10 @@ private fun NativeDashboard(
                     val eligibility = auth.contractorPurchaseEligibility()
                     val allowed = eligibility.optBoolean("allowed", false)
                     val reason = eligibility.optString("reason").ifBlank { "Administrator verification is required before purchasing leads." }
+                    val leadAccess = auth.contractorLeadCategoryAccess()
                     postToUi {
+                        selectedServiceNames = leadAccess.selectedCategoryNames
+                        licenseEligibleNames = leadAccess.eligibleCategoryNames
                         leads = loadedLeads
                         purchases = loadedPurchases
                         conversations = chats
