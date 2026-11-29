@@ -244,7 +244,7 @@ class MainActivity : ComponentActivity() {
 
     private fun startFacebookSignIn(onToken: (Result<String>) -> Unit) {
         facebookTokenCallback = onToken
-        LoginManager.getInstance().logInWithReadPermissions(this, facebookCallbackManager, listOf("public_profile", "email"))
+        LoginManager.getInstance().logInWithReadPermissions(this, listOf("public_profile", "email"))
     }
 
     @Deprecated("Facebook SDK requires forwarding activity results to its callback manager")
