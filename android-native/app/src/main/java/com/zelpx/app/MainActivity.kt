@@ -39,6 +39,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.util.concurrent.Executors
+import com.stripe.android.PaymentConfiguration
+import com.stripe.android.paymentsheet.PaymentSheet
+import com.stripe.android.paymentsheet.PaymentSheetResult
 
 private val Paper = Color(0xFFF5F2EC)
 private val Ink = Color(0xFF171816)
@@ -53,11 +56,14 @@ class MainActivity : ComponentActivity() {
     private val notificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
     private val io = Executors.newSingleThreadExecutor()
     private lateinit var auth: NativeAuthRepository
+    private lateinit var paymentSheet: PaymentSheet
+    private var paymentResultHandler: ((PaymentSheetResult) -> Unit)? = null
     private var oauthCallbackHandler: ((android.net.Uri) -> Unit)? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         auth = NativeAuthRepository(this)
+        paymentSheet = PaymentSheet.Builder { result -> paymentResultHandler?.invoke(result) }.build(this)
         window.statusBarColor = AndroidColor.rgb(245,242,236)
         window.navigationBarColor = AndroidColor.rgb(245,242,236)
         window.decorView.systemUiVisibility = android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or android.view.View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
@@ -628,27 +634,52 @@ private fun NativeDashboard(
                                     error = "Enter an amount from $10 to $10,000 with no more than 2 decimal places."
                                 } else {
                                     checkoutBusy = true
+                                    paymentResultHandler = { paymentResult ->
+                                        checkoutBusy = false
+                                        when (paymentResult) {
+                                            is PaymentSheetResult.Completed -> {
+                                                notice = "Payment received. Updating your ZELPX balance…"
+                                                refresh()
+                                            }
+                                            is PaymentSheetResult.Canceled -> {
+                                                notice = "Payment canceled. No credits were added."
+                                            }
+                                            is PaymentSheetResult.Failed -> {
+                                                error = paymentResult.error.localizedMessage ?: "Payment failed. Please try again."
+                                            }
+                                        }
+                                    }
                                     io.execute {
-                                        val checkout = runCatching { auth.createCreditCheckout(dollars.movePointRight(2).longValueExact()) }
+                                        val payment = runCatching { auth.createNativeCreditPaymentIntent(dollars.movePointRight(2).longValueExact()) }
                                         postToUi {
-                                            checkoutBusy = false
-                                            checkout.onSuccess { url ->
+                                            payment.onSuccess { data ->
                                                 runCatching {
-                                                    val checkoutUri = android.net.Uri.parse(url)
-                                                    require(checkoutUri.scheme == "https" && checkoutUri.host == "checkout.stripe.com") {
-                                                        "Stripe returned an unexpected checkout address. Please contact ZELPX support."
+                                                    val clientSecret = data.optString("client_secret")
+                                                    val stripeKey = data.optString("publishable_key")
+                                                    require(clientSecret.startsWith("pi_") && clientSecret.contains("_secret_")) {
+                                                        "Stripe did not return a valid payment session."
                                                     }
-                                                    androidx.browser.customtabs.CustomTabsIntent.Builder()
-                                                        .setShowTitle(true)
-                                                        .build()
-                                                        .launchUrl(dashboardContext, checkoutUri)
-                                                }.onFailure { error = it.message ?: "Could not open secure Stripe checkout." }
-                                            }.onFailure { error = it.message ?: "Could not start Stripe checkout." }
+                                                    require(stripeKey.startsWith("pk_")) {
+                                                        "Stripe publishable key is not configured on the payment server."
+                                                    }
+                                                    PaymentConfiguration.init(applicationContext, stripeKey)
+                                                    paymentSheet.presentWithPaymentIntent(
+                                                        clientSecret,
+                                                        PaymentSheet.Configuration(merchantDisplayName = "ZELPX")
+                                                    )
+                                                }.onFailure {
+                                                    checkoutBusy = false
+                                                    error = it.message ?: "Could not open secure in-app payment."
+                                                }
+                                            }.onFailure {
+                                                checkoutBusy = false
+                                                error = it.message ?: "Could not start in-app payment."
+                                            }
                                         }
                                     }
                                 }
-                            }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text(if (checkoutBusy) "Connecting to Stripe…" else "Add credits with Stripe") }
-                            Text("Credits appear after Stripe confirms payment. Refresh your balance after checkout.", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 5.dp))
+                            }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text(if (checkoutBusy) "Preparing secure payment…" else "Add credits with Stripe") }
+                            Text("Pay securely inside ZELPX. Credits are added only after Stripe confirms payment.", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 5.dp))
                         }
                     }
                     OutlinedTextField(value = leadSearch, onValueChange = { leadSearch = it }, label = { Text("Search service, ZIP or details") }, modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp), singleLine = true)
