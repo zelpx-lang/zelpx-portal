@@ -1060,9 +1060,11 @@ private fun NativeContractorProfile(
                     NativeField("Second license number", secondLicenseNumber, { secondLicenseNumber = it })
                     NativeField("Second license state", secondLicenseState, { secondLicenseState = it.uppercase().take(2) })
                     NativeField("Second license type", secondLicenseType, { secondLicenseType = it })
-                    NativeField("Insurance agency", insuranceAgency, { insuranceAgency = it })
-                    NativeField("Insurance agent phone", insurancePhone, { insurancePhone = it })
-                    NativeField("Insurance expiration date (YYYY-MM-DD)", insuranceExpiration, { insuranceExpiration = it })
+                    if (workRole == "independent") {
+                        NativeField("Insurance agency", insuranceAgency, { insuranceAgency = it })
+                        NativeField("Insurance agent phone", insurancePhone, { insurancePhone = it })
+                        NativeField("Insurance expiration date (YYYY-MM-DD)", insuranceExpiration, { insuranceExpiration = it })
+                    }
                 }
                 Divider(color = Line, modifier = Modifier.padding(vertical = 14.dp))
                 Text("Services you offer", color = Ink, fontSize = 19.sp, fontWeight = FontWeight.Bold)
@@ -1365,9 +1367,11 @@ private fun NativeContractorRegistration(
                     NativeField("Second license number", licenseNumber2, { licenseNumber2 = it })
                     NativeField("Second license state", licenseState2, { licenseState2 = it.uppercase().take(2) })
                     NativeField("Second license type", licenseType2, { licenseType2 = it })
-                    NativeField("Insurance agency", insuranceAgency, { insuranceAgency = it })
-                    NativeField("Insurance agent phone", insurancePhone, { insurancePhone = it })
-                    NativeField("Insurance expiration date (YYYY-MM-DD)", insuranceExpiration, { insuranceExpiration = it })
+                    if (workRole == "independent") {
+                        NativeField("Insurance agency", insuranceAgency, { insuranceAgency = it })
+                        NativeField("Insurance agent phone", insurancePhone, { insurancePhone = it })
+                        NativeField("Insurance expiration date (YYYY-MM-DD)", insuranceExpiration, { insuranceExpiration = it })
+                    }
                 }
                 Divider(color = Line, modifier = Modifier.padding(vertical = 12.dp))
                 Text("Work types and state requirements", color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
