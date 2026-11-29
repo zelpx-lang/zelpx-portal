@@ -548,6 +548,7 @@ private fun NativeDashboard(
                 }
             } else 0
             FilterChip(selected = tab == second, onClick = { tab = second }, label = { Text(if (role == "customer") "Messages" else if (unreadPurchaseMessages > 0) "My Purchases ($unreadPurchaseMessages)" else "My Purchases") })
+            if (role == "customer") FilterChip(selected = tab == "new_request", onClick = { tab = "new_request" }, label = { Text("New Request") })
             if (role == "contractor") {
                 val unread = (0 until conversations.length()).sumOf { i ->
                     val msgs = conversations.optJSONObject(i)?.optJSONArray("messages") ?: org.json.JSONArray()
@@ -589,6 +590,18 @@ private fun NativeDashboard(
         }
         when {
             loading -> Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Orange) }
+            role == "customer" && tab == "new_request" -> {
+                NativeCustomerRequestForm(
+                    auth = auth,
+                    io = io,
+                    postToUi = postToUi,
+                    onSubmitted = {
+                        notice = "Your service request was submitted successfully."
+                        tab = "requests"
+                        refresh()
+                    }
+                )
+            }
             role == "customer" && tab == "requests" -> {
                 if (requests.length() == 0) EmptyNativeState("No service requests yet", "Your submitted home projects will appear here.")
                 else Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
@@ -812,6 +825,124 @@ private fun NativeDashboard(
     }
 }
 
+
+@Composable
+private fun NativeCustomerRequestForm(
+    auth: NativeAuthRepository,
+    io: java.util.concurrent.ExecutorService,
+    postToUi: ((() -> Unit) -> Unit),
+    onSubmitted: () -> Unit
+) {
+    val services = listOf(
+        "Bathroom Remodeling", "Kitchen Remodeling", "Tile Installation", "Flooring Installation",
+        "Carpet Installation", "Drywall & Framing", "Concrete & Foundation", "Roofing", "Gutters",
+        "Painting", "Doors & Windows", "Decks & Fences", "Plumbing", "Electrical", "HVAC",
+        "Water Heater", "Appliance Installation", "Appliance Maintenance", "Carpentry", "Garage Door",
+        "Insulation", "House Cleaning", "Office Cleaning", "Basement Cleaning", "Deep Cleaning",
+        "Move-in / Move-out Cleaning", "Post-Construction Cleaning", "Window Cleaning",
+        "Carpet & Upholstery Cleaning", "Pressure Washing", "Handyman", "Junk Removal",
+        "Landscaping", "Artificial Turf Installation", "Lawn Care", "Tree Service", "Irrigation",
+        "Snow Removal", "Pool Service", "Moving", "Pest Control", "Other"
+    )
+    var service by remember { mutableStateOf("") }
+    var details by remember { mutableStateOf("") }
+    var preferred by remember { mutableStateOf("") }
+    var budgetChoice by remember { mutableStateOf("not_decided") }
+    var budget by remember { mutableStateOf("") }
+    var consent by remember { mutableStateOf(false) }
+    var menu by remember { mutableStateOf(false) }
+    var loading by remember { mutableStateOf(true) }
+    var submitting by remember { mutableStateOf(false) }
+    var profileSummary by remember { mutableStateOf("Checking verified phone and home address…") }
+    var error by remember { mutableStateOf("") }
+    var ready by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        io.execute {
+            val result = runCatching { auth.loadCustomerRequestContext() }
+            postToUi {
+                loading = false
+                result.onSuccess { p ->
+                    val phoneOk = p.optString("phone_verified_at").isNotBlank() &&
+                        p.optString("phone_verified_number").isNotBlank() &&
+                        p.optString("phone_verified_number") == p.optString("phone")
+                    val addressOk = p.optString("customer_address_verified_at").isNotBlank() &&
+                        p.optString("customer_address").isNotBlank()
+                    ready = phoneOk && addressOk
+                    profileSummary = (if (phoneOk) "Phone verified" else "Phone verification required") +
+                        " · " + (if (addressOk) "Home address verified" else "Verified home address required") +
+                        if (addressOk) "\\n" + p.optString("customer_address") + ", " +
+                            p.optString("customer_city") + ", " + p.optString("customer_state") +
+                            " " + p.optString("customer_zip_code") else ""
+                }.onFailure { error = it.message ?: "Could not check your customer profile." }
+            }
+        }
+    }
+
+    Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 6.dp)) {
+        Text("Request a Service", color = Ink, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+        Text("Tell us what work you need. Your verified profile address will be used for this request.", color = Muted, fontSize = 13.sp, modifier = Modifier.padding(top = 5.dp, bottom = 12.dp))
+        Surface(color = White, shape = RoundedCornerShape(14.dp), border = androidx.compose.foundation.BorderStroke(1.dp, Line), modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
+            Column(Modifier.padding(13.dp)) {
+                if (loading) CircularProgressIndicator(color = Orange, modifier = Modifier.size(22.dp))
+                else Text(profileSummary, color = if (ready) Color(0xFF16734B) else Color(0xFF9A4D16), fontSize = 12.sp, lineHeight = 18.sp)
+            }
+        }
+        Text("SERVICE TYPE", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+        Box(Modifier.fillMaxWidth().padding(top = 5.dp, bottom = 12.dp)) {
+            OutlinedButton(onClick = { menu = true }, modifier = Modifier.fillMaxWidth(), enabled = !loading) {
+                Text(if (service.isBlank()) "Choose a service" else service, modifier = Modifier.weight(1f), color = Ink)
+                Text("⌄", color = Orange)
+            }
+            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, modifier = Modifier.heightIn(max = 360.dp)) {
+                services.forEach { item -> DropdownMenuItem(text = { Text(item) }, onClick = { service = item; menu = false }) }
+            }
+        }
+        Text("JOB DETAILS", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+        OutlinedTextField(value = details, onValueChange = { details = it.take(5000) }, modifier = Modifier.fillMaxWidth().padding(top = 5.dp, bottom = 12.dp), minLines = 4, placeholder = { Text("Describe the work, project size, materials, and anything contractors should know.") })
+        Text("PREFERRED TIME (OPTIONAL)", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+        OutlinedTextField(value = preferred, onValueChange = { preferred = it.take(120) }, modifier = Modifier.fillMaxWidth().padding(top = 5.dp, bottom = 12.dp), singleLine = true, placeholder = { Text("e.g. Weekdays after 3 PM") })
+        Text("PROJECT BUDGET", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+        listOf("not_decided" to "We can agree on a price", "pricing_guidance" to "I’d like to discuss pricing", "customer_entered" to "I know my budget").forEach { (value, label) ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                RadioButton(selected = budgetChoice == value, onClick = { budgetChoice = value })
+                Text(label, color = Ink, fontSize = 13.sp)
+            }
+        }
+        if (budgetChoice == "customer_entered") {
+            OutlinedTextField(value = budget, onValueChange = { budget = it.filter { ch -> ch.isDigit() || ch == '.' }.take(10) }, modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp), singleLine = true, label = { Text("Budget in USD") })
+        }
+        Row(verticalAlignment = Alignment.Top, modifier = Modifier.padding(top = 8.dp)) {
+            Checkbox(checked = consent, onCheckedChange = { consent = it })
+            Text("I agree that ZELPX may share this service request and the information needed to respond with relevant service professionals under the service-sharing terms.", color = Muted, fontSize = 12.sp, lineHeight = 17.sp, modifier = Modifier.padding(top = 10.dp))
+        }
+        if (error.isNotBlank()) Text(error, color = Color(0xFFB42318), fontSize = 13.sp, modifier = Modifier.padding(vertical = 8.dp))
+        Button(
+            onClick = {
+                error = ""
+                val cents = if (budgetChoice == "customer_entered") runCatching {
+                    val amount = budget.toBigDecimal()
+                    require(amount > java.math.BigDecimal.ZERO && amount.scale().coerceAtMost(2) == amount.scale()) 
+                    amount.movePointRight(2).longValueExact()
+                }.getOrNull() else null
+                if (budgetChoice == "customer_entered" && cents == null) {
+                    error = "Enter a valid budget with up to 2 decimal places."
+                } else {
+                    submitting = true
+                    io.execute {
+                        val result = runCatching { auth.submitCustomerServiceRequest(service, details, preferred, budgetChoice, cents, consent) }
+                        postToUi {
+                            submitting = false
+                            result.onSuccess { onSubmitted() }.onFailure { error = it.message ?: "Could not submit your request." }
+                        }
+                    }
+                }
+            },
+            enabled = !loading && ready && !submitting && service.isNotBlank() && details.isNotBlank() && consent,
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 20.dp)
+        ) { Text(if (submitting) "Submitting…" else "Submit Request") }
+    }
+}
 
 private fun splitNativeLeadDescription(description: String): Pair<String, String> {
     val raw = description.replace("\\r\\n", "\n").replace("\\n", "\n").replace("\\r", "\n")
