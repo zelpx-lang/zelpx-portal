@@ -5,6 +5,14 @@ import android.content.pm.PackageManager
 import android.graphics.Color as AndroidColor
 import android.os.Build
 import android.os.Bundle
+import androidx.credentials.CredentialManager
+import androidx.credentials.CredentialManagerCallback
+import androidx.credentials.CustomCredential
+import androidx.credentials.GetCredentialRequest
+import androidx.credentials.GetCredentialResponse
+import androidx.credentials.exceptions.GetCredentialException
+import com.google.android.libraries.identity.googleid.GetGoogleIdOption
+import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
@@ -35,6 +43,8 @@ private val Orange = Color(0xFFF36B38)
 private val Muted = Color(0xFF77746D)
 private val Line = Color(0xFFE7E1D8)
 private val White = Color.White
+
+private const val GOOGLE_WEB_CLIENT_ID = "1015177858550-pck7mfupdjkkmqm5ht3ag9p382ej4d5h.apps.googleusercontent.com"
 
 class MainActivity : ComponentActivity() {
     private val notificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
@@ -118,14 +128,92 @@ class MainActivity : ComponentActivity() {
                         },
                         onReset = { runTask { auth.sendPasswordReset(email); "Password reset email sent. Check your inbox and spam folder." } },
                         onSocialSignIn = { provider ->
-                            message = "$provider sign-in button is ready. Secure provider setup is required before sign-in can be activated."
-                            success = false
+                            if (provider == "Google") {
+                                busy = true
+                                message = "Connecting securely to Google…"
+                                success = false
+                                startGoogleSignIn { tokenResult ->
+                                    tokenResult.fold(
+                                        onSuccess = { idToken ->
+                                            io.execute {
+                                                val outcome = runCatching {
+                                                    auth.signInWithProviderToken("google", idToken)
+                                                    val actualRole = auth.currentProfileRole()
+                                                    if (actualRole != (selectedRole ?: "customer")) {
+                                                        auth.signOut()
+                                                        throw IllegalStateException("This Google account is not registered for the selected account type.")
+                                                    }
+                                                    actualRole
+                                                }
+                                                runOnUiThread {
+                                                    busy = false
+                                                    outcome.onSuccess {
+                                                        loggedInRole = it
+                                                        message = "Welcome to ZELPX."
+                                                        success = true
+                                                    }.onFailure {
+                                                        message = it.message ?: "Google sign-in failed. Please try again."
+                                                        success = false
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        onFailure = {
+                                            busy = false
+                                            message = it.message ?: "Google sign-in was cancelled or could not be completed."
+                                            success = false
+                                        }
+                                    )
+                                }
+                            } else {
+                                message = "Facebook native sign-in is awaiting the existing ZELPX Facebook App ID."
+                                success = false
+                            }
                         },
                         onSwitchRole = { selectedRole = if (selectedRole == "customer") "contractor" else "customer"; screen = "login"; message = "" }
                     )
                 }
             }
         }
+    }
+
+    private fun startGoogleSignIn(onToken: (Result<String>) -> Unit) {
+        val credentialManager = CredentialManager.create(this)
+        val googleOption = GetGoogleIdOption.Builder()
+            .setServerClientId(GOOGLE_WEB_CLIENT_ID)
+            .setFilterByAuthorizedAccounts(false)
+            .setAutoSelectEnabled(false)
+            .build()
+        val request = GetCredentialRequest.Builder()
+            .addCredentialOption(googleOption)
+            .build()
+        credentialManager.getCredentialAsync(
+            this,
+            request,
+            null,
+            mainExecutor,
+            object : CredentialManagerCallback<GetCredentialResponse, GetCredentialException> {
+                override fun onResult(result: GetCredentialResponse) {
+                    try {
+                        val credential = result.credential
+                        if (credential is CustomCredential &&
+                            credential.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
+                        ) {
+                            val googleCredential = GoogleIdTokenCredential.createFrom(credential.data)
+                            onToken(Result.success(googleCredential.idToken))
+                        } else {
+                            onToken(Result.failure(IllegalStateException("Google did not return a supported ID token.")))
+                        }
+                    } catch (error: Exception) {
+                        onToken(Result.failure(error))
+                    }
+                }
+
+                override fun onError(error: GetCredentialException) {
+                    onToken(Result.failure(error))
+                }
+            }
+        )
     }
 
     override fun onDestroy() { io.shutdown(); super.onDestroy() }
