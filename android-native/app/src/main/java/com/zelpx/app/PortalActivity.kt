@@ -107,9 +107,18 @@ class PortalActivity : ComponentActivity() {
     override fun onNewIntent(newIntent: Intent) {
         super.onNewIntent(newIntent)
         setIntent(newIntent)
-        val callbackUrl = newIntent.data?.toString()
-        if (!callbackUrl.isNullOrBlank() && callbackUrl.startsWith("https://app.zelpx.com/contractor")) {
-            web?.loadUrl(callbackUrl)
+        val callback = newIntent.data
+        if (callback != null && callback.scheme == "com.zelpx.mobile" && callback.host == "auth") {
+            val resumeUrl = Uri.Builder()
+                .scheme("https")
+                .authority("app.zelpx.com")
+                .path("/contractor")
+                .encodedQuery(callback.encodedQuery)
+                .encodedFragment(callback.encodedFragment)
+                .build()
+            web?.loadUrl(resumeUrl.toString())
+        } else if (callback != null && callback.scheme == "https" && callback.host == "app.zelpx.com" && callback.path?.startsWith("/contractor") == true) {
+            web?.loadUrl(callback.toString())
         }
     }
     override fun onBackPressed() {
