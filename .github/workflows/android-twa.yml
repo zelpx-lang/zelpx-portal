@@ -116,8 +116,8 @@ jobs:
           spawn bubblewrap init --manifest=http://127.0.0.1:8765/zelpx-build-manifest.json --directory=android
           wait_for {Domain:.*\(127\.0\.0\.1:8765\)} "Domain prompt"
           send -- "app.zelpx.com\r"
-          wait_for {URL path:.*\(/\)} "URL path prompt"
-          send -- "/\r"
+          wait_for {URL path:.*\(/app\)} "URL path prompt"
+          send -- "\r"
           wait_for {Application name:.*\(ZELPX\)} "Application name prompt"
           send -- "ZELPX\r"
           wait_for {Short name:.*\(ZELPX\)} "Short name prompt"
