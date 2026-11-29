@@ -881,9 +881,6 @@ private fun NativeContractorProfile(
     var city by remember { mutableStateOf("") }
     var state by remember { mutableStateOf("") }
     var zip by remember { mutableStateOf("") }
-    var zipStatus by remember { mutableStateOf("") }
-    var serviceLatitude by remember { mutableStateOf<Double?>(null) }
-    var serviceLongitude by remember { mutableStateOf<Double?>(null) }
     var radius by remember { mutableStateOf("25") }
     var hasLicense by remember { mutableStateOf("") }
     var licenseNumber by remember { mutableStateOf("") }
@@ -1239,6 +1236,9 @@ private fun NativeContractorRegistration(
     var city by remember { mutableStateOf("") }
     var state by remember { mutableStateOf("WA") }
     var zip by remember { mutableStateOf("") }
+    var zipStatus by remember { mutableStateOf("") }
+    var serviceLatitude by remember { mutableStateOf<Double?>(null) }
+    var serviceLongitude by remember { mutableStateOf<Double?>(null) }
     var radius by remember { mutableStateOf("25") }
     var hasLicense by remember { mutableStateOf("") }
     var licenseNumber by remember { mutableStateOf("") }
