@@ -74,9 +74,16 @@ class MainActivity : ComponentActivity() {
                 }
 
                 when {
-                    loggedInRole != null -> NativeDashboard(loggedInRole!!, auth.currentEmail().orEmpty(), {
-                        runTask { auth.signOut(); loggedInRole = null; selectedRole = null; screen = "home"; "Signed out." }
-                    })
+                    loggedInRole != null -> NativeDashboard(
+                        role = loggedInRole!!,
+                        email = auth.currentEmail().orEmpty(),
+                        auth = auth,
+                        io = io,
+                        postToUi = { action -> runOnUiThread { action() } },
+                        onSignOut = {
+                            runTask { auth.signOut(); loggedInRole = null; selectedRole = null; screen = "home"; "Signed out." }
+                        }
+                    )
                     screen == "home" -> ZELPXHome(
                         onCustomer = { selectedRole = "customer"; screen = "login"; message = "" },
                         onContractor = { selectedRole = "contractor"; screen = "login"; message = "" },
@@ -180,15 +187,171 @@ private fun NativeField(label: String, value: String, onValue: (String) -> Unit,
 }
 
 @Composable
-private fun NativeDashboard(role: String, email: String, onSignOut: () -> Unit) {
-    Column(Modifier.fillMaxSize().background(Paper).padding(22.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-        Text("ZELPX", color = Ink, fontSize = 27.sp, fontWeight = FontWeight.Black, letterSpacing = 3.sp)
-        Spacer(Modifier.height(18.dp))
-        Text(if (role == "customer") "Customer account" else "Contractor account", color = Ink, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-        Text(email, color = Muted, fontSize = 13.sp, modifier = Modifier.padding(top = 7.dp))
-        Spacer(Modifier.height(18.dp))
-        Text("Secure native sign-in is connected. The full native " + (if (role == "customer") "customer" else "contractor") + " dashboard is the next implementation stage.", color = Muted, fontSize = 14.sp, lineHeight = 21.sp, textAlign = TextAlign.Center)
-        Button(onClick = onSignOut, modifier = Modifier.fillMaxWidth().padding(top = 24.dp)) { Text("Sign out") }
+private fun NativeDashboard(
+    role: String,
+    email: String,
+    auth: NativeAuthRepository,
+    io: java.util.concurrent.ExecutorService,
+    postToUi: ((() -> Unit) -> Unit),
+    onSignOut: () -> Unit
+) {
+    var tab by remember { mutableStateOf(if (role == "customer") "requests" else "leads") }
+    var loading by remember { mutableStateOf(true) }
+    var error by remember { mutableStateOf("") }
+    var notice by remember { mutableStateOf("") }
+    var requests by remember { mutableStateOf(org.json.JSONArray()) }
+    var leads by remember { mutableStateOf(org.json.JSONArray()) }
+    var purchases by remember { mutableStateOf(org.json.JSONArray()) }
+    var walletCents by remember { mutableStateOf(0L) }
+    var purchaseAllowed by remember { mutableStateOf(false) }
+    var purchaseReason by remember { mutableStateOf("Checking contractor verification…") }
+
+    fun refresh() {
+        loading = true
+        error = ""
+        io.execute {
+            val result = runCatching {
+                if (role == "customer") {
+                    auth.loadCustomerRequests()
+                } else {
+                    val loadedLeads = auth.loadContractorLeads()
+                    val loadedPurchases = auth.loadContractorPurchases()
+                    val balance = auth.currentWalletBalanceCents()
+                    val eligibility = auth.contractorPurchaseEligibility()
+                    val allowed = eligibility.optBoolean("allowed", false)
+                    val reason = eligibility.optString("reason").ifBlank { "Administrator verification is required before purchasing leads." }
+                    postToUi {
+                        leads = loadedLeads
+                        purchases = loadedPurchases
+                        walletCents = balance
+                        purchaseAllowed = allowed
+                        purchaseReason = reason
+                    }
+                    org.json.JSONArray()
+                }
+            }
+            postToUi {
+                loading = false
+                result.onSuccess {
+                    if (role == "customer") requests = it
+                    error = ""
+                }.onFailure { error = it.message ?: "Unable to load your ZELPX account." }
+            }
+        }
+    }
+
+    LaunchedEffect(role) { refresh() }
+
+    Column(Modifier.fillMaxSize().background(Paper)) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("ZELPX", color = Ink, fontSize = 22.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
+                Text(if (role == "customer") "CUSTOMER ACCOUNT" else "CONTRACTOR ACCOUNT", color = Orange, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp)
+            }
+            TextButton(onClick = onSignOut) { Text("Sign out", color = Muted) }
+        }
+        Surface(color = Ink, shape = RoundedCornerShape(22.dp), modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+            Column(Modifier.padding(18.dp)) {
+                Text(if (role == "customer") "Your home projects" else "Your business workspace", color = White, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+                Text(email, color = Color(0xFFC9C5BE), fontSize = 12.sp, modifier = Modifier.padding(top = 5.dp))
+                if (role == "contractor") Text("Available balance: $" + String.format("%.2f", walletCents / 100.0), color = Color(0xFFFFB18C), fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 12.dp))
+            }
+        }
+        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            val first = if (role == "customer") "requests" else "leads"
+            val second = if (role == "customer") "messages" else "purchases"
+            FilterChip(selected = tab == first, onClick = { tab = first }, label = { Text(if (role == "customer") "My Requests" else "Available Leads") })
+            FilterChip(selected = tab == second, onClick = { tab = second }, label = { Text(if (role == "customer") "Messages" else "My Purchases") })
+            Spacer(Modifier.weight(1f))
+            IconButton(onClick = { refresh() }) { Text("↻", color = Orange, fontSize = 22.sp) }
+        }
+        if (notice.isNotBlank()) Text(notice, color = Color(0xFF16734B), fontSize = 13.sp, modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp))
+        if (error.isNotBlank()) Text(error, color = Color(0xFFB42318), fontSize = 13.sp, modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp))
+        when {
+            loading -> Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Orange) }
+            role == "customer" && tab == "requests" -> {
+                if (requests.length() == 0) EmptyNativeState("No service requests yet", "Your submitted home projects will appear here.")
+                else Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
+                    for (i in 0 until requests.length()) {
+                        val item = requests.optJSONObject(i) ?: continue
+                        NativeDataCard(
+                            title = item.optString("service_type").ifBlank { "Home service request" },
+                            subtitle = item.optString("property_address").ifBlank { item.optString("status").replaceFirstChar { c -> c.uppercase() } },
+                            details = item.optString("description").ifBlank { "Status: " + item.optString("status") },
+                            trailing = item.optString("status").replace("_", " ").uppercase()
+                        )
+                    }
+                }
+            }
+            role == "contractor" && tab == "leads" -> {
+                if (!purchaseAllowed) Text(purchaseReason, color = Color(0xFF9A4D16), fontSize = 13.sp, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
+                if (leads.length() == 0) EmptyNativeState("No available leads", "New opportunities will appear here when they are published.")
+                else Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
+                    for (i in 0 until leads.length()) {
+                        val item = leads.optJSONObject(i) ?: continue
+                        val id = item.optString("id")
+                        val title = item.optString("service_category").ifBlank { "Home service" }
+                        val price = item.optLong("price_cents")
+                        Column {
+                            NativeDataCard(
+                                title = title,
+                                subtitle = item.optString("service_state") + " · " + item.optString("zip_code"),
+                                details = item.optString("description").ifBlank { "Urgency: " + item.optString("urgency") },
+                                trailing = "$" + String.format("%.2f", price / 100.0)
+                            )
+                            Button(
+                                onClick = {
+                                    if (purchaseAllowed) {
+                                        loading = true
+                                        io.execute {
+                                            val result = runCatching { auth.buyLead(id); "Lead purchase request completed." }
+                                            postToUi {
+                                                loading = false
+                                                result.onSuccess { notice = it; refresh() }.onFailure { error = it.message ?: "Lead purchase failed." }
+                                            }
+                                        }
+                                    }
+                                },
+                                enabled = purchaseAllowed && item.optString("status") == "available",
+                                modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)
+                            ) { Text("Buy lead") }
+                        }
+                    }
+                }
+            }
+            role == "contractor" && tab == "purchases" -> {
+                if (purchases.length() == 0) EmptyNativeState("No purchased leads", "Your purchased leads will be listed here.")
+                else Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
+                    for (i in 0 until purchases.length()) {
+                        val item = purchases.optJSONObject(i) ?: continue
+                        NativeDataCard("Purchased lead", item.optString("purchased_at"), "Purchase price: $" + String.format("%.2f", item.optLong("price_cents") / 100.0), "PURCHASED")
+                    }
+                }
+            }
+            role == "customer" && tab == "messages" -> EmptyNativeState("Messages", "Your request conversations will be connected in the next native messaging stage.")
+        }
+    }
+}
+
+@Composable
+private fun NativeDataCard(title: String, subtitle: String, details: String, trailing: String) {
+    Surface(color = White, shape = RoundedCornerShape(18.dp), border = androidx.compose.foundation.BorderStroke(1.dp, Line), modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp)) {
+        Column(Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(title, color = Ink, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                Text(trailing, color = Orange, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
+            }
+            Text(subtitle, color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 5.dp))
+            Text(details, color = Ink, fontSize = 13.sp, lineHeight = 19.sp, modifier = Modifier.padding(top = 10.dp))
+        }
+    }
+}
+
+@Composable
+private fun EmptyNativeState(title: String, description: String) {
+    Column(Modifier.fillMaxWidth().weight(1f).padding(28.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+        Text(title, color = Ink, fontSize = 20.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+        Text(description, color = Muted, fontSize = 13.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp))
     }
 }
 
