@@ -776,6 +776,9 @@ private fun NativeContractorProfile(
     var secondLicenseNumber by remember { mutableStateOf("") }
     var secondLicenseState by remember { mutableStateOf("") }
     var secondLicenseType by remember { mutableStateOf("") }
+    var extraLicenseState by remember { mutableStateOf("") }
+    var extraLicenseNumber by remember { mutableStateOf("") }
+    var extraLicenseType by remember { mutableStateOf("") }
 
     LaunchedEffect(Unit) {
         io.execute {
@@ -960,13 +963,23 @@ private fun NativeContractorProfile(
                         }
                     }
                 }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text(if (saving) "Submitting…" else "Submit work types for review") }
-                if (additionalLicenses.length() > 0) {
-                    Text("Additional state licenses", color = Ink, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 14.dp))
-                    for (i in 0 until additionalLicenses.length()) {
-                        val item = additionalLicenses.optJSONObject(i) ?: continue
-                        Text(item.optString("state_code") + " · " + item.optString("license_type") + " · " + item.optString("review_status"), color = Muted, fontSize = 12.sp)
-                    }
+                Text("Additional state licenses", color = Ink, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 14.dp))
+                for (i in 0 until additionalLicenses.length()) {
+                    val item = additionalLicenses.optJSONObject(i) ?: continue
+                    Text(item.optString("state_code") + " · " + item.optString("license_type") + " · " + item.optString("review_status"), color = Muted, fontSize = 12.sp)
                 }
+                NativeField("Additional license state", extraLicenseState, { extraLicenseState = it.uppercase().take(2) })
+                NativeField("Additional license number", extraLicenseNumber, { extraLicenseNumber = it })
+                NativeField("Additional license type", extraLicenseType, { extraLicenseType = it })
+                OutlinedButton(enabled = extraLicenseState.matches(Regex("[A-Z]{2}")) && extraLicenseNumber.isNotBlank() && extraLicenseType.isNotBlank() &&
+                    (0 until additionalLicenses.length()).none { additionalLicenses.optJSONObject(it)?.optString("state_code") == extraLicenseState },
+                    onClick = {
+                        val updated = org.json.JSONArray()
+                        for (i in 0 until additionalLicenses.length()) updated.put(additionalLicenses.optJSONObject(i))
+                        updated.put(org.json.JSONObject().put("state_code", extraLicenseState).put("license_number", extraLicenseNumber.trim()).put("license_type", extraLicenseType.trim()).put("review_status", "pending"))
+                        additionalLicenses = updated
+                        extraLicenseState = ""; extraLicenseNumber = ""; extraLicenseType = ""
+                    }, modifier = Modifier.fillMaxWidth()) { Text("Add another state license") }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(checked = leadEmails, onCheckedChange = { leadEmails = it })
                     Text("Email me about new leads", color = Ink, fontSize = 13.sp)
