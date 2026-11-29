@@ -5,6 +5,11 @@ import android.content.pm.PackageManager
 import android.graphics.Color as AndroidColor
 import android.os.Build
 import android.os.Bundle
+import com.facebook.CallbackManager
+import com.facebook.FacebookCallback
+import com.facebook.FacebookException
+import com.facebook.login.LoginManager
+import com.facebook.login.LoginResult
 import androidx.credentials.CredentialManager
 import androidx.credentials.CredentialManagerCallback
 import androidx.credentials.CustomCredential
@@ -52,10 +57,22 @@ class MainActivity : ComponentActivity() {
     private val notificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
     private val io = Executors.newSingleThreadExecutor()
     private lateinit var auth: NativeAuthRepository
+    private lateinit var facebookCallbackManager: CallbackManager
+    private var facebookTokenCallback: ((Result<String>) -> Unit)? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         auth = NativeAuthRepository(this)
+        facebookCallbackManager = CallbackManager.Factory.create()
+        LoginManager.getInstance().registerCallback(facebookCallbackManager, object : FacebookCallback<LoginResult> {
+            override fun onSuccess(result: LoginResult) {
+                val token = result.accessToken?.token
+                if (token.isNullOrBlank()) facebookTokenCallback?.invoke(Result.failure(IllegalStateException("Facebook did not return an access token.")))
+                else facebookTokenCallback?.invoke(Result.success(token))
+            }
+            override fun onCancel() { facebookTokenCallback?.invoke(Result.failure(IllegalStateException("Facebook sign-in was cancelled."))) }
+            override fun onError(error: FacebookException) { facebookTokenCallback?.invoke(Result.failure(error)) }
+        })
         window.statusBarColor = AndroidColor.rgb(245,242,236)
         window.navigationBarColor = AndroidColor.rgb(245,242,236)
         window.decorView.systemUiVisibility = android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or android.view.View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
@@ -180,8 +197,42 @@ class MainActivity : ComponentActivity() {
                                     )
                                 }
                             } else {
-                                message = "Facebook native sign-in is awaiting the existing ZELPX Facebook App ID."
+                                busy = true
+                                message = "Connecting securely to Facebook…"
                                 success = false
+                                startFacebookSignIn { tokenResult ->
+                                    tokenResult.fold(
+                                        onSuccess = { accessToken ->
+                                            io.execute {
+                                                val outcome = runCatching {
+                                                    auth.signInWithProviderToken("facebook", accessToken)
+                                                    val actualRole = auth.currentProfileRole()
+                                                    if (actualRole != (selectedRole ?: "customer")) {
+                                                        auth.signOut()
+                                                        throw IllegalStateException("This Facebook account is not registered for the selected account type.")
+                                                    }
+                                                    actualRole
+                                                }
+                                                runOnUiThread {
+                                                    busy = false
+                                                    outcome.onSuccess {
+                                                        loggedInRole = it
+                                                        message = "Welcome to ZELPX."
+                                                        success = true
+                                                    }.onFailure {
+                                                        message = it.message ?: "Facebook sign-in failed. Please try again."
+                                                        success = false
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        onFailure = {
+                                            busy = false
+                                            message = it.message ?: "Facebook sign-in was cancelled or could not be completed."
+                                            success = false
+                                        }
+                                    )
+                                }
                             }
                         },
                         onSwitchRole = { selectedRole = if (selectedRole == "customer") "contractor" else "customer"; screen = "login"; message = "" }
@@ -189,6 +240,17 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    private fun startFacebookSignIn(onToken: (Result<String>) -> Unit) {
+        facebookTokenCallback = onToken
+        LoginManager.getInstance().logInWithReadPermissions(this, facebookCallbackManager, listOf("public_profile", "email"))
+    }
+
+    @Deprecated("Facebook SDK requires forwarding activity results to its callback manager")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: android.content.Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        facebookCallbackManager.onActivityResult(requestCode, resultCode, data)
     }
 
     private fun startGoogleSignIn(onToken: (Result<String>) -> Unit) {
