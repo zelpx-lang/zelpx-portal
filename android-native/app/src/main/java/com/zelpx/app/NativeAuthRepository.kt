@@ -7,6 +7,8 @@ import java.net.URL
 import android.net.Uri
 import java.net.URLEncoder
 import java.io.OutputStreamWriter
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.RequestBody.Companion.toRequestBody
 
 class NativeAuthRepository(context: Context) {
     private val prefs = context.getSharedPreferences("zelpx_native_auth", Context.MODE_PRIVATE)
@@ -641,7 +643,42 @@ class NativeAuthRepository(context: Context) {
         return AuthResult(access, refresh, id, email)
     }
 
+
+    private fun requestPatch(path: String, body: JSONObject?, bearer: String?): JSONObject {
+        val client = okhttp3.OkHttpClient.Builder()
+            .connectTimeout(15, java.util.concurrent.TimeUnit.SECONDS)
+            .readTimeout(20, java.util.concurrent.TimeUnit.SECONDS)
+            .build()
+        val requestBody = (body ?: JSONObject()).toString()
+            .toRequestBody("application/json; charset=utf-8".toMediaType())
+        val request = okhttp3.Request.Builder()
+            .url(baseUrl + path)
+            .header("apikey", publishableKey)
+            .header("Accept", "application/json")
+            .header("Authorization", "Bearer " + (bearer ?: publishableKey))
+            .patch(requestBody)
+            .build()
+        client.newCall(request).execute().use { response ->
+            val text = response.body?.string().orEmpty()
+            if (!response.isSuccessful) {
+                val message = runCatching {
+                    val error = JSONObject(text)
+                    error.optString("msg").ifBlank { error.optString("message").ifBlank { error.optString("error_description") } }
+                }.getOrNull().orEmpty()
+                throw IllegalStateException(message.ifBlank { "ZELPX request failed (HTTP ${response.code})." })
+            }
+            if (text.isBlank()) return JSONObject()
+            val trimmed = text.trimStart()
+            return when {
+                trimmed.startsWith("[") -> JSONObject().put("data", org.json.JSONArray(text))
+                trimmed.startsWith("{") -> JSONObject(text)
+                else -> JSONObject().put("value", text.trim().trim('"'))
+            }
+        }
+    }
+
     private fun request(path: String, body: JSONObject?, method: String, bearer: String? = null): JSONObject {
+        if (method == "PATCH") return requestPatch(path, body, bearer)
         val connection = (URL(baseUrl + path).openConnection() as HttpURLConnection).apply {
             requestMethod = method
             connectTimeout = 15000
