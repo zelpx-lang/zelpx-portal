@@ -494,7 +494,7 @@ private fun NativeDashboard(
 
     LaunchedEffect(role) { refresh() }
     LaunchedEffect(tab, role) {
-        if (tab == "messages") {
+        if (tab == "messages" || tab == "purchases") {
             while (true) {
                 kotlinx.coroutines.delay(12000)
                 io.execute {
@@ -531,7 +531,14 @@ private fun NativeDashboard(
             val first = if (role == "customer") "requests" else "leads"
             val second = if (role == "customer") "messages" else "purchases"
             FilterChip(selected = tab == first, onClick = { tab = first }, label = { Text(if (role == "customer") "My Requests" else "Available Leads") })
-            FilterChip(selected = tab == second, onClick = { tab = second }, label = { Text(if (role == "customer") "Messages" else "My Purchases") })
+            val unreadPurchaseMessages = if (role == "contractor") (0 until conversations.length()).sumOf { i ->
+                val msgs = conversations.optJSONObject(i)?.optJSONArray("messages") ?: org.json.JSONArray()
+                (0 until msgs.length()).count { j ->
+                    val msg = msgs.optJSONObject(j) ?: return@count false
+                    msg.optString("sender_type") == "customer" && msg.isNull("contractor_read_at")
+                }
+            } else 0
+            FilterChip(selected = tab == second, onClick = { tab = second }, label = { Text(if (role == "customer") "Messages" else if (unreadPurchaseMessages > 0) "My Purchases ($unreadPurchaseMessages)" else "My Purchases") })
             if (role == "contractor") {
                 val unread = (0 until conversations.length()).sumOf { i ->
                     val msgs = conversations.optJSONObject(i)?.optJSONArray("messages") ?: org.json.JSONArray()
