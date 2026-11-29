@@ -212,7 +212,7 @@ class NativeAuthRepository(context: Context) {
         val token = requireToken()
         val contractorId = currentContractorId()
         val query = "select=id,lead_id,price_cents,purchased_at,retention_kept_at&contractor_id=" +
-            URLEncoder.encode("eq.$contractorId", "UTF-8") + "&hidden_at=is.null&order=purchased_at.desc&limit=100"
+            URLEncoder.encode("eq.$contractorId", "UTF-8") + "&order=purchased_at.desc&limit=100"
         return request("/rest/v1/lead_purchases?$query", null, "GET", token).optJSONArray("data") ?: org.json.JSONArray()
     }
 
