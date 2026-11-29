@@ -17,6 +17,14 @@ class NativeAuthRepository(context: Context) {
     fun currentUserId(): String? = prefs.getString("user_id", null)
     fun currentEmail(): String? = prefs.getString("email", null)
 
+    @Synchronized fun signInWithProviderToken(provider: String, token: String, isAccessToken: Boolean = false): AuthResult {
+        require(provider == "google" || provider == "facebook") { "Unsupported sign-in provider." }
+        require(token.isNotBlank()) { "The provider did not return a valid sign-in token." }
+        val body = JSONObject().put("provider", provider)
+        if (isAccessToken) body.put("access_token", token) else body.put("id_token", token)
+        return saveSession(request("/auth/v1/token?grant_type=id_token", body, "POST"))
+    }
+
     @Synchronized fun signInWithPassword(email: String, password: String): AuthResult {
         require(email.isNotBlank() && password.isNotBlank()) { "Enter your email and password." }
         return saveSession(request("/auth/v1/token?grant_type=password", JSONObject().put("email", email.trim()).put("password", password), "POST"))
