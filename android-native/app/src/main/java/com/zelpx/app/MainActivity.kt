@@ -1307,7 +1307,12 @@ private fun NativeContractorRegistration(
                             (0 until categoryMap.length()).mapNotNull { categoryMap.optJSONObject(it) }
                                 .none { it.optString("category_id") == categoryId && it.optString("mapping_status") == "mapped" && it.optString("profession_id").isNotBlank() }
                         }
-                    val expired = runCatching { java.time.LocalDate.parse(insuranceExpiration).isBefore(java.time.LocalDate.now()) }.getOrDefault(false)
+                    val expired = runCatching {
+                        val formatter = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US)
+                        formatter.isLenient = false
+                        val expiry = formatter.parse(insuranceExpiration)
+                        expiry != null && expiry.before(java.util.Date())
+                    }.getOrDefault(false)
                     localError = when {
                         email.isBlank() || !email.contains("@") || password.length < 8 -> "Enter a valid email and a password with at least 8 characters."
                         fullName.isBlank() || phone.isBlank() || company.isBlank() || address.isBlank() || city.isBlank() || !state.matches(Regex("[A-Z]{2}")) || !zip.matches(Regex("[0-9]{5}")) -> "Complete your name, phone, company and valid business address."
