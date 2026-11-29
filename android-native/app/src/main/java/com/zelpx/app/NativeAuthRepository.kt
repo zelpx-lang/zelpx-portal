@@ -321,6 +321,25 @@ class NativeAuthRepository(context: Context) {
         return request("/rest/v1/state_profession_eligibility?$query", null, "GET", requireToken()).optJSONArray("data") ?: org.json.JSONArray()
     }
 
+
+    fun saveContractorServiceCategoryIds(selectedIds: Set<String>) {
+        val contractorId = currentContractorId()
+        val existingRows = loadContractorServiceCategoryIds()
+        val existing = (0 until existingRows.length()).mapNotNull { existingRows.optJSONObject(it)?.optString("category_id")?.takeIf(String::isNotBlank) }.toSet()
+        val remove = existing - selectedIds
+        val add = selectedIds - existing
+        if (remove.isNotEmpty()) {
+            val filter = "in.(" + remove.joinToString(",") + ")"
+            request("/rest/v1/contractor_service_categories?contractor_id=" + URLEncoder.encode("eq.$contractorId", "UTF-8") +
+                "&category_id=" + URLEncoder.encode(filter, "UTF-8"), null, "DELETE", requireToken())
+        }
+        if (add.isNotEmpty()) {
+            val rows = org.json.JSONArray()
+            add.forEach { id -> rows.put(JSONObject().put("contractor_id", contractorId).put("category_id", id)) }
+            request("/rest/v1/contractor_service_categories", JSONObject().put("rows", rows), "POST", requireToken())
+        }
+    }
+
     fun loadContractorServiceCategoryIds(): org.json.JSONArray {
         val contractorId = currentContractorId()
         return request("/rest/v1/contractor_service_categories?select=category_id&contractor_id=" +
