@@ -646,6 +646,15 @@ private fun NativeDashboard(
                         if (leadSearch.isNotBlank() && !haystack.contains(leadSearch.trim().lowercase())) continue
                         visibleCount++
                         val price = item.optLong("price_cents")
+                        val descriptionParts = splitNativeLeadDescription(item.optString("description"))
+                        val ownsPurchase = (0 until purchases.length()).any { purchases.optJSONObject(it)?.optString("lead_id") == id }
+                        val visibleDescription = buildString {
+                            append(descriptionParts.first.ifBlank { "Project details available after purchase." })
+                            if (ownsPurchase && descriptionParts.second.isNotBlank()) {
+                                append("\n\nAdditional customer notes:\n")
+                                append(descriptionParts.second)
+                            }
+                        }
                         val categoryKey = title.lowercase()
                         val serviceSelected = categoryKey in selectedServiceNames
                         val licenseEligible = categoryKey in licenseEligibleNames
@@ -654,7 +663,7 @@ private fun NativeDashboard(
                             NativeDataCard(
                                 title = title,
                                 subtitle = item.optString("service_state") + " · " + item.optString("zip_code"),
-                                details = item.optString("description").ifBlank { "Urgency: " + item.optString("urgency") },
+                                details = visibleDescription,
                                 trailing = "$" + String.format("%.2f", price / 100.0)
                             )
                             Button(
@@ -778,6 +787,14 @@ private fun NativeDashboard(
             }
         }
     }
+}
+
+
+private fun splitNativeLeadDescription(description: String): Pair<String, String> {
+    val raw = description.replace("\\r\\n", "\n").replace("\\n", "\n").replace("\\r", "\n")
+    val marker = Regex("(?im)(?:^|\\n)\\s*ADDITIONAL CUSTOMER NOTES\\s*\\n?")
+    val match = marker.find(raw) ?: return Pair(raw.trim(), "")
+    return Pair(raw.substring(0, match.range.first).trim(), raw.substring(match.range.last + 1).trim())
 }
 
 @Composable
