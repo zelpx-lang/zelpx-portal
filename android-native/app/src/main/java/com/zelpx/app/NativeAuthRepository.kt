@@ -113,7 +113,8 @@ class NativeAuthRepository(context: Context) {
             when {
                 detail.contains("phone", true) && (detail.contains("duplicate", true) || detail.contains("unique", true)) ->
                     throw IllegalStateException("This phone number is already registered. Sign in to your existing account or use a different phone number.")
-                detail.contains("email", true) && (detail.contains("already", true) || detail.contains("registered", true) || detail.contains("exists", true)) ->
+                (detail.contains("email", true) || detail.contains("user already", true) || detail.contains("already registered", true)) &&
+                    (detail.contains("already", true) || detail.contains("registered", true) || detail.contains("exists", true)) ->
                     throw IllegalStateException("This email is already registered. Sign in to your existing account or use a different email.")
                 else -> throw error
             }
