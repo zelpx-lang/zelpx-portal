@@ -102,14 +102,77 @@ class NativeAuthRepository(context: Context) {
             metadata.optString("service_zip_code").matches(Regex("[0-9]{5}"))) {
             "Complete your name, phone, company, business address, city, state and 5-digit ZIP code."
         }
-        return request("/auth/v1/signup", JSONObject()
+        val result = request("/auth/v1/signup", JSONObject()
             .put("email", email.trim()).put("password", password)
             .put("data", metadata.put("account_type", "contractor")), "POST")
+        if (result.has("access_token")) saveSession(result)
+        return result
     }
 
     fun loadServiceCategoryProfessionMap(): org.json.JSONArray =
         request("/rest/v1/service_category_profession_map?select=category_id,profession_id,mapping_status,mapping_note", null, "GET")
             .optJSONArray("data") ?: org.json.JSONArray()
+
+
+    fun syncContractorSignupMetadata() {
+        val token = currentAccessToken() ?: return
+        val user = request("/auth/v1/user", null, "GET", validAccessToken())
+        val metadata = user.optJSONObject("user_metadata") ?: return
+        val professionIds = metadata.optJSONArray("zelpx_signup_profession_ids") ?: org.json.JSONArray()
+        val categoryIds = metadata.optJSONArray("zelpx_signup_service_category_ids") ?: org.json.JSONArray()
+        if (professionIds.length() == 0 && categoryIds.length() == 0 &&
+            !metadata.has("license_number") && !metadata.has("has_license")) return
+        val contractorId = currentContractorId()
+        val userId = requireUserId()
+        val contractorUpdate = JSONObject()
+            .put("has_license", metadata.optBoolean("has_license", false))
+            .put("license_number", metadata.opt("license_number") ?: JSONObject.NULL)
+            .put("license_state", metadata.opt("license_state") ?: JSONObject.NULL)
+            .put("license_type", metadata.opt("license_type") ?: JSONObject.NULL)
+            .put("license_number_2", metadata.opt("license_number_2") ?: JSONObject.NULL)
+            .put("license_state_2", metadata.opt("license_state_2") ?: JSONObject.NULL)
+            .put("license_type_2", metadata.opt("license_type_2") ?: JSONObject.NULL)
+            .put("insurance_agency_name", metadata.opt("insurance_agency_name") ?: JSONObject.NULL)
+            .put("insurance_agent_phone", metadata.opt("insurance_agent_phone") ?: JSONObject.NULL)
+            .put("insurance_expiration_date", metadata.opt("insurance_expiration_date") ?: JSONObject.NULL)
+        request("/rest/v1/contractors?id=" + URLEncoder.encode("eq.$contractorId", "UTF-8"), contractorUpdate, "PATCH", validAccessToken())
+
+        val existing = request("/rest/v1/contractor_service_categories?select=category_id&contractor_id=" +
+            URLEncoder.encode("eq.$contractorId", "UTF-8"), null, "GET", validAccessToken()).optJSONArray("data") ?: org.json.JSONArray()
+        val existingIds = (0 until existing.length()).mapNotNull { existing.optJSONObject(it)?.optString("category_id") }.toSet()
+        for (i in 0 until categoryIds.length()) {
+            val id = categoryIds.optString(i)
+            if (id.isNotBlank() && id !in existingIds) {
+                request("/rest/v1/contractor_service_categories", JSONObject().put("contractor_id", contractorId).put("category_id", id), "POST", validAccessToken())
+            }
+        }
+
+        val state = metadata.optString("service_state").uppercase()
+        if (professionIds.length() > 0 && state.matches(Regex("[A-Z]{2}"))) {
+            val role = if (metadata.optString("zelpx_signup_work_role") == "employee") "employee" else "independent"
+            val current = loadContractorQualifications(state)
+            val currentIds = (0 until current.length()).mapNotNull { current.optJSONObject(it)?.optString("profession_id") }.toSet()
+            val rules = loadRoleEligibilityRules(state, role)
+            for (i in 0 until professionIds.length()) {
+                val id = professionIds.optString(i)
+                if (id.isBlank() || id in currentIds) continue
+                val rule = (0 until rules.length()).mapNotNull { rules.optJSONObject(it) }.firstOrNull { it.optString("profession_id") == id }
+                val required = rule?.optString("requirement_status") == "required" ||
+                    (rule?.optString("requirement_status") == "conditional" && role == "independent")
+                val row = JSONObject().put("contractor_id", contractorId).put("profession_id", id)
+                    .put("state_code", state).put("work_role", role)
+                    .put("license_required_at_registration", required)
+                    .put("verification_status", if (required) "not_submitted" else if (rule?.optString("requirement_status") == "not_required") "not_required" else "pending")
+                    .put("license_number", if (required) metadata.opt("license_number") ?: JSONObject.NULL else JSONObject.NULL)
+                    .put("license_type", if (required) metadata.opt("license_type") ?: JSONObject.NULL else JSONObject.NULL)
+                    .put("issuing_authority", if (required) rule?.opt("licensing_authority") ?: JSONObject.NULL else JSONObject.NULL)
+                request("/rest/v1/contractor_profession_qualifications", row, "POST", validAccessToken())
+            }
+        }
+        request("/auth/v1/user", JSONObject().put("data", JSONObject()
+            .put("zelpx_signup_profession_ids", JSONObject.NULL)
+            .put("zelpx_signup_service_category_ids", JSONObject.NULL)), "PUT", validAccessToken())
+    }
 
     fun sendPasswordReset(email: String) {
         require(email.isNotBlank()) { "Enter your email address." }
