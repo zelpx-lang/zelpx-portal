@@ -154,7 +154,32 @@ class NativeAuthRepository(context: Context) {
 
     fun buyLead(leadId: String): JSONObject {
         require(leadId.isNotBlank()) { "Lead ID is missing." }
-        return request("/rest/v1/rpc/buy_lead", JSONObject().put("p_lead_id", leadId), "POST", requireToken())
+        val result = request("/rest/v1/rpc/buy_lead", JSONObject().put("p_lead_id", leadId), "POST", requireToken())
+        if (!result.optBoolean("success", false)) throw IllegalStateException(result.optString("error").ifBlank { "The purchase was not confirmed by the server." })
+        val warnings = mutableListOf<String>()
+        try {
+            val conversationId = openContractorConversation(leadId)
+            val existing = request("/rest/v1/lead_messages?select=id&conversation_id=" +
+                URLEncoder.encode("eq.$conversationId", "UTF-8") + "&limit=1", null, "GET", requireToken()).optJSONArray("data")
+            if (existing == null || existing.length() == 0) {
+                sendNativeMessage("contractor", conversationId, "I purchased your service request and am ready to discuss the project. Please message me here.")
+            }
+        } catch (error: Exception) {
+            warnings.add("The purchase completed, but automatic chat setup needs attention.")
+        }
+        try {
+            val emailResult = request("/functions/v1/create-customer-chat", JSONObject().put("lead_id", leadId), "POST", requireToken())
+            if (!emailResult.optBoolean("success", false)) warnings.add("The customer chat email could not be confirmed.")
+        } catch (error: Exception) {
+            warnings.add("The customer chat email could not be sent.")
+        }
+        if (warnings.isNotEmpty()) result.put("chat_warning", warnings.joinToString(" "))
+        return result
+    }
+
+    fun getPurchasedLeadContact(leadId: String): JSONObject {
+        return request("/rest/v1/rpc/get_purchased_lead_contact",
+            JSONObject().put("p_lead_id", leadId), "POST", requireToken())
     }
 
 
