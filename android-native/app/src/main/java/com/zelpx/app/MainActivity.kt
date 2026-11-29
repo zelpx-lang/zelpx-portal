@@ -762,7 +762,7 @@ private fun NativeContractorProfile(
                 val savedIds = (0 until quals.length()).mapNotNull { quals.optJSONObject(it)?.optString("profession_id")?.takeIf(String::isNotBlank) }.toSet()
                 val pendingItems = pending?.optJSONArray("items")
                 val selectedIds = if (pendingItems != null) (0 until pendingItems.length()).mapNotNull { pendingItems.optJSONObject(it)?.optString("profession_id")?.takeIf(String::isNotBlank) }.toSet() else savedIds
-                Triple(bundle, Triple(catalog, rules, quals), Triple(extraLicenses, selectedIds, savedIds), Pair(services, selectedServices))
+                Pair(bundle, Triple(Triple(catalog, rules, quals), Triple(extraLicenses, selectedIds, savedIds), Pair(services, selectedServices)))
             }
             postToUi {
                 loading = false
@@ -770,14 +770,14 @@ private fun NativeContractorProfile(
                     val bundle = loaded.first
                     val p = bundle.optJSONObject("profile") ?: org.json.JSONObject()
                     val c = bundle.optJSONObject("contractor") ?: org.json.JSONObject()
-                    professionCatalog = loaded.second.first
-                    professionRules = loaded.second.second
-                    qualifications = loaded.second.third
-                    additionalLicenses = loaded.third.first
-                    serviceCatalog = loaded.fourth.first
-                    selectedServiceIds = loaded.fourth.second
-                    selectedProfessionIds = loaded.third.second
-                    savedProfessionIds = loaded.third.third
+                    professionCatalog = loaded.second.first.first
+                    professionRules = loaded.second.first.second
+                    qualifications = loaded.second.first.third
+                    additionalLicenses = loaded.second.second.first
+                    serviceCatalog = loaded.second.third.first
+                    selectedServiceIds = loaded.second.third.second
+                    selectedProfessionIds = loaded.second.second.second
+                    savedProfessionIds = loaded.second.second.third
                     professionState = c.optString("service_state").ifBlank { "WA" }
                     workRole = "independent"
                     secondLicenseNumber = c.optString("license_number_2")
