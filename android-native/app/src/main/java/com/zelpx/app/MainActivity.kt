@@ -483,6 +483,7 @@ private fun NativeDashboard(
             FilterChip(selected = tab == first, onClick = { tab = first }, label = { Text(if (role == "customer") "My Requests" else "Available Leads") })
             FilterChip(selected = tab == second, onClick = { tab = second }, label = { Text(if (role == "customer") "Messages" else "My Purchases") })
             if (role == "contractor") FilterChip(selected = tab == "messages", onClick = { tab = "messages" }, label = { Text("Messages") })
+            if (role == "contractor") FilterChip(selected = tab == "profile", onClick = { tab = "profile" }, label = { Text("Company profile") })
             Spacer(Modifier.weight(1f))
             IconButton(onClick = { refresh() }) { Text("↻", color = Orange, fontSize = 22.sp) }
         }
@@ -539,6 +540,9 @@ private fun NativeDashboard(
                         }
                     }
                 }
+            }
+            role == "contractor" && tab == "profile" -> {
+                NativeContractorProfile(auth = auth, io = io, postToUi = postToUi, onSaved = { notice = it; refresh() })
             }
             role == "contractor" && tab == "purchases" -> {
                 if (purchases.length() == 0) EmptyNativeState("No purchased leads", "Your purchased leads will be listed here.")
@@ -677,6 +681,156 @@ private fun AudienceCard(eyebrow: String, title: String, description: String, ac
                 Text(action, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.width(8.dp))
                 Icon(Icons.Outlined.ArrowForward, null, modifier = Modifier.size(16.dp))
+            }
+        }
+    }
+}
+
+
+@Composable
+private fun NativeContractorProfile(
+    auth: NativeAuthRepository,
+    io: java.util.concurrent.ExecutorService,
+    postToUi: ((() -> Unit) -> Unit),
+    onSaved: (String) -> Unit
+) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var loading by remember { mutableStateOf(true) }
+    var saving by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf("") }
+    var status by remember { mutableStateOf("") }
+    var fullName by remember { mutableStateOf("") }
+    var phone by remember { mutableStateOf("") }
+    var companyName by remember { mutableStateOf("") }
+    var companyEmail by remember { mutableStateOf("") }
+    var address by remember { mutableStateOf("") }
+    var city by remember { mutableStateOf("") }
+    var state by remember { mutableStateOf("") }
+    var zip by remember { mutableStateOf("") }
+    var radius by remember { mutableStateOf("25") }
+    var hasLicense by remember { mutableStateOf("") }
+    var licenseNumber by remember { mutableStateOf("") }
+    var licenseState by remember { mutableStateOf("") }
+    var licenseType by remember { mutableStateOf("") }
+    var insuranceAgency by remember { mutableStateOf("") }
+    var insurancePhone by remember { mutableStateOf("") }
+    var insuranceExpiration by remember { mutableStateOf("") }
+    var leadEmails by remember { mutableStateOf(true) }
+
+    LaunchedEffect(Unit) {
+        io.execute {
+            val result = runCatching { auth.loadContractorProfile() }
+            postToUi {
+                loading = false
+                result.onSuccess { bundle ->
+                    val p = bundle.optJSONObject("profile") ?: org.json.JSONObject()
+                    val c = bundle.optJSONObject("contractor") ?: org.json.JSONObject()
+                    fullName = p.optString("full_name")
+                    phone = p.optString("phone")
+                    companyName = c.optString("company_name")
+                    companyEmail = c.optString("email")
+                    address = c.optString("service_address")
+                    city = c.optString("service_city")
+                    state = c.optString("service_state")
+                    zip = c.optString("service_zip_code")
+                    radius = c.optInt("service_radius_miles", 25).toString()
+                    hasLicense = if (c.isNull("has_license")) "" else if (c.optBoolean("has_license")) "yes" else "no"
+                    licenseNumber = c.optString("license_number")
+                    licenseState = c.optString("license_state")
+                    licenseType = c.optString("license_type")
+                    insuranceAgency = c.optString("insurance_agency_name")
+                    insurancePhone = c.optString("insurance_agent_phone")
+                    insuranceExpiration = c.optString("insurance_expiration_date")
+                    leadEmails = c.optBoolean("lead_email_notifications", true)
+                }.onFailure { error = it.message ?: "Could not load contractor profile." }
+            }
+        }
+    }
+
+    if (loading) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Orange) }
+        return
+    }
+
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp)) {
+        Surface(color = White, shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp)) {
+                Text("Company profile", color = Ink, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                Text("Contact and business location details are saved directly. License and insurance changes are submitted for administrator review.", color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 5.dp, bottom = 12.dp))
+                NativeField("Full name", fullName, { fullName = it })
+                NativeField("Phone number", phone, { phone = it })
+                NativeField("Company name", companyName, { companyName = it })
+                NativeField("Company email", companyEmail, { companyEmail = it })
+                NativeField("Business street address", address, { address = it })
+                NativeField("City", city, { city = it })
+                NativeField("State abbreviation", state, { state = it.uppercase().take(2) })
+                NativeField("Business ZIP code", zip, { zip = it.filter { ch -> ch.isDigit() }.take(5) })
+                NativeField("Service radius in miles (10, 25, 50, 100, 150, 250)", radius, { radius = it })
+                Text("Do you have a current license?", color = Ink, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    FilterChip(selected = hasLicense == "yes", onClick = { hasLicense = "yes" }, label = { Text("Yes") })
+                    FilterChip(selected = hasLicense == "no", onClick = { hasLicense = "no" }, label = { Text("No") })
+                }
+                if (hasLicense == "yes") {
+                    NativeField("License number", licenseNumber, { licenseNumber = it })
+                    NativeField("License state", licenseState, { licenseState = it.uppercase().take(2) })
+                    NativeField("License type", licenseType, { licenseType = it })
+                    NativeField("Insurance agency", insuranceAgency, { insuranceAgency = it })
+                    NativeField("Insurance agent phone", insurancePhone, { insurancePhone = it })
+                    NativeField("Insurance expiration date (YYYY-MM-DD)", insuranceExpiration, { insuranceExpiration = it })
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(checked = leadEmails, onCheckedChange = { leadEmails = it })
+                    Text("Email me about new leads", color = Ink, fontSize = 13.sp)
+                }
+                Button(enabled = !saving, onClick = {
+                    val radiusValue = radius.toIntOrNull()
+                    if (fullName.isBlank() || phone.isBlank() || companyName.isBlank() || !companyEmail.contains("@") ||
+                        address.isBlank() || city.isBlank() || !state.matches(Regex("[A-Z]{2}")) ||
+                        !zip.matches(Regex("[0-9]{5}")) || radiusValue !in listOf(10, 25, 50, 100, 150, 250) ||
+                        hasLicense !in listOf("yes", "no") ||
+                        (hasLicense == "yes" && (licenseNumber.isBlank() || !licenseState.matches(Regex("[A-Z]{2}")) || licenseType.isBlank()))) {
+                        error = "Complete all required contact, company, address, ZIP and license fields."
+                    } else {
+                        saving = true
+                        error = ""
+                        status = "Verifying business address…"
+                        io.execute {
+                            val result = runCatching {
+                                val verified = auth.verifyContractorAddress(address.trim(), city.trim(), state, zip)
+                                if (!verified.optBoolean("verified", false)) throw IllegalStateException(verified.optString("error").ifBlank { "Business address verification failed." })
+                                val profile = org.json.JSONObject().put("full_name", fullName.trim()).put("phone", phone.trim())
+                                val contractor = org.json.JSONObject()
+                                    .put("company_name", companyName.trim()).put("email", companyEmail.trim())
+                                    .put("service_address", address.trim()).put("service_city", city.trim())
+                                    .put("service_state", state).put("service_zip_code", zip)
+                                    .put("service_radius_miles", radiusValue).put("lead_email_notifications", leadEmails)
+                                val compliance = org.json.JSONObject()
+                                    .put("has_license", hasLicense == "yes")
+                                    .put("license_number", if (hasLicense == "yes") licenseNumber.trim() else org.json.JSONObject.NULL)
+                                    .put("license_state", if (hasLicense == "yes") licenseState else org.json.JSONObject.NULL)
+                                    .put("license_type", if (hasLicense == "yes") licenseType.trim() else org.json.JSONObject.NULL)
+                                    .put("license_number_2", org.json.JSONObject.NULL)
+                                    .put("license_state_2", org.json.JSONObject.NULL)
+                                    .put("license_type_2", org.json.JSONObject.NULL)
+                                    .put("insurance_agency_name", insuranceAgency.trim().ifBlank { null } ?: org.json.JSONObject.NULL)
+                                    .put("insurance_agent_phone", insurancePhone.trim().ifBlank { null } ?: org.json.JSONObject.NULL)
+                                    .put("insurance_expiration_date", insuranceExpiration.ifBlank { null } ?: org.json.JSONObject.NULL)
+                                auth.saveContractorProfile(profile, contractor, compliance)
+                                "Saved. License and insurance changes are pending administrator review."
+                            }
+                            postToUi {
+                                saving = false
+                                result.onSuccess { status = it; onSaved(it) }
+                                    .onFailure { error = it.message ?: "Could not save company profile."; status = "" }
+                            }
+                        }
+                    }
+                }, modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) {
+                    Text(if (saving) "Saving…" else "Save company details")
+                }
+                if (status.isNotBlank()) Text(status, color = Color(0xFF16734B), fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
+                if (error.isNotBlank()) Text(error, color = Color(0xFFB42318), fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
             }
         }
     }
