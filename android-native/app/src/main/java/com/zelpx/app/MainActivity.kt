@@ -512,9 +512,10 @@ private fun NativeDashboard(
                 }
             }
             role == "contractor" && tab == "leads" -> {
-                if (!purchaseAllowed) Text(purchaseReason, color = Color(0xFF9A4D16), fontSize = 13.sp, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
-                if (leads.length() == 0) EmptyNativeState("No available leads", "New opportunities will appear here when they are published.")
-                else Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
+                Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
+                    OutlinedTextField(value = leadSearch, onValueChange = { leadSearch = it }, label = { Text("Search service, ZIP or details") }, modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp), singleLine = true)
+                    if (!purchaseAllowed) Text(purchaseReason, color = Color(0xFF9A4D16), fontSize = 13.sp, modifier = Modifier.padding(vertical = 8.dp))
+                    if (leads.length() == 0) EmptyNativeState("No available leads", "New opportunities will appear here when they are published.")
                     for (i in 0 until leads.length()) {
                         val item = leads.optJSONObject(i) ?: continue
                         val id = item.optString("id")
