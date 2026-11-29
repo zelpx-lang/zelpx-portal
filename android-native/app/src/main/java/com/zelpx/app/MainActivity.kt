@@ -970,7 +970,7 @@ private fun NativeContractorProfile(
                     professionCatalog = loaded.second.first.first
                     professionRules = loaded.second.first.second
                     qualifications = loaded.second.first.third
-                    additionalLicenses = loaded.second.second.first
+                    additionalLicenses = pendingCompany.optJSONArray("additional_state_licenses") ?: loaded.second.second.first
                     serviceCatalog = loaded.second.third.first
                     selectedServiceIds = loaded.second.third.second
                     selectedProfessionIds = loaded.second.second.second
