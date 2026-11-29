@@ -104,9 +104,20 @@ class NativeAuthRepository(context: Context) {
             metadata.optString("service_zip_code").matches(Regex("[0-9]{5}"))) {
             "Complete your name, phone, company, business address, city, state and 5-digit ZIP code."
         }
-        val result = request("/auth/v1/signup", JSONObject()
-            .put("email", email.trim()).put("password", password)
-            .put("data", metadata.put("account_type", "contractor")), "POST")
+        val result = try {
+            request("/auth/v1/signup", JSONObject()
+                .put("email", email.trim()).put("password", password)
+                .put("data", metadata.put("account_type", "contractor")), "POST")
+        } catch (error: Exception) {
+            val detail = error.message.orEmpty()
+            when {
+                detail.contains("phone", true) && (detail.contains("duplicate", true) || detail.contains("unique", true)) ->
+                    throw IllegalStateException("This phone number is already registered. Sign in to your existing account or use a different phone number.")
+                detail.contains("email", true) && (detail.contains("already", true) || detail.contains("registered", true) || detail.contains("exists", true)) ->
+                    throw IllegalStateException("This email is already registered. Sign in to your existing account or use a different email.")
+                else -> throw error
+            }
+        }
         if (result.has("access_token")) saveSession(result)
         return result
     }
