@@ -17,6 +17,33 @@ class NativeAuthRepository(context: Context) {
     fun currentUserId(): String? = prefs.getString("user_id", null)
     fun currentEmail(): String? = prefs.getString("email", null)
 
+    @Synchronized private fun validAccessToken(): String {
+        val access = prefs.getString("access_token", null)
+            ?: throw IllegalStateException("Please sign in again.")
+        val refresh = prefs.getString("refresh_token", null)
+            ?: throw IllegalStateException("Your session cannot be refreshed. Please sign in again.")
+        val expiresAt = runCatching {
+            val payload = access.split(".").getOrNull(1) ?: return@runCatching 0L
+            val decoded = String(android.util.Base64.decode(
+                payload + "=".repeat((4 - payload.length % 4) % 4),
+                android.util.Base64.URL_SAFE or android.util.Base64.NO_WRAP
+            ), Charsets.UTF_8)
+            JSONObject(decoded).optLong("exp", 0L)
+        }.getOrDefault(0L)
+        if (expiresAt > System.currentTimeMillis() / 1000L + 60L) return access
+        return try {
+            val refreshed = request(
+                "/auth/v1/token?grant_type=refresh_token",
+                JSONObject().put("refresh_token", refresh),
+                "POST"
+            )
+            saveSession(refreshed).accessToken
+        } catch (error: Exception) {
+            prefs.edit().clear().apply()
+            throw IllegalStateException("Your session expired. Please sign in again.", error)
+        }
+    }
+
     @Synchronized fun signInWithProviderToken(provider: String, token: String, isAccessToken: Boolean = false): AuthResult {
         require(provider == "google" || provider == "facebook") { "Unsupported sign-in provider." }
         require(token.isNotBlank()) { "The provider did not return a valid sign-in token." }
@@ -46,7 +73,7 @@ class NativeAuthRepository(context: Context) {
     }
 
     fun currentProfileRole(): String {
-        val token = currentAccessToken() ?: throw IllegalStateException("Please sign in again.")
+        val token = validAccessToken()
         val id = currentUserId() ?: throw IllegalStateException("Please sign in again.")
         val encodedId = URLEncoder.encode("eq.$id", "UTF-8")
         val response = request("/rest/v1/profiles?select=role&id=$encodedId", null, "GET", token)
