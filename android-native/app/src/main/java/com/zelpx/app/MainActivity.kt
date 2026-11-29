@@ -640,7 +640,21 @@ private fun NativeDashboard(
                         val purchasedId = item.optString("lead_id")
                         val contact = purchaseContacts[purchasedId]
                         if (contact != null) {
-                            NativeDataCard("Customer contact", contact.optString("customer_name"), listOf(contact.optString("customer_phone"), contact.optString("customer_email"), contact.optString("customer_address")).filter { it.isNotBlank() }.joinToString("\n"), "PRIVATE")
+                            NativeDataCard(
+                                contact.optString("service_category").ifBlank { "Purchased service" },
+                                "Customer: " + contact.optString("customer_name"),
+                                listOf(
+                                    contact.optString("description").ifBlank { contact.optString("work_details") },
+                                    "Phone: " + contact.optString("phone"),
+                                    "Email: " + contact.optString("email"),
+                                    "Street: " + contact.optString("street_address"),
+                                    "City: " + contact.optString("city"),
+                                    "State: " + contact.optString("state"),
+                                    "ZIP: " + contact.optString("zip_code"),
+                                    if (contact.optString("urgency").isNotBlank()) "Urgency: " + contact.optString("urgency") else ""
+                                ).filter { it.isNotBlank() && !it.endsWith(": ") }.joinToString("\n"),
+                                "PRIVATE"
+                            )
                         }
                         OutlinedButton(enabled = contactLoadingId != purchasedId, onClick = {
                             contactLoadingId = purchasedId
