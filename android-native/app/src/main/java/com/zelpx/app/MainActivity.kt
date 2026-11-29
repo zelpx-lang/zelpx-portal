@@ -738,6 +738,8 @@ private fun NativeContractorProfile(
     var selectedProfessionIds by remember { mutableStateOf(setOf<String>()) }
     var savedProfessionIds by remember { mutableStateOf(setOf<String>()) }
     var additionalLicenses by remember { mutableStateOf(org.json.JSONArray()) }
+    var serviceCatalog by remember { mutableStateOf(org.json.JSONArray()) }
+    var selectedServiceIds by remember { mutableStateOf(setOf<String>()) }
     var secondLicenseNumber by remember { mutableStateOf("") }
     var secondLicenseState by remember { mutableStateOf("") }
     var secondLicenseType by remember { mutableStateOf("") }
@@ -754,10 +756,13 @@ private fun NativeContractorProfile(
                 val quals = auth.loadContractorQualifications(stateCode)
                 val pending = auth.loadPendingProfessionChange()
                 val extraLicenses = auth.loadAdditionalStateLicenses()
+                val services = auth.loadServiceCatalog()
+                val serviceRows = auth.loadContractorServiceCategoryIds()
+                val selectedServices = (0 until serviceRows.length()).mapNotNull { serviceRows.optJSONObject(it)?.optString("category_id")?.takeIf(String::isNotBlank) }.toSet()
                 val savedIds = (0 until quals.length()).mapNotNull { quals.optJSONObject(it)?.optString("profession_id")?.takeIf(String::isNotBlank) }.toSet()
                 val pendingItems = pending?.optJSONArray("items")
                 val selectedIds = if (pendingItems != null) (0 until pendingItems.length()).mapNotNull { pendingItems.optJSONObject(it)?.optString("profession_id")?.takeIf(String::isNotBlank) }.toSet() else savedIds
-                Triple(bundle, Triple(catalog, rules, quals), Triple(extraLicenses, selectedIds, savedIds))
+                Triple(bundle, Triple(catalog, rules, quals), Triple(extraLicenses, selectedIds, savedIds), Pair(services, selectedServices))
             }
             postToUi {
                 loading = false
@@ -769,6 +774,8 @@ private fun NativeContractorProfile(
                     professionRules = loaded.second.second
                     qualifications = loaded.second.third
                     additionalLicenses = loaded.third.first
+                    serviceCatalog = loaded.fourth.first
+                    selectedServiceIds = loaded.fourth.second
                     selectedProfessionIds = loaded.third.second
                     savedProfessionIds = loaded.third.third
                     professionState = c.optString("service_state").ifBlank { "WA" }
@@ -833,6 +840,19 @@ private fun NativeContractorProfile(
                     NativeField("Insurance agency", insuranceAgency, { insuranceAgency = it })
                     NativeField("Insurance agent phone", insurancePhone, { insurancePhone = it })
                     NativeField("Insurance expiration date (YYYY-MM-DD)", insuranceExpiration, { insuranceExpiration = it })
+                }
+                Divider(color = Line, modifier = Modifier.padding(vertical = 14.dp))
+                Text("Services you offer", color = Ink, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                Text("Select the service categories that should match leads shown in your contractor account.", color = Muted, fontSize = 12.sp, modifier = Modifier.padding(vertical = 5.dp))
+                for (i in 0 until serviceCatalog.length()) {
+                    val service = serviceCatalog.optJSONObject(i) ?: continue
+                    val id = service.optString("id")
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                        Checkbox(checked = id in selectedServiceIds, onCheckedChange = { checked ->
+                            selectedServiceIds = if (checked) selectedServiceIds + id else selectedServiceIds - id
+                        })
+                        Text(service.optString("name"), color = Ink, fontSize = 13.sp)
+                    }
                 }
                 Divider(color = Line, modifier = Modifier.padding(vertical = 14.dp))
                 Text("Work types & license requirements", color = Ink, fontSize = 19.sp, fontWeight = FontWeight.Bold)
@@ -960,7 +980,8 @@ private fun NativeContractorProfile(
                                     .put("insurance_agent_phone", insurancePhone.trim().ifBlank { null } ?: org.json.JSONObject.NULL)
                                     .put("insurance_expiration_date", insuranceExpiration.ifBlank { null } ?: org.json.JSONObject.NULL)
                                 auth.saveContractorProfile(profile, contractor, compliance)
-                                "Saved. License and insurance changes are pending administrator review."
+                                auth.saveContractorServiceCategoryIds(selectedServiceIds)
+                                "Saved. Service selections are active; license and insurance changes are pending administrator review."
                             }
                             postToUi {
                                 saving = false
