@@ -11,7 +11,9 @@ import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.GetCredentialResponse
 import androidx.credentials.exceptions.GetCredentialException
+import androidx.credentials.exceptions.NoCredentialException
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
+import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -179,6 +181,44 @@ class MainActivity : ComponentActivity() {
 
     private fun startGoogleSignIn(onToken: (Result<String>) -> Unit) {
         val credentialManager = CredentialManager.create(this)
+
+        fun handleResponse(result: GetCredentialResponse) {
+            try {
+                val credential = result.credential
+                if (credential is CustomCredential &&
+                    credential.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
+                ) {
+                    val googleCredential = GoogleIdTokenCredential.createFrom(credential.data)
+                    onToken(Result.success(googleCredential.idToken))
+                } else {
+                    onToken(Result.failure(IllegalStateException("Google did not return a supported ID token.")))
+                }
+            } catch (error: Exception) {
+                onToken(Result.failure(error))
+            }
+        }
+
+        fun launchButtonFallback() {
+            val buttonOption = GetSignInWithGoogleOption.Builder(
+                serverClientId = GOOGLE_WEB_CLIENT_ID
+            ).build()
+            val buttonRequest = GetCredentialRequest.Builder()
+                .addCredentialOption(buttonOption)
+                .build()
+            credentialManager.getCredentialAsync(
+                this,
+                buttonRequest,
+                null,
+                mainExecutor,
+                object : CredentialManagerCallback<GetCredentialResponse, GetCredentialException> {
+                    override fun onResult(result: GetCredentialResponse) = handleResponse(result)
+                    override fun onError(error: GetCredentialException) {
+                        onToken(Result.failure(error))
+                    }
+                }
+            )
+        }
+
         val googleOption = GetGoogleIdOption.Builder()
             .setServerClientId(GOOGLE_WEB_CLIENT_ID)
             .setFilterByAuthorizedAccounts(false)
@@ -193,24 +233,13 @@ class MainActivity : ComponentActivity() {
             null,
             mainExecutor,
             object : CredentialManagerCallback<GetCredentialResponse, GetCredentialException> {
-                override fun onResult(result: GetCredentialResponse) {
-                    try {
-                        val credential = result.credential
-                        if (credential is CustomCredential &&
-                            credential.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
-                        ) {
-                            val googleCredential = GoogleIdTokenCredential.createFrom(credential.data)
-                            onToken(Result.success(googleCredential.idToken))
-                        } else {
-                            onToken(Result.failure(IllegalStateException("Google did not return a supported ID token.")))
-                        }
-                    } catch (error: Exception) {
+                override fun onResult(result: GetCredentialResponse) = handleResponse(result)
+                override fun onError(error: GetCredentialException) {
+                    if (error is NoCredentialException) {
+                        launchButtonFallback()
+                    } else {
                         onToken(Result.failure(error))
                     }
-                }
-
-                override fun onError(error: GetCredentialException) {
-                    onToken(Result.failure(error))
                 }
             }
         )
