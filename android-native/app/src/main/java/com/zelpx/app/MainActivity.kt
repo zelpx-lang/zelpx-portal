@@ -879,7 +879,7 @@ private fun NativeCustomerRequestForm(
         }
     }
 
-    Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 6.dp)) {
+    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 6.dp)) {
         Text("Request a Service", color = Ink, fontSize = 22.sp, fontWeight = FontWeight.Bold)
         Text("Tell us what work you need. Your verified profile address will be used for this request.", color = Muted, fontSize = 13.sp, modifier = Modifier.padding(top = 5.dp, bottom = 12.dp))
         Surface(color = White, shape = RoundedCornerShape(14.dp), border = androidx.compose.foundation.BorderStroke(1.dp, Line), modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
