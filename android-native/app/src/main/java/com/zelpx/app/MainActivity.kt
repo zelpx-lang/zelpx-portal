@@ -633,8 +633,16 @@ private fun NativeDashboard(
                                         postToUi {
                                             checkoutBusy = false
                                             checkout.onSuccess { url ->
-                                                runCatching { dashboardContext.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url))) }
-                                                    .onFailure { error = it.message ?: "Could not open Stripe checkout." }
+                                                runCatching {
+                                                    val checkoutUri = android.net.Uri.parse(url)
+                                                    require(checkoutUri.scheme == "https" && checkoutUri.host == "checkout.stripe.com") {
+                                                        "Stripe returned an unexpected checkout address. Please contact ZELPX support."
+                                                    }
+                                                    androidx.browser.customtabs.CustomTabsIntent.Builder()
+                                                        .setShowTitle(true)
+                                                        .build()
+                                                        .launchUrl(dashboardContext, checkoutUri)
+                                                }.onFailure { error = it.message ?: "Could not open secure Stripe checkout." }
                                             }.onFailure { error = it.message ?: "Could not start Stripe checkout." }
                                         }
                                     }
