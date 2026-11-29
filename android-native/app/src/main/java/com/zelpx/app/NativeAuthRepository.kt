@@ -93,6 +93,24 @@ class NativeAuthRepository(context: Context) {
             .put("data", JSONObject().put("full_name", fullName.trim()).put("phone", phone.trim()).put("account_type", "customer")), "POST")
     }
 
+
+    fun signUpContractor(email: String, password: String, metadata: JSONObject): JSONObject {
+        require(email.isNotBlank() && password.length >= 8) { "Enter a valid email and a password with at least 8 characters." }
+        require(metadata.optString("full_name").isNotBlank() && metadata.optString("phone").isNotBlank() &&
+            metadata.optString("company_name").isNotBlank() && metadata.optString("service_address").isNotBlank() &&
+            metadata.optString("service_city").isNotBlank() && metadata.optString("service_state").matches(Regex("[A-Z]{2}")) &&
+            metadata.optString("service_zip_code").matches(Regex("[0-9]{5}"))) {
+            "Complete your name, phone, company, business address, city, state and 5-digit ZIP code."
+        }
+        return request("/auth/v1/signup", JSONObject()
+            .put("email", email.trim()).put("password", password)
+            .put("data", metadata.put("account_type", "contractor")), "POST")
+    }
+
+    fun loadServiceCategoryProfessionMap(): org.json.JSONArray =
+        request("/rest/v1/service_category_profession_map?select=category_id,profession_id,mapping_status,mapping_note", null, "GET", requireToken())
+            .optJSONArray("data") ?: org.json.JSONArray()
+
     fun sendPasswordReset(email: String) {
         require(email.isNotBlank()) { "Enter your email address." }
         request("/auth/v1/recover?redirect_to=" + URLEncoder.encode("https://app.zelpx.com/reset-password", "UTF-8"),
