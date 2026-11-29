@@ -47,6 +47,60 @@ class NativeAuthRepository(context: Context) {
         return rows.getJSONObject(0).optString("role")
     }
 
+    fun loadCustomerRequests(): org.json.JSONArray {
+        val token = requireToken()
+        val id = requireUserId()
+        val query = "select=id,lead_id,purchased_by,request_type,service_type,description,property_address,preferred_time,customer_budget_cents,customer_budget_choice,status,created_at,retention_kept_at&user_id=" +
+            URLEncoder.encode("eq.$id", "UTF-8") + "&hidden_at=is.null&order=created_at.desc"
+        return request("/rest/v1/service_requests?$query", null, "GET", token).optJSONArray("data") ?: org.json.JSONArray()
+    }
+
+    fun loadContractorLeads(): org.json.JSONArray {
+        val token = requireToken()
+        val query = "select=id,service_category,service_state,zip_code,description,urgency,price_cents,project_value_cents,customer_budget_choice,status,created_at,lead_type,package_services&order=created_at.desc&limit=100"
+        return request("/rest/v1/leads?$query", null, "GET", token).optJSONArray("data") ?: org.json.JSONArray()
+    }
+
+    fun loadContractorPurchases(): org.json.JSONArray {
+        val token = requireToken()
+        val contractorId = currentContractorId()
+        val query = "select=id,lead_id,price_cents,purchased_at,retention_kept_at&contractor_id=" +
+            URLEncoder.encode("eq.$contractorId", "UTF-8") + "&hidden_at=is.null&order=purchased_at.desc&limit=100"
+        return request("/rest/v1/lead_purchases?$query", null, "GET", token).optJSONArray("data") ?: org.json.JSONArray()
+    }
+
+    fun currentContractorId(): String {
+        val token = requireToken()
+        val userId = requireUserId()
+        val query = "select=id&user_id=" + URLEncoder.encode("eq.$userId", "UTF-8") + "&limit=1"
+        val rows = request("/rest/v1/contractors?$query", null, "GET", token).optJSONArray("data")
+        if (rows == null || rows.length() == 0) throw IllegalStateException("Contractor profile not found. Contact ZELPX support.")
+        return rows.getJSONObject(0).optString("id")
+    }
+
+    fun currentWalletBalanceCents(): Long {
+        val token = requireToken()
+        val contractorId = currentContractorId()
+        val query = "select=balance_cents&contractor_id=" + URLEncoder.encode("eq.$contractorId", "UTF-8") + "&limit=1"
+        val rows = request("/rest/v1/credit_wallets?$query", null, "GET", token).optJSONArray("data")
+        return if (rows == null || rows.length() == 0) 0L else rows.getJSONObject(0).optLong("balance_cents")
+    }
+
+    fun contractorPurchaseEligibility(): JSONObject {
+        return request("/rest/v1/rpc/contractor_lead_purchase_eligibility", JSONObject(), "POST", requireToken())
+    }
+
+    fun buyLead(leadId: String): JSONObject {
+        require(leadId.isNotBlank()) { "Lead ID is missing." }
+        return request("/rest/v1/rpc/buy_lead", JSONObject().put("p_lead_id", leadId), "POST", requireToken())
+    }
+
+    private fun requireToken(): String = currentAccessToken()?.takeIf { it.isNotBlank() }
+        ?: throw IllegalStateException("Please sign in again.")
+
+    private fun requireUserId(): String = currentUserId()?.takeIf { it.isNotBlank() }
+        ?: throw IllegalStateException("Please sign in again.")
+
     @Synchronized fun signOut() {
         val token = currentAccessToken()
         if (!token.isNullOrBlank()) runCatching { request("/auth/v1/logout", null, "POST", token) }
@@ -87,7 +141,13 @@ class NativeAuthRepository(context: Context) {
                 }.getOrNull().orEmpty()
                 throw IllegalStateException(message.ifBlank { "ZELPX request failed (HTTP $code)." })
             }
-            return if (text.isBlank()) JSONObject() else if (text.trimStart().startsWith("[")) JSONObject().put("data", org.json.JSONArray(text)) else JSONObject(text)
+            if (text.isBlank()) return JSONObject()
+            val trimmed = text.trimStart()
+            return when {
+                trimmed.startsWith("[") -> JSONObject().put("data", org.json.JSONArray(text))
+                trimmed.startsWith("{") -> JSONObject(text)
+                else -> JSONObject().put("value", text.trim().trim('"'))
+            }
         } finally { connection.disconnect() }
     }
 }
