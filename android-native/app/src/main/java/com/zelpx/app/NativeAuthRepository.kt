@@ -278,6 +278,43 @@ class NativeAuthRepository(context: Context) {
         return request("/rest/v1/contractor_profession_qualifications?$query", null, "GET", requireToken()).optJSONArray("data") ?: org.json.JSONArray()
     }
 
+
+    fun loadRoleEligibilityRules(state: String, workRole: String): org.json.JSONArray {
+        val raw = loadProfessionEligibility(state, workRole)
+        val mapped = org.json.JSONArray()
+        for (i in 0 until raw.length()) {
+            val item = raw.optJSONObject(i) ?: continue
+            val eligibility = item.optString("eligibility_status")
+            val requirement = when (eligibility) {
+                "allowed_no_individual_license" -> "not_required"
+                "individual_trade_credential_required" -> "required"
+                "contractor_license_or_registration_required", "employer_license_and_supervision" -> if (workRole == "employee") "conditional" else "required"
+                "conditional" -> "conditional"
+                "local_review_required" -> "local_only"
+                else -> "unverified"
+            }
+            item.put("requirement_status", requirement)
+            if (item.optString("scope_summary").isBlank()) item.put("scope_summary", "No verified profession-specific rule is available. Do not assume this work is license-free.")
+            mapped.put(item)
+        }
+        return mapped
+    }
+
+    fun loadPendingProfessionChange(): JSONObject? {
+        val userId = requireUserId()
+        val query = "select=requested_changes,created_at&user_id=" + URLEncoder.encode("eq.$userId", "UTF-8") +
+            "&request_type=eq.profession_qualifications&status=eq.pending&order=created_at.desc&limit=1"
+        val rows = request("/rest/v1/contractor_change_requests?$query", null, "GET", requireToken()).optJSONArray("data")
+        return rows?.optJSONObject(0)?.optJSONObject("requested_changes")
+    }
+
+    fun loadAdditionalStateLicenses(): org.json.JSONArray {
+        val contractorId = currentContractorId()
+        val query = "select=id,state_code,license_number,license_type,review_status&contractor_id=" +
+            URLEncoder.encode("eq.$contractorId", "UTF-8") + "&order=state_code.asc"
+        return request("/rest/v1/contractor_state_licenses?$query", null, "GET", requireToken()).optJSONArray("data") ?: org.json.JSONArray()
+    }
+
     fun loadProfessionEligibility(state: String, workRole: String): org.json.JSONArray {
         val query = "select=profession_id,worker_role,eligibility_status,scope_summary,license_name,licensing_authority,official_source_url,verified_on&state_code=" +
             URLEncoder.encode("eq.$state", "UTF-8") + "&worker_role=" + URLEncoder.encode("eq.$workRole", "UTF-8")
