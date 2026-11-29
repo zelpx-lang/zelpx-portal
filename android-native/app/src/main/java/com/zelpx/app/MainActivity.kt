@@ -665,8 +665,14 @@ private fun NativeDashboard(
                 else Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
                     for (i in 0 until purchases.length()) {
                         val item = purchases.optJSONObject(i) ?: continue
-                        NativeDataCard("Purchased lead", item.optString("purchased_at"), "Purchase price: $" + String.format("%.2f", item.optLong("price_cents") / 100.0), "PURCHASED")
                         val purchasedId = item.optString("lead_id")
+                        val purchaseConversation = (0 until conversations.length()).mapNotNull { conversations.optJSONObject(it) }.firstOrNull { it.optString("lead_id") == purchasedId }
+                        val purchaseMessages = purchaseConversation?.optJSONArray("messages") ?: org.json.JSONArray()
+                        val purchaseUnread = (0 until purchaseMessages.length()).count { j ->
+                            val message = purchaseMessages.optJSONObject(j) ?: return@count false
+                            message.optString("sender_type") == "customer" && message.isNull("contractor_read_at")
+                        }
+                        NativeDataCard("Purchased lead", item.optString("purchased_at"), "Purchase price: $" + String.format("%.2f", item.optLong("price_cents") / 100.0), if (purchaseUnread > 0) "🔔 $purchaseUnread" else "PURCHASED")
                         val contact = purchaseContacts[purchasedId]
                         if (contact != null) {
                             NativeDataCard(
