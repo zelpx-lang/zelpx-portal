@@ -651,6 +651,27 @@ button:focus-visible{
   outline:3px solid #e97843!important;outline-offset:2px!important;
 }
 
+/* Android/TWA mobile parity: keep all primary contractor tabs visible and evenly sized. */
+@media(max-width:700px) {
+  .tabs {
+    display:flex!important;
+    width:100%!important;
+    flex-wrap:nowrap!important;
+    align-items:stretch;
+    gap:4px!important;
+  }
+  .tabs button {
+    flex:1 1 0!important;
+    min-width:0!important;
+    width:0!important;
+    padding:9px 3px!important;
+    font-size:clamp(11px,3.2vw,13px)!important;
+    line-height:1.2!important;
+    white-space:nowrap!important;
+    overflow:hidden;
+    text-overflow:clip;
+  }
+}
 </style>
 <style>
 html.zelpx-maintenance-check body{visibility:hidden!important}
