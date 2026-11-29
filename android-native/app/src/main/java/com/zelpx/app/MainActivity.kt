@@ -117,6 +117,10 @@ class MainActivity : ComponentActivity() {
                             }
                         },
                         onReset = { runTask { auth.sendPasswordReset(email); "Password reset email sent. Check your inbox and spam folder." } },
+                        onSocialSignIn = { provider ->
+                            message = "$provider sign-in button is ready. Secure provider setup is required before sign-in can be activated."
+                            success = false
+                        },
                         onSwitchRole = { selectedRole = if (selectedRole == "customer") "contractor" else "customer"; screen = "login"; message = "" }
                     )
                 }
@@ -134,7 +138,8 @@ private fun NativeAuthScreen(
     fullName: String, onFullName: (String) -> Unit, phone: String, onPhone: (String) -> Unit,
     busy: Boolean, message: String, success: Boolean,
     onBack: () -> Unit, onForgot: () -> Unit, onRegister: () -> Unit,
-    onLogin: () -> Unit, onCreateCustomer: () -> Unit, onReset: () -> Unit, onSwitchRole: () -> Unit
+    onLogin: () -> Unit, onCreateCustomer: () -> Unit, onReset: () -> Unit,
+    onSocialSignIn: (String) -> Unit, onSwitchRole: () -> Unit
 ) {
     val customer = role == "customer"
     Column(Modifier.fillMaxSize().background(Paper).verticalScroll(rememberScrollState()).padding(horizontal = 22.dp, vertical = 18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -167,6 +172,25 @@ private fun NativeAuthScreen(
                 ) {
                     Text(if (busy) "Please wait…" else when (screen) { "forgot" -> "Send reset link"; "register" -> "Create account"; else -> "Sign in" }, fontWeight = FontWeight.Bold)
                     if (!busy) { Spacer(Modifier.width(8.dp)); Icon(Icons.Outlined.ArrowForward, null, modifier = Modifier.size(17.dp)) }
+                }
+                if (screen == "login") {
+                    Row(Modifier.fillMaxWidth().padding(top = 18.dp), verticalAlignment = Alignment.CenterVertically) {
+                        HorizontalDivider(Modifier.weight(1f), color = Line)
+                        Text("  OR CONTINUE WITH  ", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                        HorizontalDivider(Modifier.weight(1f), color = Line)
+                    }
+                    OutlinedButton(
+                        onClick = { onSocialSignIn("Google") },
+                        enabled = !busy,
+                        modifier = Modifier.fillMaxWidth().padding(top = 12.dp).height(48.dp),
+                        shape = RoundedCornerShape(13.dp)
+                    ) { Text("G   Continue with Google", color = Ink, fontWeight = FontWeight.SemiBold) }
+                    OutlinedButton(
+                        onClick = { onSocialSignIn("Facebook") },
+                        enabled = !busy,
+                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp).height(48.dp),
+                        shape = RoundedCornerShape(13.dp)
+                    ) { Text("f   Continue with Facebook", color = Ink, fontWeight = FontWeight.SemiBold) }
                 }
                 if (message.isNotBlank()) Text(message, color = if (success) Color(0xFF16734B) else Color(0xFFB42318), fontSize = 13.sp, lineHeight = 19.sp, modifier = Modifier.padding(top = 14.dp))
             }
