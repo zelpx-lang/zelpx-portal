@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 512 512" role="img" aria-label="ZELPX">
+  <rect width="512" height="512" rx="112" fill="#f36b38"/>
+  <path d="M108 218 256 96l148 122" fill="none" stroke="#fffefa" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M156 220v166h200V220" fill="none" stroke="#fffefa" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M202 267h108l-108 86h108" fill="none" stroke="#fffefa" stroke-width="27" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
