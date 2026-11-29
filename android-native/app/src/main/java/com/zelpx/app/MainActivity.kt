@@ -73,6 +73,18 @@ class MainActivity : ComponentActivity() {
                 var phone by remember { mutableStateOf("") }
                 var loggedInRole by remember { mutableStateOf<String?>(null) }
 
+                LaunchedEffect(Unit) {
+                    io.execute {
+                        val restoredRole = runCatching { auth.currentProfileRole() }.getOrNull()
+                        runOnUiThread {
+                            if (restoredRole == "customer" || restoredRole == "contractor") {
+                                loggedInRole = restoredRole
+                                selectedRole = restoredRole
+                            }
+                        }
+                    }
+                }
+
                 fun runTask(action: () -> String) {
                     busy = true; message = ""; success = false
                     io.execute {
