@@ -86,6 +86,7 @@ class MainActivity : ComponentActivity() {
                         io.execute {
                             val outcome = runCatching {
                                 val (_, expectedRole) = auth.exchangeFacebookOAuthCode(code)
+                                if (expectedRole == "contractor") auth.syncContractorSignupMetadata()
                                 val actualRole = auth.currentProfileRole()
                                 if (actualRole == "admin") {
                                     auth.signOut()
@@ -180,6 +181,7 @@ class MainActivity : ComponentActivity() {
                             val role = selectedRole ?: "customer"
                             runTask {
                                 auth.signInWithPassword(email, password)
+                                if (role == "contractor") auth.syncContractorSignupMetadata()
                                 val actualRole = auth.currentProfileRole()
                                 if (actualRole == "admin") {
                                     auth.signOut()
@@ -208,6 +210,7 @@ class MainActivity : ComponentActivity() {
                                             io.execute {
                                                 val outcome = runCatching {
                                                     auth.signInWithProviderToken("google", idToken)
+                                                    if ((selectedRole ?: "customer") == "contractor") auth.syncContractorSignupMetadata()
                                                     val actualRole = auth.currentProfileRole()
                                                     if (actualRole == "admin") {
                                                         auth.signOut()
