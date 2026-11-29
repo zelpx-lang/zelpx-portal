@@ -1,11 +1,14 @@
 [
   {
-    "relation": ["delegate_permission/common.handle_all_urls"],
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
     "target": {
       "namespace": "android_app",
       "package_name": "com.zelpx.mobile",
       "sha256_cert_fingerprints": [
-        "C4:47:69:27:62:FB:CC:79:CB:07:F2:DB:9E:F1:C2:8B:AB:99:56:6D:AF:41:C0:8F:90:CD:25:4B:1A:08:C4:D1"
+        "C4:47:69:27:62:FB:CC:79:CB:07:F2:DB:9E:F1:C2:8B:AB:99:56:6D:AF:41:C0:8F:90:CD:25:4B:1A:08:C4:D1",
+        "47:2B:33:8D:BD:55:56:DC:52:4C:39:F1:58:15:CE:E9:61:44:11:F3:8A:20:13:E0:42:EC:2B:24:D6:D1:45:CC"
       ]
     }
   }
