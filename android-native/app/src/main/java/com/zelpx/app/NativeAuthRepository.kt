@@ -340,6 +340,45 @@ class NativeAuthRepository(context: Context) {
         return result
     }
 
+
+    fun uploadContractorAvatar(uri: Uri, context: Context): String {
+        val mime = context.contentResolver.getType(uri) ?: throw IllegalStateException("Choose a JPG, PNG or WebP image.")
+        val extension = when (mime.lowercase()) {
+            "image/jpeg", "image/jpg" -> "jpg"
+            "image/png" -> "png"
+            "image/webp" -> "webp"
+            else -> throw IllegalStateException("Choose a JPG, PNG or WebP image.")
+        }
+        val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+            ?: throw IllegalStateException("Could not read the selected photo.")
+        require(bytes.isNotEmpty() && bytes.size <= 10 * 1024 * 1024) { "Photo must be 10 MB or smaller." }
+        val userId = requireUserId()
+        val objectPath = "$userId/avatar-" + System.currentTimeMillis() + ".$extension"
+        val connection = (URL("$baseUrl/storage/v1/object/profile-photos/$objectPath").openConnection() as HttpURLConnection).apply {
+            requestMethod = "POST"
+            connectTimeout = 20000
+            readTimeout = 30000
+            doOutput = true
+            setRequestProperty("apikey", publishableKey)
+            setRequestProperty("Authorization", "Bearer " + validAccessToken())
+            setRequestProperty("Content-Type", mime)
+            setRequestProperty("x-upsert", "false")
+        }
+        try {
+            connection.outputStream.use { it.write(bytes) }
+            val code = connection.responseCode
+            if (code !in 200..299) {
+                val body = (connection.errorStream?.bufferedReader()?.use { it.readText() }).orEmpty()
+                val message = runCatching { JSONObject(body).optString("message") }.getOrDefault("")
+                throw IllegalStateException(message.ifBlank { "Photo upload failed (HTTP $code)." })
+            }
+        } finally { connection.disconnect() }
+        val publicUrl = "$baseUrl/storage/v1/object/public/profile-photos/$objectPath"
+        request("/rest/v1/profiles?id=" + URLEncoder.encode("eq.$userId", "UTF-8"),
+            JSONObject().put("avatar_url", publicUrl), "PATCH", validAccessToken())
+        return publicUrl
+    }
+
     fun loadActiveStates(): org.json.JSONArray =
         request("/rest/v1/us_states?select=state_code,state_name&is_active=eq.true&order=state_name.asc", null, "GET")
             .optJSONArray("data") ?: org.json.JSONArray()
