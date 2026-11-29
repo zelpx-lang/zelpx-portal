@@ -914,6 +914,7 @@ private fun NativeContractorProfile(
     var licenseNumber by remember { mutableStateOf("") }
     var licenseState by remember { mutableStateOf("") }
     var licenseType by remember { mutableStateOf("") }
+    var licenseReviewStatus by remember { mutableStateOf("not submitted") }
     var insuranceAgency by remember { mutableStateOf("") }
     var insurancePhone by remember { mutableStateOf("") }
     var insuranceExpiration by remember { mutableStateOf("") }
@@ -996,6 +997,7 @@ private fun NativeContractorProfile(
                     licenseNumber = draftValue("license_number", c.optString("license_number"))
                     licenseState = draftValue("license_state", c.optString("license_state"))
                     licenseType = draftValue("license_type", c.optString("license_type"))
+                    licenseReviewStatus = c.optString("license_review_status").ifBlank { "not submitted" }
                     insuranceAgency = draftValue("insurance_agency_name", c.optString("insurance_agency_name"))
                     insurancePhone = draftValue("insurance_agent_phone", c.optString("insurance_agent_phone"))
                     insuranceExpiration = draftValue("insurance_expiration_date", c.optString("insurance_expiration_date"))
@@ -1040,6 +1042,11 @@ private fun NativeContractorProfile(
                 }, modifier = Modifier.fillMaxWidth()) { Text("Look up ZIP code") }
                 if (zipStatus.isNotBlank()) Text(zipStatus, color = Muted, fontSize = 11.sp)
                 NativeField("Service radius in miles (10, 25, 50, 100, 150, 250)", radius, { radius = it })
+                Text("Company license review: " + when (licenseReviewStatus) {
+                    "verified" -> "Verified"
+                    "rejected" -> "Rejected"
+                    else -> "Pending review / not verified"
+                }, color = if (licenseReviewStatus == "verified") Color(0xFF16734B) else Color(0xFF9A4D16), fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
                 Text("Do you have a current license?", color = Ink, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     FilterChip(selected = hasLicense == "yes", onClick = { hasLicense = "yes" }, label = { Text("Yes") })
