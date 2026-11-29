@@ -19,8 +19,8 @@
     "path": "./android.keystore",
     "alias": "android"
   },
-  "appVersionCode": 2,
-  "appVersionName": "1.0.1",
+  "appVersionCode": 3,
+  "appVersionName": "1.0.2",
   "shortcuts": [
     {
       "name": "Customer Portal",
@@ -31,7 +31,7 @@
     {
       "name": "Contractor Portal",
       "shortName": "Contractor",
-      "url": "/",
+      "url": "/contractor",
       "chosenIconUrl": "https://app.zelpx.com/icons/zelpx-192.svg"
     }
   ],
