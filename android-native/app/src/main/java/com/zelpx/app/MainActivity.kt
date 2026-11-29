@@ -155,6 +155,19 @@ class MainActivity : ComponentActivity() {
                         onContractor = { selectedRole = "contractor"; screen = "login"; message = "" },
                         onBrowse = { selectedRole = "customer"; screen = "login"; message = "Sign in as a customer to continue to ZELPX services." }
                     )
+                    screen == "register" && selectedRole == "contractor" -> NativeContractorRegistration(
+                        email = email, password = password, auth = auth, io = io,
+                        postToUi = { action -> runOnUiThread { action() } },
+                        busy = busy, message = message, success = success,
+                        onEmail = { email = it }, onPassword = { password = it },
+                        onBack = { screen = "login"; message = "" },
+                        onSubmit = { metadata ->
+                            runTask {
+                                auth.signUpContractor(email, password, metadata)
+                                "Contractor application submitted. Check your email to confirm the account."
+                            }
+                        }
+                    )
                     else -> NativeAuthScreen(
                         role = selectedRole ?: "customer", screen = screen,
                         email = email, onEmail = { email = it }, password = password, onPassword = { password = it },
@@ -1054,6 +1067,233 @@ private fun NativeContractorProfile(
                 }
                 if (status.isNotBlank()) Text(status, color = Color(0xFF16734B), fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
                 if (error.isNotBlank()) Text(error, color = Color(0xFFB42318), fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
+            }
+        }
+    }
+}
+
+
+@Composable
+private fun NativeContractorRegistration(
+    email: String,
+    password: String,
+    auth: NativeAuthRepository,
+    io: java.util.concurrent.ExecutorService,
+    postToUi: ((() -> Unit) -> Unit),
+    busy: Boolean,
+    message: String,
+    success: Boolean,
+    onEmail: (String) -> Unit,
+    onPassword: (String) -> Unit,
+    onBack: () -> Unit,
+    onSubmit: (org.json.JSONObject) -> Unit
+) {
+    var loading by remember { mutableStateOf(true) }
+    var loadError by remember { mutableStateOf("") }
+    var fullName by remember { mutableStateOf("") }
+    var phone by remember { mutableStateOf("") }
+    var company by remember { mutableStateOf("") }
+    var address by remember { mutableStateOf("") }
+    var city by remember { mutableStateOf("") }
+    var state by remember { mutableStateOf("WA") }
+    var zip by remember { mutableStateOf("") }
+    var radius by remember { mutableStateOf("25") }
+    var hasLicense by remember { mutableStateOf("no") }
+    var licenseNumber by remember { mutableStateOf("") }
+    var licenseState by remember { mutableStateOf("WA") }
+    var licenseType by remember { mutableStateOf("") }
+    var workRole by remember { mutableStateOf("independent") }
+    var insuranceAgency by remember { mutableStateOf("") }
+    var insurancePhone by remember { mutableStateOf("") }
+    var insuranceExpiration by remember { mutableStateOf("") }
+    var professionSearch by remember { mutableStateOf("") }
+    var serviceCatalog by remember { mutableStateOf(org.json.JSONArray()) }
+    var professionCatalog by remember { mutableStateOf(org.json.JSONArray()) }
+    var categoryMap by remember { mutableStateOf(org.json.JSONArray()) }
+    var rules by remember { mutableStateOf(org.json.JSONArray()) }
+    var selectedCategories by remember { mutableStateOf(setOf<String>()) }
+    var selectedProfessions by remember { mutableStateOf(setOf<String>()) }
+    var agree by remember { mutableStateOf(false) }
+    var conditionalAck by remember { mutableStateOf(false) }
+    var unverifiedAck by remember { mutableStateOf(false) }
+    var localError by remember { mutableStateOf("") }
+
+    LaunchedEffect(Unit) {
+        io.execute {
+            val result = runCatching {
+                Triple(auth.loadServiceCatalog(), auth.loadProfessionCatalog(), auth.loadServiceCategoryProfessionMap())
+            }
+            postToUi {
+                loading = false
+                result.onSuccess { serviceCatalog = it.first; professionCatalog = it.second; categoryMap = it.third }
+                    .onFailure { loadError = it.message ?: "Could not load contractor registration catalog." }
+            }
+        }
+    }
+
+    Column(Modifier.fillMaxSize().background(Paper).verticalScroll(rememberScrollState()).padding(18.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onBack) { Icon(Icons.Outlined.ArrowBack, "Back", tint = Ink) }
+            Text("ZELPX · CONTRACTOR APPLICATION", color = Orange, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
+        }
+        Text("Create your contractor account", color = Ink, fontSize = 25.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(vertical = 12.dp))
+        Surface(color = White, shape = RoundedCornerShape(20.dp), border = androidx.compose.foundation.BorderStroke(1.dp, Line), modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp)) {
+                NativeField("Full name", fullName, { fullName = it })
+                NativeField("Phone number", phone, { phone = it })
+                NativeField("Company name", company, { company = it })
+                NativeField("Company email", email, onEmail)
+                NativeField("Password (8 characters minimum)", password, onPassword, true)
+                Divider(color = Line, modifier = Modifier.padding(vertical = 12.dp))
+                Text("Business location", color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                NativeField("Street address", address, { address = it })
+                NativeField("City", city, { city = it })
+                NativeField("State abbreviation", state, { state = it.uppercase().take(2) })
+                NativeField("5-digit ZIP code", zip, { zip = it.filter(Char::isDigit).take(5) })
+                NativeField("Service radius (10, 25, 50, 100, 150, 250 miles)", radius, { radius = it })
+                Divider(color = Line, modifier = Modifier.padding(vertical = 12.dp))
+                Text("License and insurance", color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(selected = hasLicense == "yes", onClick = { hasLicense = "yes" }, label = { Text("I have a license") })
+                    FilterChip(selected = hasLicense == "no", onClick = { hasLicense = "no" }, label = { Text("No license") })
+                }
+                if (hasLicense == "yes") {
+                    NativeField("License number", licenseNumber, { licenseNumber = it })
+                    NativeField("License issuing state", licenseState, { licenseState = it.uppercase().take(2) })
+                    NativeField("License type", licenseType, { licenseType = it })
+                    NativeField("Insurance agency", insuranceAgency, { insuranceAgency = it })
+                    NativeField("Insurance agent phone", insurancePhone, { insurancePhone = it })
+                    NativeField("Insurance expiration date (YYYY-MM-DD)", insuranceExpiration, { insuranceExpiration = it })
+                }
+                Divider(color = Line, modifier = Modifier.padding(vertical = 12.dp))
+                Text("Work types and state requirements", color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Text("Select the state where you will perform work. Review the licensing rules before submitting.", color = Muted, fontSize = 12.sp)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    NativeField("Work state", state, { state = it.uppercase().take(2) })
+                    Spacer(Modifier.width(8.dp))
+                    Button(enabled = state.matches(Regex("[A-Z]{2}")) && !loading, onClick = {
+                        loading = true
+                        io.execute {
+                            val result = runCatching { auth.loadRoleEligibilityRules(state, workRole) }
+                            postToUi { loading = false; result.onSuccess { rules = it }.onFailure { loadError = it.message ?: "Could not load state rules." } }
+                        }
+                    }) { Text("Load rules") }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(selected = workRole == "independent", onClick = {
+                        workRole = "independent"
+                        io.execute { val result = runCatching { auth.loadRoleEligibilityRules(state, "independent") }; postToUi { result.onSuccess { rules = it } } }
+                    }, label = { Text("Independent") })
+                    FilterChip(selected = workRole == "employee", onClick = {
+                        workRole = "employee"
+                        io.execute { val result = runCatching { auth.loadRoleEligibilityRules(state, "employee") }; postToUi { result.onSuccess { rules = it } } }
+                    }, label = { Text("Employee") })
+                }
+                Text("Select service categories", color = Ink, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
+                if (loading) CircularProgressIndicator(color = Orange, modifier = Modifier.size(24.dp))
+                serviceCatalog.let { catalog ->
+                    for (i in 0 until catalog.length()) {
+                        val item = catalog.optJSONObject(i) ?: continue
+                        val id = item.optString("id")
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Checkbox(checked = id in selectedCategories, onCheckedChange = { checked ->
+                                selectedCategories = if (checked) selectedCategories + id else selectedCategories - id
+                            })
+                            Text(item.optString("name"), color = Ink, fontSize = 13.sp)
+                        }
+                    }
+                }
+                Text("Select professions", color = Ink, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
+                NativeField("Search professions", professionSearch, { professionSearch = it })
+                val visible = (0 until professionCatalog.length()).mapNotNull { professionCatalog.optJSONObject(it) }
+                    .filter { (it.optString("profession_name") + " " + it.optString("category_name")).contains(professionSearch, true) }
+                visible.forEach { profession ->
+                    val id = profession.optString("id")
+                    val rule = (0 until rules.length()).mapNotNull { rules.optJSONObject(it) }.firstOrNull { it.optString("profession_id") == id }
+                    val label = when (rule?.optString("requirement_status")) {
+                        "not_required" -> "No individual license identified for this limited scope"
+                        "required" -> "License / credential required"
+                        "conditional" -> "Conditional / employer supervision"
+                        "local_only" -> "Local review required"
+                        else -> "Not yet verified"
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(checked = id in selectedProfessions, onCheckedChange = { checked ->
+                            selectedProfessions = if (checked) selectedProfessions + id else selectedProfessions - id
+                        })
+                        Column {
+                            Text(profession.optString("profession_name"), color = Ink, fontSize = 13.sp)
+                            Text(label, color = Muted, fontSize = 10.sp)
+                        }
+                    }
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(checked = conditionalAck, onCheckedChange = { conditionalAck = it })
+                    Text("I will obtain required licenses, registrations, permits or employer supervision before accepting work.", color = Muted, fontSize = 11.sp)
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(checked = unverifiedAck, onCheckedChange = { unverifiedAck = it })
+                    Text("I will verify unreviewed state, local and task-specific requirements before performing work.", color = Muted, fontSize = 11.sp)
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(checked = agree, onCheckedChange = { agree = it })
+                    Text("I have reviewed and accept the ZELPX work and licensing information.", color = Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                }
+                if (loadError.isNotBlank()) Text(loadError, color = Color(0xFFB42318), fontSize = 12.sp)
+                if (localError.isNotBlank()) Text(localError, color = Color(0xFFB42318), fontSize = 12.sp)
+                if (message.isNotBlank()) Text(message, color = if (success) Color(0xFF16734B) else Color(0xFFB42318), fontSize = 12.sp)
+                Button(enabled = !busy && !loading, onClick = {
+                    val radiusValue = radius.toIntOrNull()
+                    val selectedRules = selectedProfessions.mapNotNull { id ->
+                        (0 until rules.length()).mapNotNull { rules.optJSONObject(it) }.firstOrNull { it.optString("profession_id") == id }
+                    }
+                    val explicitlyRequiredWithoutLicense = selectedRules.filter { rule ->
+                        val eligibility = rule.optString("eligibility_status")
+                        eligibility == "individual_trade_credential_required" ||
+                            (workRole == "independent" && eligibility in listOf("contractor_license_or_registration_required", "employer_license_and_supervision", "conditional"))
+                    }
+                    val hasRequired = selectedRules.any { it.optString("requirement_status") == "required" || it.optString("requirement_status") == "conditional" }
+                    val hasUnverified = selectedRules.any { it.optString("requirement_status") in listOf("unverified", "local_only") } ||
+                        selectedCategories.any { categoryId ->
+                            (0 until categoryMap.length()).mapNotNull { categoryMap.optJSONObject(it) }
+                                .none { it.optString("category_id") == categoryId && it.optString("mapping_status") == "mapped" && it.optString("profession_id").isNotBlank() }
+                        }
+                    val expired = runCatching { java.time.LocalDate.parse(insuranceExpiration).isBefore(java.time.LocalDate.now()) }.getOrDefault(false)
+                    localError = when {
+                        email.isBlank() || !email.contains("@") || password.length < 8 -> "Enter a valid email and a password with at least 8 characters."
+                        fullName.isBlank() || phone.isBlank() || company.isBlank() || address.isBlank() || city.isBlank() || !state.matches(Regex("[A-Z]{2}")) || !zip.matches(Regex("[0-9]{5}")) -> "Complete your name, phone, company and valid business address."
+                        radiusValue !in listOf(10, 25, 50, 100, 150, 250) -> "Choose a valid service radius."
+                        selectedCategories.isEmpty() -> "Select at least one service category."
+                        explicitlyRequiredWithoutLicense.isNotEmpty() && hasLicense != "yes" -> "A current license or individual trade credential is required for one or more selected professions."
+                        hasRequired && (hasLicense != "yes" || licenseNumber.isBlank() || !licenseState.matches(Regex("[A-Z]{2}")) || licenseType.isBlank()) -> "Enter your license number, issuing state and type for the selected work."
+                        selectedRules.any { it.optString("requirement_status") == "conditional" } && !conditionalAck -> "Confirm the conditional licensing and supervision requirements."
+                        hasUnverified && !unverifiedAck -> "Confirm that you will verify unreviewed state and local requirements."
+                        workRole == "independent" && hasLicense == "yes" && (insuranceAgency.isBlank() || insurancePhone.isBlank() || insuranceExpiration.isBlank()) -> "Licensed independent contractors must provide current insurance agency, agent phone and expiration date."
+                        workRole == "independent" && hasLicense == "yes" && expired -> "Your insurance policy has expired. Enter a current expiration date."
+                        !agree -> "Accept the work and licensing information before creating your account."
+                        else -> ""
+                    }
+                    if (localError.isBlank()) {
+                        val metadata = org.json.JSONObject()
+                            .put("full_name", fullName.trim()).put("phone", phone.trim())
+                            .put("company_name", company.trim()).put("service_address", address.trim())
+                            .put("service_city", city.trim()).put("service_state", state)
+                            .put("service_zip_code", zip).put("service_radius_miles", radiusValue)
+                            .put("has_license", hasLicense == "yes")
+                            .put("license_number", if (hasLicense == "yes") licenseNumber.trim() else org.json.JSONObject.NULL)
+                            .put("license_state", if (hasLicense == "yes") licenseState else org.json.JSONObject.NULL)
+                            .put("license_type", if (hasLicense == "yes") licenseType.trim() else org.json.JSONObject.NULL)
+                            .put("insurance_agency_name", if (workRole == "independent") insuranceAgency.trim() else org.json.JSONObject.NULL)
+                            .put("insurance_agent_phone", if (workRole == "independent") insurancePhone.trim() else org.json.JSONObject.NULL)
+                            .put("insurance_expiration_date", if (workRole == "independent") insuranceExpiration else org.json.JSONObject.NULL)
+                            .put("zelpx_signup_profession_ids", org.json.JSONArray().also { arr -> selectedProfessions.forEach { arr.put(it) } })
+                            .put("zelpx_signup_service_category_ids", org.json.JSONArray().also { arr -> selectedCategories.forEach { arr.put(it) } })
+                            .put("zelpx_signup_work_role", workRole)
+                        onSubmit(metadata)
+                    }
+                }, modifier = Modifier.fillMaxWidth().padding(top = 14.dp).height(50.dp)) {
+                    Text(if (busy) "Creating account…" else "Submit contractor application")
+                }
             }
         }
     }
