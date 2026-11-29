@@ -1383,7 +1383,16 @@ private fun NativeContractorRegistration(
                 Text("Select professions", color = Ink, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
                 NativeField("Search professions", professionSearch, { professionSearch = it })
                 val visible = (0 until professionCatalog.length()).mapNotNull { professionCatalog.optJSONObject(it) }
-                    .filter { (it.optString("profession_name") + " " + it.optString("category_name")).contains(professionSearch, true) }
+                    .filter { profession ->
+                        val rule = (0 until rules.length()).mapNotNull { rules.optJSONObject(it) }.firstOrNull { it.optString("profession_id") == profession.optString("id") }
+                        val requirement = rule?.optString("requirement_status") ?: "unverified"
+                        val licenseMatch = when (hasLicense) {
+                            "yes" -> requirement in listOf("required", "conditional")
+                            "no" -> requirement == "not_required"
+                            else -> true
+                        }
+                        licenseMatch && (profession.optString("profession_name") + " " + profession.optString("category_name")).contains(professionSearch, true)
+                    }
                 visible.forEach { profession ->
                     val id = profession.optString("id")
                     val rule = (0 until rules.length()).mapNotNull { rules.optJSONObject(it) }.firstOrNull { it.optString("profession_id") == id }
