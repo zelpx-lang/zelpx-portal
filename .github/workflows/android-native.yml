@@ -22,6 +22,9 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.13"
+      - name: Configure stable Android debug signing key
+        run: |
+          base64 --decode android-native/zelpx-debug.keystore.b64 > android-native/zelpx-debug.keystore
       - name: Assemble unified ZELPX debug APK
         working-directory: android-native
         run: gradle :app:assembleDebug
