@@ -520,7 +520,13 @@ private fun NativeDashboard(
                         val item = leads.optJSONObject(i) ?: continue
                         val id = item.optString("id")
                         val title = item.optString("service_category").ifBlank { "Home service" }
+                        val haystack = (title + " " + item.optString("zip_code") + " " + item.optString("description") + " " + item.optString("urgency")).lowercase()
+                        if (leadSearch.isNotBlank() && !haystack.contains(leadSearch.trim().lowercase())) continue
                         val price = item.optLong("price_cents")
+                        val categoryKey = title.lowercase()
+                        val serviceSelected = categoryKey in selectedServiceNames
+                        val licenseEligible = categoryKey in licenseEligibleNames
+                        val canBuy = purchaseAllowed && serviceSelected && licenseEligible
                         Column {
                             NativeDataCard(
                                 title = title,
@@ -541,9 +547,9 @@ private fun NativeDashboard(
                                         }
                                     }
                                 },
-                                enabled = purchaseAllowed && item.optString("status") == "available",
+                                enabled = canBuy && item.optString("status") == "available",
                                 modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)
-                            ) { Text("Buy lead") }
+                            ) { Text(if (!serviceSelected) "Select this service in your profile" else if (!licenseEligible) "License review required" else "Buy exclusive lead") }
                         }
                     }
                 }
