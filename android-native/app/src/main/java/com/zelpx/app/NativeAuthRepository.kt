@@ -362,6 +362,8 @@ class NativeAuthRepository(context: Context) {
             ?: throw IllegalStateException("Could not read the selected photo.")
         require(bytes.isNotEmpty() && bytes.size <= 10 * 1024 * 1024) { "Photo must be 10 MB or smaller." }
         val userId = requireUserId()
+        val profileRows = request("/rest/v1/profiles?select=avatar_url&id=" + URLEncoder.encode("eq.$userId", "UTF-8"), null, "GET", validAccessToken()).optJSONArray("data")
+        val oldAvatarUrl = profileRows?.optJSONObject(0)?.optString("avatar_url").orEmpty()
         val objectPath = "$userId/avatar-" + System.currentTimeMillis() + ".$extension"
         val connection = (URL("$baseUrl/storage/v1/object/profile-photos/$objectPath").openConnection() as HttpURLConnection).apply {
             requestMethod = "POST"
@@ -385,6 +387,20 @@ class NativeAuthRepository(context: Context) {
         val publicUrl = "$baseUrl/storage/v1/object/public/profile-photos/$objectPath"
         request("/rest/v1/profiles?id=" + URLEncoder.encode("eq.$userId", "UTF-8"),
             JSONObject().put("avatar_url", publicUrl), "PATCH", validAccessToken())
+        val storagePrefix = "$baseUrl/storage/v1/object/public/profile-photos/"
+        if (oldAvatarUrl.startsWith(storagePrefix)) {
+            val oldPath = oldAvatarUrl.removePrefix(storagePrefix).substringBefore("?")
+            if (oldPath.isNotBlank() && oldPath.startsWith("$userId/")) {
+                val delete = (URL("$baseUrl/storage/v1/object/profile-photos/" + oldPath).openConnection() as HttpURLConnection).apply {
+                    requestMethod = "DELETE"
+                    connectTimeout = 15000
+                    readTimeout = 15000
+                    setRequestProperty("apikey", publishableKey)
+                    setRequestProperty("Authorization", "Bearer " + validAccessToken())
+                }
+                try { if (delete.responseCode !in 200..299) delete.errorStream?.close() } finally { delete.disconnect() }
+            }
+        }
         return publicUrl
     }
 
