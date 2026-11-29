@@ -654,7 +654,15 @@ private fun NativeDashboard(
                                 append("\n\nAdditional customer notes:\n")
                                 append(descriptionParts.second)
                             }
+                            val packageServices = item.optJSONArray("package_services")
+                            if (packageServices != null && packageServices.length() > 0) {
+                                append("\n\nPackage services: ")
+                                append((0 until packageServices.length()).map { packageServices.optString(it) }.filter { it.isNotBlank() }.joinToString(", "))
+                            }
                         }
+                        val postedDate = item.optString("created_at").takeIf { it.isNotBlank() }?.let {
+                            runCatching { java.text.SimpleDateFormat("MMM d, yyyy", java.util.Locale.US).format(java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", java.util.Locale.US).parse(it) ?: java.util.Date()) }.getOrNull()
+                        }.orEmpty()
                         val categoryKey = title.lowercase()
                         val serviceSelected = categoryKey in selectedServiceNames
                         val licenseEligible = categoryKey in licenseEligibleNames
@@ -662,7 +670,7 @@ private fun NativeDashboard(
                         Column {
                             NativeDataCard(
                                 title = title,
-                                subtitle = item.optString("service_state") + " · " + item.optString("zip_code"),
+                                subtitle = listOf(item.optString("service_state"), "ZIP " + item.optString("zip_code"), item.optString("urgency").uppercase(), item.optString("status").uppercase(), postedDate).filter { it.isNotBlank() }.joinToString(" · "),
                                 details = visibleDescription,
                                 trailing = "$" + String.format("%.2f", price / 100.0)
                             )
