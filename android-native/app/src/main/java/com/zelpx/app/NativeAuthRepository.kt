@@ -4,6 +4,7 @@ import android.content.Context
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
+import android.net.Uri
 import java.net.URLEncoder
 import java.io.OutputStreamWriter
 
@@ -50,6 +51,32 @@ class NativeAuthRepository(context: Context) {
         val body = JSONObject().put("provider", provider)
         if (isAccessToken) body.put("access_token", token) else body.put("id_token", token)
         return saveSession(request("/auth/v1/token?grant_type=id_token", body, "POST"))
+    }
+
+    fun createFacebookOAuthUrl(role: String): String {
+        require(role == "customer" || role == "contractor") { "Choose an account type first." }
+        val random = java.security.SecureRandom()
+        val bytes = ByteArray(32).also { random.nextBytes(it) }
+        val verifier = android.util.Base64.encodeToString(bytes, android.util.Base64.URL_SAFE or android.util.Base64.NO_WRAP or android.util.Base64.NO_PADDING)
+        val digest = java.security.MessageDigest.getInstance("SHA-256").digest(verifier.toByteArray(Charsets.US_ASCII))
+        val challenge = android.util.Base64.encodeToString(digest, android.util.Base64.URL_SAFE or android.util.Base64.NO_WRAP or android.util.Base64.NO_PADDING)
+        prefs.edit().putString("oauth_code_verifier", verifier).putString("oauth_pending_role", role).apply()
+        return Uri.Builder().scheme("https").authority("zsrnjkndgbchfxibxiyd.supabase.co")
+            .path("/auth/v1/authorize").appendQueryParameter("provider", "facebook")
+            .appendQueryParameter("redirect_to", "com.zelpx.mobile://auth/callback")
+            .appendQueryParameter("code_challenge", challenge)
+            .appendQueryParameter("code_challenge_method", "s256").build().toString()
+    }
+
+    @Synchronized fun exchangeFacebookOAuthCode(code: String): Pair<AuthResult, String> {
+        require(code.isNotBlank()) { "Facebook authorization did not return a code." }
+        val verifier = prefs.getString("oauth_code_verifier", null)
+            ?: throw IllegalStateException("The sign-in session expired. Please try Facebook sign-in again.")
+        val role = prefs.getString("oauth_pending_role", null) ?: "customer"
+        val result = saveSession(request("/auth/v1/token?grant_type=pkce",
+            JSONObject().put("auth_code", code).put("code_verifier", verifier), "POST"))
+        prefs.edit().remove("oauth_code_verifier").remove("oauth_pending_role").apply()
+        return Pair(result, role)
     }
 
     @Synchronized fun signInWithPassword(email: String, password: String): AuthResult {
