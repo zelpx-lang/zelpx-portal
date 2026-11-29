@@ -135,6 +135,8 @@ class NativeAuthRepository(context: Context) {
             .put("insurance_agency_name", metadata.opt("insurance_agency_name") ?: JSONObject.NULL)
             .put("insurance_agent_phone", metadata.opt("insurance_agent_phone") ?: JSONObject.NULL)
             .put("insurance_expiration_date", metadata.opt("insurance_expiration_date") ?: JSONObject.NULL)
+            .put("service_latitude", metadata.opt("service_latitude") ?: JSONObject.NULL)
+            .put("service_longitude", metadata.opt("service_longitude") ?: JSONObject.NULL)
         request("/rest/v1/contractors?id=" + URLEncoder.encode("eq.$contractorId", "UTF-8"), contractorUpdate, "PATCH", validAccessToken())
 
         val existing = request("/rest/v1/contractor_service_categories?select=category_id&contractor_id=" +
