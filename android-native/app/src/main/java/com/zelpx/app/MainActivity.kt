@@ -5,7 +5,6 @@ import android.content.pm.PackageManager
 import android.graphics.Color as AndroidColor
 import android.os.Build
 import android.os.Bundle
-import android.content.Intent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
@@ -13,56 +12,183 @@ import androidx.core.content.ContextCompat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.ArrowForward
-import androidx.compose.material.icons.outlined.Build
-import androidx.compose.material.icons.outlined.HomeRepairService
-import androidx.compose.material.icons.outlined.LocationOn
-import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material.icons.outlined.Shield
-import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import java.util.concurrent.Executors
 
 private val Paper = Color(0xFFF5F2EC)
 private val Ink = Color(0xFF171816)
 private val Orange = Color(0xFFF36B38)
 private val Muted = Color(0xFF77746D)
 private val Line = Color(0xFFE7E1D8)
-private val White = Color(0xFFFFFFFF)
+private val White = Color.White
 
 class MainActivity : ComponentActivity() {
     private val notificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    private val io = Executors.newSingleThreadExecutor()
+    private lateinit var auth: NativeAuthRepository
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        auth = NativeAuthRepository(this)
         window.statusBarColor = AndroidColor.rgb(245,242,236)
         window.navigationBarColor = AndroidColor.rgb(245,242,236)
         window.decorView.systemUiVisibility = android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or android.view.View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
         if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
         setContent {
             MaterialTheme(colorScheme = lightColorScheme(primary = Orange, background = Paper, surface = White, onSurface = Ink)) {
-                ZELPXHome(
-                    onCustomer = { openPortal("/customer") },
-                    onContractor = { openPortal("/contractor") },
-                    onBrowse = { openPortal("/browse-jobs") }
-                )
+                var selectedRole by remember { mutableStateOf<String?>(null) }
+                var screen by remember { mutableStateOf("home") }
+                var busy by remember { mutableStateOf(false) }
+                var message by remember { mutableStateOf("") }
+                var success by remember { mutableStateOf(false) }
+                var email by remember { mutableStateOf("") }
+                var password by remember { mutableStateOf("") }
+                var fullName by remember { mutableStateOf("") }
+                var phone by remember { mutableStateOf("") }
+                var loggedInRole by remember { mutableStateOf<String?>(null) }
+
+                fun runTask(action: () -> String) {
+                    busy = true; message = ""; success = false
+                    io.execute {
+                        val result = runCatching(action)
+                        runOnUiThread {
+                            busy = false
+                            result.onSuccess { message = it; success = true }
+                                .onFailure { message = it.message ?: "Something went wrong. Please try again."; success = false }
+                        }
+                    }
+                }
+
+                when {
+                    loggedInRole != null -> NativeDashboard(loggedInRole!!, auth.currentEmail().orEmpty(), {
+                        runTask { auth.signOut(); loggedInRole = null; selectedRole = null; screen = "home"; "Signed out." }
+                    })
+                    screen == "home" -> ZELPXHome(
+                        onCustomer = { selectedRole = "customer"; screen = "login"; message = "" },
+                        onContractor = { selectedRole = "contractor"; screen = "login"; message = "" },
+                        onBrowse = { selectedRole = "customer"; screen = "login"; message = "Sign in as a customer to continue to ZELPX services." }
+                    )
+                    else -> NativeAuthScreen(
+                        role = selectedRole ?: "customer", screen = screen,
+                        email = email, onEmail = { email = it }, password = password, onPassword = { password = it },
+                        fullName = fullName, onFullName = { fullName = it }, phone = phone, onPhone = { phone = it },
+                        busy = busy, message = message, success = success,
+                        onBack = { screen = "home"; message = "" },
+                        onForgot = { screen = "forgot"; message = "" },
+                        onRegister = { screen = "register"; message = "" },
+                        onLogin = {
+                            val role = selectedRole ?: "customer"
+                            runTask {
+                                auth.signInWithPassword(email, password)
+                                val actualRole = auth.currentProfileRole()
+                                if (actualRole != role) {
+                                    auth.signOut()
+                                    throw IllegalStateException(if (actualRole == "admin") "Administrator accounts can only use the administrator website." else "This account is not registered as a $role account.")
+                                }
+                                runOnUiThread { loggedInRole = role }
+                                "Welcome to ZELPX."
+                            }
+                        },
+                        onCreateCustomer = {
+                            runTask {
+                                auth.signUpCustomer(email, password, fullName, phone)
+                                "Registration submitted. Check your email to confirm your account, then sign in."
+                            }
+                        },
+                        onReset = { runTask { auth.sendPasswordReset(email); "Password reset email sent. Check your inbox and spam folder." } },
+                        onSwitchRole = { selectedRole = if (selectedRole == "customer") "contractor" else "customer"; screen = "login"; message = "" }
+                    )
+                }
             }
         }
     }
-    private fun openPortal(path: String) {
-        startActivity(Intent(this, PortalActivity::class.java).putExtra("path", path))
+
+    override fun onDestroy() { io.shutdown(); super.onDestroy() }
+}
+
+@Composable
+private fun NativeAuthScreen(
+    role: String, screen: String,
+    email: String, onEmail: (String) -> Unit, password: String, onPassword: (String) -> Unit,
+    fullName: String, onFullName: (String) -> Unit, phone: String, onPhone: (String) -> Unit,
+    busy: Boolean, message: String, success: Boolean,
+    onBack: () -> Unit, onForgot: () -> Unit, onRegister: () -> Unit,
+    onLogin: () -> Unit, onCreateCustomer: () -> Unit, onReset: () -> Unit, onSwitchRole: () -> Unit
+) {
+    val customer = role == "customer"
+    Column(Modifier.fillMaxSize().background(Paper).verticalScroll(rememberScrollState()).padding(horizontal = 22.dp, vertical = 18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onBack) { Icon(Icons.Outlined.ArrowBack, "Back", tint = Ink) }
+            Text("ZELPX", color = Ink, fontSize = 21.sp, fontWeight = FontWeight.Black, letterSpacing = 3.sp)
+        }
+        Spacer(Modifier.height(28.dp))
+        Text(if (customer) "CUSTOMER ACCOUNT" else "CONTRACTOR ACCOUNT", color = Orange, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.4.sp)
+        Text(when (screen) { "forgot" -> "Reset your password"; "register" -> "Create your account"; else -> "Welcome back" }, color = Ink, fontSize = 28.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp))
+        Text(when (screen) {
+            "forgot" -> "We’ll send a secure password reset link to your email."
+            "register" -> if (customer) "Create a ZELPX customer account." else "Contractor registration will be added as a complete native flow."
+            else -> if (customer) "Sign in to manage your home projects." else "Sign in to access your contractor account."
+        }, color = Muted, fontSize = 14.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp, bottom = 24.dp))
+        Surface(color = White, shape = RoundedCornerShape(24.dp), border = androidx.compose.foundation.BorderStroke(1.dp, Line), modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(20.dp)) {
+                if (screen == "register" && customer) {
+                    NativeField("Full name", fullName, onFullName)
+                    NativeField("Phone number", phone, onPhone)
+                }
+                NativeField("Email address", email, onEmail)
+                if (screen != "forgot") NativeField("Password", password, onPassword, true)
+                if (screen == "login") TextButton(onClick = onForgot, modifier = Modifier.align(Alignment.End)) { Text("Forgot password?", color = Orange) }
+                if (screen == "register" && !customer) Text("The full contractor application requires business details, work location, license status, and selected services. This registration is not enabled until those native fields and checks are connected.", color = Muted, fontSize = 13.sp, lineHeight = 19.sp, modifier = Modifier.padding(top = 12.dp))
+                Button(
+                    onClick = when (screen) { "forgot" -> onReset; "register" -> if (customer) onCreateCustomer else ({ }); else -> onLogin },
+                    enabled = !busy && (screen != "register" || customer),
+                    modifier = Modifier.fillMaxWidth().padding(top = 14.dp).height(50.dp), shape = RoundedCornerShape(14.dp)
+                ) {
+                    Text(if (busy) "Please wait…" else when (screen) { "forgot" -> "Send reset link"; "register" -> "Create account"; else -> "Sign in" }, fontWeight = FontWeight.Bold)
+                    if (!busy) { Spacer(Modifier.width(8.dp)); Icon(Icons.Outlined.ArrowForward, null, modifier = Modifier.size(17.dp)) }
+                }
+                if (message.isNotBlank()) Text(message, color = if (success) Color(0xFF16734B) else Color(0xFFB42318), fontSize = 13.sp, lineHeight = 19.sp, modifier = Modifier.padding(top = 14.dp))
+            }
+        }
+        if (screen == "login") TextButton(onClick = onRegister, modifier = Modifier.padding(top = 10.dp)) { Text("Create an account", color = Orange, fontWeight = FontWeight.Bold) }
+        if (screen == "register" || screen == "forgot") TextButton(onClick = onBack) { Text("Back to home", color = Muted) }
+        TextButton(onClick = onSwitchRole, modifier = Modifier.padding(top = 4.dp)) { Text(if (customer) "I’m a contractor" else "I’m a customer", color = Muted) }
+    }
+}
+
+@Composable
+private fun NativeField(label: String, value: String, onValue: (String) -> Unit, password: Boolean = false) {
+    Column(Modifier.padding(bottom = 10.dp)) {
+        Text(label.uppercase(), color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = .8.sp)
+        OutlinedTextField(value, onValue, modifier = Modifier.fillMaxWidth().padding(top = 6.dp), singleLine = true, shape = RoundedCornerShape(13.dp),
+            visualTransformation = if (password) PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None)
+    }
+}
+
+@Composable
+private fun NativeDashboard(role: String, email: String, onSignOut: () -> Unit) {
+    Column(Modifier.fillMaxSize().background(Paper).padding(22.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+        Text("ZELPX", color = Ink, fontSize = 27.sp, fontWeight = FontWeight.Black, letterSpacing = 3.sp)
+        Spacer(Modifier.height(18.dp))
+        Text(if (role == "customer") "Customer account" else "Contractor account", color = Ink, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+        Text(email, color = Muted, fontSize = 13.sp, modifier = Modifier.padding(top = 7.dp))
+        Spacer(Modifier.height(18.dp))
+        Text("Secure native sign-in is connected. The full native " + (if (role == "customer") "customer" else "contractor") + " dashboard is the next implementation stage.", color = Muted, fontSize = 14.sp, lineHeight = 21.sp, textAlign = TextAlign.Center)
+        Button(onClick = onSignOut, modifier = Modifier.fillMaxWidth().padding(top = 24.dp)) { Text("Sign out") }
     }
 }
 
@@ -70,172 +196,43 @@ class MainActivity : ComponentActivity() {
 private fun ZELPXHome(onCustomer: () -> Unit, onContractor: () -> Unit, onBrowse: () -> Unit) {
     Surface(color = Paper, modifier = Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
-            Row(
-                Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 18.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Box(Modifier.size(38.dp).clip(RoundedCornerShape(12.dp)).background(Orange), contentAlignment = Alignment.Center) {
-                        Text("Z", color = White, fontSize = 25.sp, fontWeight = FontWeight.Black)
-                    }
-                    Column {
-                        Text("ZELPX", color = Ink, fontSize = 23.sp, fontWeight = FontWeight.Black, letterSpacing = 2.4.sp)
-                        Text("HOME PROJECTS, MADE SIMPLE", color = Muted, fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.05.sp)
-                    }
-                }
-                Surface(color = White, shape = CircleShape, border = androidx.compose.foundation.BorderStroke(1.dp, Line)) {
-                    Row(Modifier.padding(horizontal = 11.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                        Icon(Icons.Outlined.LocationOn, null, tint = Orange, modifier = Modifier.size(14.dp))
-                        Text("LOCAL PROS", color = Ink, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = .6.sp)
-                    }
-                }
-            }
-
-            HeroCard(onBrowse)
-            Spacer(Modifier.height(22.dp))
-
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("YOUR PROJECT. YOUR CHOICE.", color = Orange, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.35.sp)
+            Row(Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 18.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("ZELPX", color = Ink, fontSize = 24.sp, fontWeight = FontWeight.Black, letterSpacing = 3.sp)
                 Spacer(Modifier.weight(1f))
-                Icon(Icons.Outlined.Shield, null, tint = Muted, modifier = Modifier.size(15.dp))
-                Text(" Built for confidence", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Medium)
+                Text("LOCAL PROS", color = Orange, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp)
             }
-            Text("How would you like to use ZELPX?", color = Ink, fontSize = 25.sp, lineHeight = 30.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp, bottom = 14.dp))
-
-            AudienceCard(
-                eyebrow = "FOR HOMEOWNERS",
-                title = "I need a pro",
-                description = "Tell us about your project and connect with professionals.",
-                action = "Continue as customer",
-                icon = { Icon(Icons.Outlined.HomeRepairService, null, tint = Orange, modifier = Modifier.size(23.dp)) },
-                onClick = onCustomer,
-                dark = false
-            )
-            Spacer(Modifier.height(11.dp))
-            AudienceCard(
-                eyebrow = "FOR SERVICE PROFESSIONALS",
-                title = "I’m a contractor",
-                description = "Find new opportunities and grow your business with ZELPX.",
-                action = "Sign in or create account",
-                icon = { Icon(Icons.Outlined.Build, null, tint = Color(0xFFFFB18C), modifier = Modifier.size(23.dp)) },
-                onClick = onContractor,
-                dark = true
-            )
-
-            Spacer(Modifier.height(27.dp))
-            Text("A BETTER WAY TO GET IT DONE", color = Orange, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.4.sp)
-            Text("From idea to done.", color = Ink, fontSize = 26.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 7.dp, bottom = 14.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                BenefitCard("01", "Post your project", "Share what needs to be done.", Modifier.weight(1f))
-                BenefitCard("02", "Meet local pros", "Explore the right service options.", Modifier.weight(1f))
-                BenefitCard("03", "Choose with confidence", "Move forward on your terms.", Modifier.weight(1f))
-            }
-
-            Spacer(Modifier.height(24.dp))
-            Surface(color = Color(0xFFFFE9DE), shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
-                Row(Modifier.padding(17.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(42.dp).clip(CircleShape).background(White), contentAlignment = Alignment.Center) {
-                        Icon(Icons.Outlined.Search, null, tint = Orange, modifier = Modifier.size(21.dp))
-                    }
-                    Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                        Text("Explore home services", color = Ink, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                        Text("Browse the services available on ZELPX", color = Muted, fontSize = 11.sp, lineHeight = 16.sp)
-                    }
-                    IconButton(onClick = onBrowse) {
-                        Icon(Icons.Outlined.ArrowForward, "Explore services", tint = Orange)
-                    }
+            Surface(color = Ink, shape = RoundedCornerShape(28.dp), modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(24.dp)) {
+                    Text("THE LOCAL HOME SERVICE MARKETPLACE", color = Color(0xFFFFB18C), fontSize = 9.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp)
+                    Text("Make your next home project happen.", color = White, fontSize = 32.sp, lineHeight = 37.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 18.dp))
+                    Text("Discover local professionals for the work that matters at home.", color = Color(0xFFE7DCD4), fontSize = 14.sp, modifier = Modifier.padding(top = 12.dp))
+                    Button(onClick = onBrowse, modifier = Modifier.padding(top = 18.dp)) { Text("Explore services") }
                 }
             }
-
-            Spacer(Modifier.height(24.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Outlined.Star, null, tint = Orange, modifier = Modifier.size(13.dp))
-                Text("  ZELPX  ·  LOCAL CONNECTIONS, BETTER PROJECTS", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = .65.sp)
-            }
-            Text("Find trusted local pros for your home projects.", color = Muted, fontSize = 11.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 7.dp, bottom = 28.dp))
+            Text("How would you like to use ZELPX?", color = Ink, fontSize = 24.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 25.dp, bottom = 14.dp))
+            AudienceCard("FOR HOMEOWNERS", "I need a pro", "Post a project and connect with professionals.", "Continue as customer", onCustomer, false)
+            Spacer(Modifier.height(12.dp))
+            AudienceCard("FOR SERVICE PROFESSIONALS", "I’m a contractor", "Find new opportunities and grow your business.", "Continue as contractor", onContractor, true)
+            Text("A BETTER WAY TO GET IT DONE", color = Orange, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.3.sp, modifier = Modifier.padding(top = 28.dp))
+            Text("From idea to done.", color = Ink, fontSize = 25.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 7.dp))
+            Text("Trusted local connections for better home projects.", color = Muted, fontSize = 13.sp, modifier = Modifier.padding(top = 7.dp, bottom = 30.dp))
         }
     }
 }
 
 @Composable
-private fun HeroCard(onBrowse: () -> Unit) {
-    Box(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(30.dp))
-            .background(Brush.linearGradient(listOf(Color(0xFF24231F), Color(0xFF493126), Color(0xFF9A492D))))
-    ) {
-        Box(Modifier.size(190.dp).align(Alignment.TopEnd).offset(x = 55.dp, y = (-55).dp).clip(CircleShape).background(Color(0x22FFFFFF)))
-        Box(Modifier.size(125.dp).align(Alignment.BottomEnd).offset(x = 24.dp, y = 35.dp).clip(CircleShape).background(Color(0x22F36B38)))
-        Column(Modifier.padding(horizontal = 23.dp, vertical = 25.dp)) {
-            Surface(color = Color(0x24FFFFFF), shape = CircleShape) {
-                Row(Modifier.padding(horizontal = 11.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(6.dp).clip(CircleShape).background(Color(0xFFFFB18C)))
-                    Text("  THE LOCAL HOME SERVICE MARKETPLACE", color = Color(0xFFFFD5C2), fontSize = 8.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = .85.sp)
-                }
-            }
-            Spacer(Modifier.height(20.dp))
-            Text("Make your next\\nhome project happen.", color = White, fontSize = 34.sp, lineHeight = 37.sp, fontWeight = FontWeight.Black, letterSpacing = (-1.2).sp)
-            Text("Discover local professionals for the work that matters at home.", color = Color(0xFFE7DCD4), fontSize = 14.sp, lineHeight = 21.sp, modifier = Modifier.padding(top = 12.dp))
-            Spacer(Modifier.height(20.dp))
-            Button(
-                onClick = onBrowse,
-                shape = RoundedCornerShape(14.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = Orange, contentColor = White),
-                contentPadding = PaddingValues(horizontal = 17.dp, vertical = 13.dp)
-            ) {
-                Text("Explore services", fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                Spacer(Modifier.width(10.dp))
-                Icon(Icons.Outlined.ArrowForward, null, modifier = Modifier.size(17.dp))
-            }
-        }
-    }
-}
-
-@Composable
-private fun AudienceCard(
-    eyebrow: String,
-    title: String,
-    description: String,
-    action: String,
-    icon: @Composable () -> Unit,
-    onClick: () -> Unit,
-    dark: Boolean
-) {
+private fun AudienceCard(eyebrow: String, title: String, description: String, action: String, onClick: () -> Unit, dark: Boolean) {
     val bg = if (dark) Ink else White
-    val primary = if (dark) White else Ink
-    val secondary = if (dark) Color(0xFFC9C5BE) else Muted
     Surface(color = bg, shape = RoundedCornerShape(22.dp), border = if (dark) null else androidx.compose.foundation.BorderStroke(1.dp, Line), modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(18.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(43.dp).clip(RoundedCornerShape(14.dp)).background(if (dark) Color(0xFF3B302B) else Color(0xFFFFEEE6)), contentAlignment = Alignment.Center) { icon() }
-                Spacer(Modifier.width(11.dp))
-                Column {
-                    Text(eyebrow, color = if (dark) Color(0xFFFFB18C) else Orange, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.05.sp)
-                    Text(title, color = primary, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 2.dp))
-                }
-            }
-            Text(description, color = secondary, fontSize = 12.sp, lineHeight = 18.sp, modifier = Modifier.padding(top = 12.dp, bottom = 15.dp))
-            Button(
-                onClick = onClick,
-                modifier = Modifier.fillMaxWidth().height(48.dp),
-                shape = RoundedCornerShape(13.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = if (dark) Orange else Ink, contentColor = White)
-            ) {
-                Text(action, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+            Text(eyebrow, color = Orange, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp)
+            Text(title, color = if (dark) White else Ink, fontSize = 21.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 5.dp))
+            Text(description, color = if (dark) Color(0xFFC9C5BE) else Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp, bottom = 14.dp))
+            Button(onClick = onClick, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Orange)) {
+                Text(action, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.width(8.dp))
                 Icon(Icons.Outlined.ArrowForward, null, modifier = Modifier.size(16.dp))
             }
-        }
-    }
-}
-
-@Composable
-private fun BenefitCard(number: String, title: String, description: String, modifier: Modifier = Modifier) {
-    Surface(color = Color(0xFFECE8E0), shape = RoundedCornerShape(16.dp), modifier = modifier) {
-        Column(Modifier.padding(11.dp)) {
-            Text(number, color = Orange, fontSize = 10.sp, fontWeight = FontWeight.Black)
-            Text(title, color = Ink, fontSize = 12.sp, lineHeight = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
-            Text(description, color = Muted, fontSize = 10.sp, lineHeight = 14.sp, modifier = Modifier.padding(top = 5.dp))
         }
     }
 }
