@@ -265,6 +265,75 @@ class NativeAuthRepository(context: Context) {
             URLEncoder.encode("eq.$contractorId", "UTF-8"), null, "GET", requireToken()).optJSONArray("data") ?: org.json.JSONArray()
     }
 
+
+    data class ContractorLeadAccess(val selectedCategoryNames: Set<String>, val eligibleCategoryNames: Set<String>)
+
+    fun contractorLeadCategoryAccess(): ContractorLeadAccess {
+        val token = requireToken()
+        val contractorBundle = loadContractorProfile()
+        val contractor = contractorBundle.optJSONObject("contractor") ?: JSONObject()
+        val contractorId = contractor.optString("id").ifBlank { currentContractorId() }
+        val selectedRows = loadContractorServiceCategoryIds()
+        val selectedIds = (0 until selectedRows.length()).mapNotNull { selectedRows.optJSONObject(it)?.optString("category_id")?.takeIf(String::isNotBlank) }.toSet()
+        val additional = request("/rest/v1/contractor_state_licenses?select=state_code,review_status&contractor_id=" +
+            URLEncoder.encode("eq.$contractorId", "UTF-8") + "&review_status=eq.verified", null, "GET", token).optJSONArray("data") ?: org.json.JSONArray()
+        val verifiedAdditionalStates = (0 until additional.length()).mapNotNull { additional.optJSONObject(it)?.optString("state_code") }
+        val states = listOf(contractor.optString("service_state"), contractor.optString("license_state"), contractor.optString("license_state_2")) +
+            verifiedAdditionalStates
+        val stateCodes = states.map { it.trim().uppercase() }.filter { it.matches(Regex("[A-Z]{2}")) }.distinct()
+        val maps = request("/rest/v1/service_category_profession_map?select=category_id,profession_id,mapping_status&mapping_status=eq.mapped", null, "GET", token).optJSONArray("data") ?: org.json.JSONArray()
+        val categories = loadServiceCatalog()
+        val categoryNames = mutableMapOf<String, String>()
+        for (i in 0 until categories.length()) {
+            val item = categories.optJSONObject(i) ?: continue
+            categoryNames[item.optString("id")] = item.optString("name")
+        }
+        val eligibleIds = mutableSetOf<String>()
+        val professionIds = (0 until maps.length()).mapNotNull { maps.optJSONObject(it)?.optString("profession_id")?.takeIf(String::isNotBlank) }.distinct()
+        if (professionIds.isNotEmpty()) {
+            val inFilter = "in.(" + professionIds.joinToString(",") + ")"
+            for (state in stateCodes) {
+                val qualificationQuery = "select=profession_id,verification_status,work_role,state_code&contractor_id=" +
+                    URLEncoder.encode("eq.$contractorId", "UTF-8") + "&state_code=" + URLEncoder.encode("eq.$state", "UTF-8")
+                val qualifications = request("/rest/v1/contractor_profession_qualifications?$qualificationQuery", null, "GET", token).optJSONArray("data") ?: org.json.JSONArray()
+                val rulesQuery = "select=profession_id,worker_role,eligibility_status&state_code=" +
+                    URLEncoder.encode("eq.$state", "UTF-8") + "&worker_role=eq.independent&profession_id=" + URLEncoder.encode(inFilter, "UTF-8")
+                val rules = request("/rest/v1/state_profession_eligibility?$rulesQuery", null, "GET", token).optJSONArray("data") ?: org.json.JSONArray()
+                val verifiedQualifications = mutableSetOf<String>()
+                for (i in 0 until qualifications.length()) {
+                    val q = qualifications.optJSONObject(i) ?: continue
+                    if (q.optString("work_role") == "independent" && q.optString("verification_status") == "verified") verifiedQualifications.add(q.optString("profession_id"))
+                }
+                val rulesByProfession = mutableMapOf<String, String>()
+                for (i in 0 until rules.length()) {
+                    val rule = rules.optJSONObject(i) ?: continue
+                    rulesByProfession[rule.optString("profession_id")] = rule.optString("eligibility_status")
+                }
+                val legacyVerified = contractor.optBoolean("has_license") &&
+                    contractor.optString("license_review_status") == "verified" &&
+                    listOf(contractor.optString("license_state"), contractor.optString("license_state_2")).any { it.trim().uppercase() == state }
+                val additionalVerified = (0 until additional.length()).any {
+                    val item = additional.optJSONObject(it) ?: return@any false
+                    item.optString("state_code").trim().uppercase() == state && item.optString("review_status") == "verified"
+                }
+                val companyLicenseVerified = contractor.optBoolean("has_license") && (legacyVerified || additionalVerified)
+                for (i in 0 until maps.length()) {
+                    val map = maps.optJSONObject(i) ?: continue
+                    if (map.optString("mapping_status") != "mapped") continue
+                    val professionId = map.optString("profession_id")
+                    val rule = rulesByProfession[professionId]
+                    val licenseFree = rule == "allowed_no_individual_license"
+                    val licensedAndVerified = companyLicenseVerified && professionId in verifiedQualifications &&
+                        (rule == "individual_trade_credential_required" || rule == "contractor_license_or_registration_required")
+                    if (licenseFree || licensedAndVerified) eligibleIds.add(map.optString("category_id"))
+                }
+            }
+        }
+        val selectedNames = selectedIds.mapNotNull { categoryNames[it]?.lowercase() }.toSet()
+        val eligibleNames = eligibleIds.mapNotNull { categoryNames[it]?.lowercase() }.toSet()
+        return ContractorLeadAccess(selectedNames, eligibleNames)
+    }
+
     fun saveContractorProfile(profile: JSONObject, contractor: JSONObject, compliance: JSONObject) {
         val token = requireToken()
         val userId = requireUserId()
