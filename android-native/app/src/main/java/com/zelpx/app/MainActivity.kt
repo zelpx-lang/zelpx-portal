@@ -421,6 +421,9 @@ private fun NativeDashboard(
     var walletCents by remember { mutableStateOf(0L) }
     var purchaseAllowed by remember { mutableStateOf(false) }
     var purchaseReason by remember { mutableStateOf("Checking contractor verification…") }
+    var selectedServiceNames by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var licenseEligibleNames by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var leadSearch by remember { mutableStateOf("") }
 
     fun refresh() {
         loading = true
