@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.ArrowForward
@@ -618,12 +619,13 @@ private fun NativeDashboard(
                     if (!purchaseAllowed) Text(purchaseReason, color = Color(0xFF9A4D16), fontSize = 13.sp, modifier = Modifier.padding(vertical = 8.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         FilterChip(selected = leadStatusFilter == "available", onClick = { leadStatusFilter = "available" }, label = { Text("Available") })
+                        FilterChip(selected = leadStatusFilter == "sold", onClick = { leadStatusFilter = "sold" }, label = { Text("Sold") })
                         FilterChip(selected = leadStatusFilter == "all", onClick = { leadStatusFilter = "all" }, label = { Text("All") })
                     }
                     val categoryNames = (0 until leads.length()).mapNotNull { leads.optJSONObject(it)?.optString("service_category")?.takeIf(String::isNotBlank) }.distinct().sorted()
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         FilterChip(selected = leadCategoryFilter.isBlank(), onClick = { leadCategoryFilter = "" }, label = { Text("All services") })
-                        categoryNames.take(5).forEach { category -> FilterChip(selected = leadCategoryFilter == category, onClick = { leadCategoryFilter = category }, label = { Text(category, maxLines = 1) }) }
+                        categoryNames.forEach { category -> FilterChip(selected = leadCategoryFilter == category, onClick = { leadCategoryFilter = category }, label = { Text(category, maxLines = 1) }) }
                     }
                     if (leads.length() == 0) EmptyNativeState("No available leads", "New opportunities will appear here when they are published.")
                     var visibleCount = 0
@@ -632,7 +634,7 @@ private fun NativeDashboard(
                         val id = item.optString("id")
                         val title = item.optString("service_category").ifBlank { "Home service" }
                         val haystack = (title + " " + item.optString("zip_code") + " " + item.optString("description") + " " + item.optString("urgency")).lowercase()
-                        if (leadStatusFilter == "available" && item.optString("status") != "available") continue
+                        if (leadStatusFilter != "all" && item.optString("status") != leadStatusFilter) continue
                         if (leadCategoryFilter.isNotBlank() && title != leadCategoryFilter) continue
                         if (leadSearch.isNotBlank() && !haystack.contains(leadSearch.trim().lowercase())) continue
                         visibleCount++
