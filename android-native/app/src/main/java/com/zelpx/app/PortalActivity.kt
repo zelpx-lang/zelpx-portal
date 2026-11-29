@@ -25,6 +25,7 @@ class PortalActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val path = intent.getStringExtra("path") ?: "/"
+        val initialUrl = intent.data?.toString() ?: ("https://app.zelpx.com" + path)
         val root = FrameLayout(this)
         val bar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply { max = 100 }
         progress = bar
@@ -101,7 +102,15 @@ class PortalActivity : ComponentActivity() {
         }
         root.addView(view, FrameLayout.LayoutParams(-1, -1))
         setContentView(root)
-        view.loadUrl("https://app.zelpx.com" + path)
+        view.loadUrl(initialUrl)
+    }
+    override fun onNewIntent(newIntent: Intent) {
+        super.onNewIntent(newIntent)
+        setIntent(newIntent)
+        val callbackUrl = newIntent.data?.toString()
+        if (!callbackUrl.isNullOrBlank() && callbackUrl.startsWith("https://app.zelpx.com/contractor")) {
+            web?.loadUrl(callbackUrl)
+        }
     }
     override fun onBackPressed() {
         val current = web
