@@ -507,7 +507,13 @@ private fun NativeDashboard(
                             val oldIds = (0 until conversations.length()).flatMap { conversations.optJSONObject(it)?.optJSONArray("messages")?.let { arr -> (0 until arr.length()).mapNotNull { j -> arr.optJSONObject(j)?.optString("id") } } ?: emptyList() }.toSet()
                             val newIncoming = (0 until fresh.length()).flatMap { fresh.optJSONObject(it)?.optJSONArray("messages")?.let { arr -> (0 until arr.length()).mapNotNull { j -> arr.optJSONObject(j)?.takeIf { msg -> msg.optString("sender_type") != role && msg.optString("id") !in oldIds } } } ?: emptyList() }
                             conversations = fresh
-                            if (newIncoming.isNotEmpty()) notice = "New customer message received."
+                            if (newIncoming.isNotEmpty()) {
+                                notice = "New customer message received."
+                                runCatching {
+                                    val sound = android.media.RingtoneManager.getDefaultUri(android.media.RingtoneManager.TYPE_NOTIFICATION)
+                                    android.media.RingtoneManager.getRingtone(dashboardContext, sound).play()
+                                }
+                            }
                         }
                     }
                 }
