@@ -1235,6 +1235,9 @@ private fun NativeContractorRegistration(
     var licenseNumber by remember { mutableStateOf("") }
     var licenseState by remember { mutableStateOf("WA") }
     var licenseType by remember { mutableStateOf("") }
+    var licenseNumber2 by remember { mutableStateOf("") }
+    var licenseState2 by remember { mutableStateOf("") }
+    var licenseType2 by remember { mutableStateOf("") }
     var workRole by remember { mutableStateOf("independent") }
     var insuranceAgency by remember { mutableStateOf("") }
     var insurancePhone by remember { mutableStateOf("") }
@@ -1314,6 +1317,10 @@ private fun NativeContractorRegistration(
                     NativeField("License number", licenseNumber, { licenseNumber = it })
                     NativeField("License issuing state", licenseState, { licenseState = it.uppercase().take(2) })
                     NativeField("License type", licenseType, { licenseType = it })
+                    Text("Second state license (optional)", color = Ink, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp))
+                    NativeField("Second license number", licenseNumber2, { licenseNumber2 = it })
+                    NativeField("Second license state", licenseState2, { licenseState2 = it.uppercase().take(2) })
+                    NativeField("Second license type", licenseType2, { licenseType2 = it })
                     NativeField("Insurance agency", insuranceAgency, { insuranceAgency = it })
                     NativeField("Insurance agent phone", insurancePhone, { insurancePhone = it })
                     NativeField("Insurance expiration date (YYYY-MM-DD)", insuranceExpiration, { insuranceExpiration = it })
@@ -1405,7 +1412,8 @@ private fun NativeContractorRegistration(
                         eligibility == "individual_trade_credential_required" ||
                             (workRole == "independent" && eligibility in listOf("contractor_license_or_registration_required", "employer_license_and_supervision", "conditional"))
                     }
-                    val hasRequired = selectedRules.any { it.optString("requirement_status") == "required" || it.optString("requirement_status") == "conditional" }
+                    val needsPersonalCredential = selectedRules.any { it.optString("eligibility_status") == "individual_trade_credential_required" } ||
+                        (workRole == "independent" && selectedRules.any { it.optString("requirement_status") == "required" || it.optString("requirement_status") == "conditional" })
                     val hasUnverified = selectedRules.any { it.optString("requirement_status") in listOf("unverified", "local_only") } ||
                         selectedCategories.any { categoryId ->
                             (0 until categoryMap.length()).mapNotNull { categoryMap.optJSONObject(it) }
@@ -1423,7 +1431,9 @@ private fun NativeContractorRegistration(
                         radiusValue !in listOf(10, 25, 50, 100, 150, 250) -> "Choose a valid service radius."
                         selectedCategories.isEmpty() -> "Select at least one service category."
                         explicitlyRequiredWithoutLicense.isNotEmpty() && hasLicense != "yes" -> "A current license or individual trade credential is required for one or more selected professions."
-                        hasRequired && (hasLicense != "yes" || licenseNumber.isBlank() || !licenseState.matches(Regex("[A-Z]{2}")) || licenseType.isBlank()) -> "Enter your license number, issuing state and type for the selected work."
+                        needsPersonalCredential && (hasLicense != "yes" || licenseNumber.isBlank() || !licenseState.matches(Regex("[A-Z]{2}")) || licenseType.isBlank()) -> "Enter your license number, issuing state and type for the selected work."
+                        hasLicense == "yes" && (licenseNumber2.isNotBlank() || licenseState2.isNotBlank() || licenseType2.isNotBlank()) && (licenseNumber2.isBlank() || !licenseState2.matches(Regex("[A-Z]{2}")) || licenseType2.isBlank()) -> "Complete all three fields for the second state license, or leave all three blank."
+                        hasLicense == "yes" && licenseState2.isNotBlank() && licenseState2 == licenseState -> "Choose two different states for your licenses."
                         selectedRules.any { it.optString("requirement_status") == "conditional" } && !conditionalAck -> "Confirm the conditional licensing and supervision requirements."
                         hasUnverified && !unverifiedAck -> "Confirm that you will verify unreviewed state and local requirements."
                         workRole == "independent" && hasLicense == "yes" && (insuranceAgency.isBlank() || insurancePhone.isBlank() || insuranceExpiration.isBlank()) -> "Licensed independent contractors must provide current insurance agency, agent phone and expiration date."
@@ -1443,6 +1453,9 @@ private fun NativeContractorRegistration(
                             .put("license_number", if (hasLicense == "yes") licenseNumber.trim() else org.json.JSONObject.NULL)
                             .put("license_state", if (hasLicense == "yes") licenseState else org.json.JSONObject.NULL)
                             .put("license_type", if (hasLicense == "yes") licenseType.trim() else org.json.JSONObject.NULL)
+                            .put("license_number_2", if (hasLicense == "yes" && licenseNumber2.isNotBlank()) licenseNumber2.trim() else org.json.JSONObject.NULL)
+                            .put("license_state_2", if (hasLicense == "yes" && licenseState2.isNotBlank()) licenseState2 else org.json.JSONObject.NULL)
+                            .put("license_type_2", if (hasLicense == "yes" && licenseType2.isNotBlank()) licenseType2.trim() else org.json.JSONObject.NULL)
                             .put("insurance_agency_name", if (workRole == "independent") insuranceAgency.trim() else org.json.JSONObject.NULL)
                             .put("insurance_agent_phone", if (workRole == "independent") insurancePhone.trim() else org.json.JSONObject.NULL)
                             .put("insurance_expiration_date", if (workRole == "independent") insuranceExpiration else org.json.JSONObject.NULL)
