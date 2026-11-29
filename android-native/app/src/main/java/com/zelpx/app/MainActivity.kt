@@ -202,6 +202,9 @@ private fun NativeDashboard(
     var requests by remember { mutableStateOf(org.json.JSONArray()) }
     var leads by remember { mutableStateOf(org.json.JSONArray()) }
     var purchases by remember { mutableStateOf(org.json.JSONArray()) }
+    var conversations by remember { mutableStateOf(org.json.JSONArray()) }
+    var selectedConversationId by remember { mutableStateOf("") }
+    var messageDraft by remember { mutableStateOf("") }
     var walletCents by remember { mutableStateOf(0L) }
     var purchaseAllowed by remember { mutableStateOf(false) }
     var purchaseReason by remember { mutableStateOf("Checking contractor verification…") }
@@ -212,17 +215,21 @@ private fun NativeDashboard(
         io.execute {
             val result = runCatching {
                 if (role == "customer") {
+                    val chats = auth.loadNativeConversations(role)
+                    postToUi { conversations = chats }
                     auth.loadCustomerRequests()
                 } else {
                     val loadedLeads = auth.loadContractorLeads()
                     val loadedPurchases = auth.loadContractorPurchases()
                     val balance = auth.currentWalletBalanceCents()
+                    val chats = auth.loadNativeConversations(role)
                     val eligibility = auth.contractorPurchaseEligibility()
                     val allowed = eligibility.optBoolean("allowed", false)
                     val reason = eligibility.optString("reason").ifBlank { "Administrator verification is required before purchasing leads." }
                     postToUi {
                         leads = loadedLeads
                         purchases = loadedPurchases
+                        conversations = chats
                         walletCents = balance
                         purchaseAllowed = allowed
                         purchaseReason = reason
@@ -262,6 +269,7 @@ private fun NativeDashboard(
             val second = if (role == "customer") "messages" else "purchases"
             FilterChip(selected = tab == first, onClick = { tab = first }, label = { Text(if (role == "customer") "My Requests" else "Available Leads") })
             FilterChip(selected = tab == second, onClick = { tab = second }, label = { Text(if (role == "customer") "Messages" else "My Purchases") })
+            if (role == "contractor") FilterChip(selected = tab == "messages", onClick = { tab = "messages" }, label = { Text("Messages") })
             Spacer(Modifier.weight(1f))
             IconButton(onClick = { refresh() }) { Text("↻", color = Orange, fontSize = 22.sp) }
         }
@@ -328,7 +336,54 @@ private fun NativeDashboard(
                     }
                 }
             }
-            role == "customer" && tab == "messages" -> EmptyNativeState("Messages", "Your request conversations will be connected in the next native messaging stage.")
+            tab == "messages" -> {
+                val selected = (0 until conversations.length()).mapNotNull { conversations.optJSONObject(it) }
+                    .firstOrNull { it.optString("id") == selectedConversationId }
+                if (selected == null) {
+                    if (conversations.length() == 0) EmptyNativeState("No conversations yet", "Messages about your ZELPX projects will appear here after a lead is purchased.")
+                    else Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
+                        for (i in 0 until conversations.length()) {
+                            val chat = conversations.optJSONObject(i) ?: continue
+                            val msgs = chat.optJSONArray("messages") ?: org.json.JSONArray()
+                            val latest = msgs.optJSONObject(msgs.length() - 1)
+                            OutlinedButton(onClick = {
+                                selectedConversationId = chat.optString("id")
+                                io.execute { runCatching { auth.markNativeConversationRead(role, chat.optString("id")) } }
+                            }, modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
+                                Column(Modifier.fillMaxWidth()) {
+                                    Text("Project conversation", color = Ink, fontWeight = FontWeight.Bold)
+                                    Text(latest?.optString("message").orEmpty().ifBlank { "Open messages" }, color = Muted, maxLines = 1)
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    Column(Modifier.weight(1f).padding(horizontal = 16.dp)) {
+                        TextButton(onClick = { selectedConversationId = "" }) { Text("← All conversations", color = Orange) }
+                        val msgs = selected.optJSONArray("messages") ?: org.json.JSONArray()
+                        Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+                            for (i in 0 until msgs.length()) {
+                                val msg = msgs.optJSONObject(i) ?: continue
+                                Surface(color = if (msg.optString("sender_type") == role) Color(0xFFFFE8DC) else White, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                                    Text(msg.optString("message"), color = Ink, fontSize = 14.sp, modifier = Modifier.padding(12.dp))
+                                }
+                            }
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            OutlinedTextField(value = messageDraft, onValueChange = { messageDraft = it }, modifier = Modifier.weight(1f), placeholder = { Text("Write a message") }, maxLines = 3)
+                            Spacer(Modifier.width(8.dp))
+                            Button(enabled = messageDraft.isNotBlank(), onClick = {
+                                val textToSend = messageDraft
+                                messageDraft = ""
+                                io.execute {
+                                    val sent = runCatching { auth.sendNativeMessage(role, selectedConversationId, textToSend); auth.markNativeConversationRead(role, selectedConversationId); auth.loadNativeConversations(role) }
+                                    postToUi { sent.onSuccess { conversations = it }.onFailure { error = it.message ?: "Message could not be sent."; messageDraft = textToSend } }
+                                }
+                            }) { Text("Send") }
+                        }
+                    }
+                }
+            }
         }
     }
 }
