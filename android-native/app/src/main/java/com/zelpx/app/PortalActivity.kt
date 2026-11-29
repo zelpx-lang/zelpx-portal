@@ -50,7 +50,14 @@ class PortalActivity : ComponentActivity() {
             override fun shouldOverrideUrlLoading(v: WebView, request: WebResourceRequest): Boolean {
                 val uri = request.url
                 val host = uri.host?.lowercase()
-                if (uri.scheme == "https" && (host == "app.zelpx.com" || host == "zelpx.com" || host == "www.zelpx.com")) return false
+                if (uri.scheme == "https" && (host == "app.zelpx.com" || host == "zelpx.com" || host == "www.zelpx.com")) {
+                    if (uri.path.isNullOrBlank() || uri.path == "/") {
+                        startActivity(Intent(this@PortalActivity, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
+                        finish()
+                        return true
+                    }
+                    return false
+                }
                 if (uri.scheme in listOf("https", "http", "mailto", "tel")) {
                     runCatching { startActivity(Intent(Intent.ACTION_VIEW, uri)) }
                     return true
