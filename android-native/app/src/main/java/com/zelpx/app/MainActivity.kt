@@ -165,6 +165,7 @@ class MainActivity : ComponentActivity() {
                         onSubmit = { metadata ->
                             runTask {
                                 auth.signUpContractor(email, password, metadata)
+                                if (auth.currentAccessToken() != null) auth.syncContractorSignupMetadata()
                                 "Contractor application submitted. Check your email to confirm the account."
                             }
                         }
@@ -1124,11 +1125,15 @@ private fun NativeContractorRegistration(
     LaunchedEffect(Unit) {
         io.execute {
             val result = runCatching {
-                Triple(auth.loadServiceCatalog(), auth.loadProfessionCatalog(), auth.loadServiceCategoryProfessionMap())
+                val services = auth.loadServiceCatalog()
+                val professions = auth.loadProfessionCatalog()
+                val mapping = auth.loadServiceCategoryProfessionMap()
+                val initialRules = auth.loadRoleEligibilityRules(state, workRole)
+                listOf(services, professions, mapping, initialRules)
             }
             postToUi {
                 loading = false
-                result.onSuccess { serviceCatalog = it.first; professionCatalog = it.second; categoryMap = it.third }
+                result.onSuccess { serviceCatalog = it[0]; professionCatalog = it[1]; categoryMap = it[2]; rules = it[3] }
                     .onFailure { loadError = it.message ?: "Could not load contractor registration catalog." }
             }
         }
