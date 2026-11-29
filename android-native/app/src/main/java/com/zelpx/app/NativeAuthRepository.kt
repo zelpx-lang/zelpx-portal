@@ -334,9 +334,14 @@ class NativeAuthRepository(context: Context) {
         val contractorRows = request("/rest/v1/contractors?select=*&user_id=" +
             URLEncoder.encode("eq.$userId", "UTF-8") + "&limit=1", null, "GET", token).optJSONArray("data")
         val contractor = contractorRows?.optJSONObject(0) ?: JSONObject()
+        val pendingQuery = "select=id,request_type,status,requested_changes,created_at,admin_notes&user_id=" +
+            URLEncoder.encode("eq.$userId", "UTF-8") + "&request_type=eq.company_profile&status=eq.pending&order=created_at.desc&limit=1"
+        val pendingRows = request("/rest/v1/contractor_change_requests?$pendingQuery", null, "GET", token).optJSONArray("data")
+        val pending = pendingRows?.optJSONObject(0)?.optJSONObject("requested_changes") ?: JSONObject()
         val result = JSONObject()
         result.put("profile", profile)
         result.put("contractor", contractor)
+        result.put("pending_company_changes", pending)
         return result
     }
 
@@ -377,6 +382,14 @@ class NativeAuthRepository(context: Context) {
         request("/rest/v1/profiles?id=" + URLEncoder.encode("eq.$userId", "UTF-8"),
             JSONObject().put("avatar_url", publicUrl), "PATCH", validAccessToken())
         return publicUrl
+    }
+
+
+    fun loadContractorChangeRequests(): org.json.JSONArray {
+        val userId = requireUserId()
+        val query = "select=id,request_type,status,requested_changes,created_at,reviewed_at,admin_notes&user_id=" +
+            URLEncoder.encode("eq.$userId", "UTF-8") + "&order=created_at.desc&limit=50"
+        return request("/rest/v1/contractor_change_requests?$query", null, "GET", requireToken()).optJSONArray("data") ?: org.json.JSONArray()
     }
 
     fun loadActiveStates(): org.json.JSONArray =
