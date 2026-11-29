@@ -960,6 +960,7 @@ private fun NativeContractorProfile(
                 val catalog = auth.loadProfessionCatalog()
                 val quals = auth.loadContractorQualifications(stateCode)
                 val pending = auth.loadPendingProfessionChange()
+                    ?.takeIf { it.optString("state_code").uppercase() == stateCode.uppercase() }
                 val role = pending?.optString("work_role")?.takeIf { it == "employee" || it == "independent" }
                     ?: (0 until quals.length()).mapNotNull { quals.optJSONObject(it)?.optString("work_role") }.firstOrNull()
                     ?: "independent"
