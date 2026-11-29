@@ -428,6 +428,7 @@ private fun NativeDashboard(
     var leadCategoryFilter by remember { mutableStateOf("") }
     var purchaseContacts by remember { mutableStateOf<Map<String, org.json.JSONObject>>(emptyMap()) }
     var contactLoadingId by remember { mutableStateOf("") }
+    var selectedLeadToBuy by remember { mutableStateOf<org.json.JSONObject?>(null) }
 
     fun refresh() {
         loading = true
@@ -499,6 +500,29 @@ private fun NativeDashboard(
         }
         if (notice.isNotBlank()) Text(notice, color = Color(0xFF16734B), fontSize = 13.sp, modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp))
         if (error.isNotBlank()) Text(error, color = Color(0xFFB42318), fontSize = 13.sp, modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp))
+        selectedLeadToBuy?.let { lead ->
+            AlertDialog(
+                onDismissRequest = { selectedLeadToBuy = null },
+                title = { Text("Buy exclusive lead?") },
+                text = { Text("Purchase this " + lead.optString("service_category") + " lead for $" + String.format("%.2f", lead.optLong("price_cents") / 100.0) + "? The amount will be deducted from your ZELPX credit balance. Customer contact details are revealed only after confirmed purchase.") },
+                confirmButton = {
+                    TextButton(onClick = {
+                        val leadId = lead.optString("id")
+                        selectedLeadToBuy = null
+                        loading = true
+                        io.execute {
+                            val result = runCatching { auth.buyLead(leadId); "Lead purchased successfully." }
+                            postToUi {
+                                loading = false
+                                result.onSuccess { notice = it; tab = "purchases"; refresh() }
+                                    .onFailure { error = it.message ?: "Lead purchase failed." }
+                            }
+                        }
+                    }) { Text("Confirm purchase", color = Orange) }
+                },
+                dismissButton = { TextButton(onClick = { selectedLeadToBuy = null }) { Text("Cancel", color = Muted) } }
+            )
+        }
         when {
             loading -> Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Orange) }
             role == "customer" && tab == "requests" -> {
@@ -552,18 +576,7 @@ private fun NativeDashboard(
                                 trailing = "$" + String.format("%.2f", price / 100.0)
                             )
                             Button(
-                                onClick = {
-                                    if (purchaseAllowed) {
-                                        loading = true
-                                        io.execute {
-                                            val result = runCatching { auth.buyLead(id); "Lead purchase request completed." }
-                                            postToUi {
-                                                loading = false
-                                                result.onSuccess { notice = it; refresh() }.onFailure { error = it.message ?: "Lead purchase failed." }
-                                            }
-                                        }
-                                    }
-                                },
+                                onClick = { selectedLeadToBuy = item },
                                 enabled = canBuy && item.optString("status") == "available",
                                 modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)
                             ) { Text(if (!serviceSelected) "Select this service in your profile" else if (!licenseEligible) "License review required" else "Buy exclusive lead") }
