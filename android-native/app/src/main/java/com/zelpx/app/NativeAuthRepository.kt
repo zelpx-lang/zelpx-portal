@@ -575,6 +575,30 @@ class NativeAuthRepository(context: Context) {
             "POST", requireToken())
     }
 
+
+    fun lookupUsZip(zip: String): JSONObject {
+        require(zip.matches(Regex("[0-9]{5}"))) { "Enter a valid 5-digit ZIP code." }
+        val connection = (URL("https://api.zippopotam.us/us/$zip").openConnection() as HttpURLConnection).apply {
+            requestMethod = "GET"
+            connectTimeout = 12000
+            readTimeout = 12000
+            setRequestProperty("Accept", "application/json")
+        }
+        try {
+            val code = connection.responseCode
+            if (code !in 200..299) throw IllegalStateException("ZIP code not found. Enter city and state manually.")
+            val body = connection.inputStream.bufferedReader().use { it.readText() }
+            val response = JSONObject(body)
+            val places = response.optJSONArray("places") ?: org.json.JSONArray()
+            val place = places.optJSONObject(0) ?: throw IllegalStateException("No city found for this ZIP code.")
+            return JSONObject()
+                .put("city", place.optString("place name"))
+                .put("state", place.optString("state abbreviation"))
+                .put("latitude", place.optString("latitude").toDoubleOrNull())
+                .put("longitude", place.optString("longitude").toDoubleOrNull())
+        } finally { connection.disconnect() }
+    }
+
     fun verifyContractorAddress(address: String, city: String, state: String, zip: String): JSONObject {
         val token = requireToken()
         return request("/functions/v1/verify-service-address",
