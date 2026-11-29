@@ -851,6 +851,7 @@ private fun NativeContractorProfile(
     var saving by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
     var status by remember { mutableStateOf("") }
+    var zipStatus by remember { mutableStateOf("") }
     var photoStatus by remember { mutableStateOf("") }
     val photoPicker = androidx.activity.compose.rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent()
@@ -990,6 +991,20 @@ private fun NativeContractorProfile(
                 NativeField("City", city, { city = it })
                 NativeField("State abbreviation", state, { state = it.uppercase().take(2) })
                 NativeField("Business ZIP code", zip, { zip = it.filter { ch -> ch.isDigit() }.take(5) })
+                OutlinedButton(enabled = zip.matches(Regex("[0-9]{5}")), onClick = {
+                    zipStatus = "Looking up ZIP code…"
+                    io.execute {
+                        val lookup = runCatching { auth.lookupUsZip(zip) }
+                        postToUi {
+                            lookup.onSuccess { result ->
+                                city = result.optString("city")
+                                state = result.optString("state")
+                                zipStatus = "City and state filled from ZIP. Please verify the address."
+                            }.onFailure { zipStatus = it.message ?: "ZIP lookup failed." }
+                        }
+                    }
+                }, modifier = Modifier.fillMaxWidth()) { Text("Look up ZIP code") }
+                if (zipStatus.isNotBlank()) Text(zipStatus, color = Muted, fontSize = 11.sp)
                 NativeField("Service radius in miles (10, 25, 50, 100, 150, 250)", radius, { radius = it })
                 Text("Do you have a current license?", color = Ink, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
