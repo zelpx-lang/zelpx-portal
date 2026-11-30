@@ -891,25 +891,6 @@ html.zelpx-maintenance-check body{visibility:hidden!important}
           <div><label for="profileLicenseType">License type</label><input id="profileLicenseType"></div>
           <input id="profileCompanyLicenseFile" type="hidden" aria-hidden="true">
           <div><label for="profileCompanyLicenseExpiry">Expiration date (if applicable)</label><input id="profileCompanyLicenseExpiry" type="date"></div>
-        <div id="additionalLicenseStatesWrap" style="grid-column:1/-1;margin:8px 0 4px">
-          <div id="additionalLicenseStatesList" class="muted" style="font-size:13px;margin-bottom:8px"></div>
-          <button id="addLicenseStateBtn" type="button" class="secondary" style="width:auto;min-height:40px;padding:8px 14px">＋ Add another state</button>
-          <small class="muted" style="display:block;margin-top:6px">Add a separate license for every state where you want to perform licensed work. All listed state licenses are replaced with your latest information whenever you update your account.</small>
-        </div>
-        <div id="additionalLicenseStateModal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="additionalLicenseModalTitle" style="position:fixed;inset:0;z-index:10000;background:rgba(20,18,15,.55);display:flex;align-items:center;justify-content:center;padding:18px">
-          <div style="width:min(100%,430px);background:#fffdfa;border:1px solid #e8e1d6;border-radius:18px;padding:20px;box-shadow:0 18px 60px rgba(0,0,0,.22)">
-            <h3 id="additionalLicenseModalTitle" style="margin:0 0 14px">Add another state license</h3>
-            <label for="additionalLicenseState">Issuing state</label><select id="additionalLicenseState"><option value="">Choose state</option></select>
-            <label for="additionalLicenseNumber" style="display:block;margin-top:12px">License number</label><input id="additionalLicenseNumber" autocomplete="off">
-            <label for="additionalLicenseType" style="display:block;margin-top:12px">License type</label><input id="additionalLicenseType" autocomplete="off">
-            <label for="additionalLicenseExpiry" style="display:block;margin-top:12px">Expiration date (if applicable)</label><input id="additionalLicenseExpiry" type="date">
-            <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:18px">
-              <button id="cancelAdditionalLicenseBtn" type="button" class="secondary">Cancel</button>
-              <button id="saveAdditionalLicenseBtn" type="button">Add state</button>
-            </div>
-            <div id="additionalLicenseModalMessage" class="message hidden" role="status"></div>
-          </div>
-        </div>
         <div id="profileBusinessInsuranceSection" style="grid-column:1/-1;border-top:1px solid var(--line);padding-top:16px;margin-top:4px">
           <h3>Business insurance</h3>
           <p class="muted" style="margin:0 0 10px;font-size:13px">No document upload is required. Select whether you have a current insurance certificate.</p>
@@ -1606,36 +1587,6 @@ html.zelpx-maintenance-check body{visibility:hidden!important}
     const expiry=$("profileCompanyLicenseExpiry");if(expiry)expiry.value=primary?.expiration_date||contractor?.license_expiration_date||"";
     await renderAdditionalStateLicenses();
   }
-  function fillAdditionalLicenseEditor(){
-    const state=$("additionalLicenseState").value;
-    const existing=additionalStateLicenses.find(x=>String(x.state_code||"").toUpperCase()===String(state||"").toUpperCase());
-    $("additionalLicenseNumber").value=existing?.license_number||"";
-    $("additionalLicenseType").value=existing?.license_type||"";
-    $("additionalLicenseExpiry").value=existing?.expiration_date||"";
-    $("additionalLicenseModalTitle").textContent=existing?"Edit state license":"Add another state license";
-    $("saveAdditionalLicenseBtn").textContent=existing?"Save changes":"Add state";
-  }
-  function openAdditionalLicenseModal(){
-    const select=$("additionalLicenseState"),source=$("profileLicenseState");
-    select.replaceChildren(new Option("Choose state",""));
-    [...source.options].filter(o=>o.value).forEach(o=>select.add(new Option(o.textContent,o.value)));
-    const primary=String(source.value||"").toUpperCase();
-    [...select.options].forEach(o=>{if(o.value&&String(o.value).toUpperCase()===primary)o.disabled=true;});
-    select.value="";$("additionalLicenseNumber").value="";$("additionalLicenseType").value="";$("additionalLicenseExpiry").value="";
-    $("additionalLicenseModalTitle").textContent="Add another state license";$("saveAdditionalLicenseBtn").textContent="Add state";
-    $("additionalLicenseModalMessage").className="message hidden";$("additionalLicenseStateModal").classList.remove("hidden");
-  }
-  $("additionalLicenseState").addEventListener("change",fillAdditionalLicenseEditor);
-  $("addLicenseStateBtn").addEventListener("click",openAdditionalLicenseModal);
-  $("cancelAdditionalLicenseBtn").addEventListener("click",()=>$("additionalLicenseStateModal").classList.add("hidden"));
-  $("saveAdditionalLicenseBtn").addEventListener("click",()=>{
-    const state_code=$("additionalLicenseState").value,license_number=$("additionalLicenseNumber").value.trim(),license_type=$("additionalLicenseType").value.trim(),expiration_date=$("additionalLicenseExpiry").value||null;
-    const msg=$("additionalLicenseModalMessage");
-    if(!state_code||!license_number||!license_type){msg.textContent="Enter the state, license number, and license type.";msg.className="message error";return;}
-    if(String(state_code).toUpperCase()===String($("profileLicenseState").value||"").toUpperCase()){msg.textContent="Edit the primary state license in the main fields.";msg.className="message error";return;}
-    additionalStateLicenses=[...additionalStateLicenses.filter(x=>String(x.state_code||"").toUpperCase()!==String(state_code).toUpperCase()),{state_code,license_number,license_type,expiration_date,review_status:"pending"}];
-    renderAdditionalStateLicenses();$("additionalLicenseStateModal").classList.add("hidden");
-  });
   async function loadAccount(preloadedProfile = null) {
     // The role/profile has already been checked on the OAuth return path.
     // Avoid a second profile round trip there; regular refreshes still fetch it.
