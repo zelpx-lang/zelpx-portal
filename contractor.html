@@ -42,7 +42,9 @@
     .grid > div { min-width:0; }
     .actions { display:flex; align-items:center; gap:9px; flex-wrap:wrap; margin-top:16px; }
     .actions > button { max-width:100%; }
-    .hidden { display:none!important; } .muted { color:var(--muted); }
+    .hidden { display:none!important; }
+    /* Android contractor app: profession state is derived from the company address, not shown as an editable field. */
+    #professionState, label[for="professionState"] { display:none!important; } .muted { color:var(--muted); }
     #oauthReturnLoading{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;margin:0;padding:24px;border:0;border-radius:0;background:radial-gradient(ellipse at center,#fff8f1 0%,#f7f3ec 62%,#f4f1eb 100%);color:#171717;text-align:center;box-shadow:none}
     #oauthReturnLoading.hidden{display:none!important}
     #oauthReturnLoading .splash-inner{display:flex;flex-direction:column;align-items:center;gap:12px}
