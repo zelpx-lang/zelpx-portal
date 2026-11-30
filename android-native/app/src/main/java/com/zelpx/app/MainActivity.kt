@@ -157,6 +157,10 @@ class MainActivity : ComponentActivity() {
                         email = auth.currentEmail().orEmpty(),
                         auth = auth,
                         hostActivity = this@MainActivity,
+                        setPaymentReturnHandler = { handler ->
+                            paymentReturnHandler = handler
+                            pendingPaymentReturn?.let { paid -> pendingPaymentReturn = null; handler(paid) }
+                        },
                         io = io,
                         postToUi = { action -> runOnUiThread { action() } },
                         onSignOut = {
