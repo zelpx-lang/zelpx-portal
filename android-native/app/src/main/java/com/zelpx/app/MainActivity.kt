@@ -1239,6 +1239,58 @@ private fun NativeLeadCard(
     }
 }
 
+private val nativeUsStates = listOf(
+    "Alabama" to "AL", "Alaska" to "AK", "Arizona" to "AZ", "Arkansas" to "AR", "California" to "CA",
+    "Colorado" to "CO", "Connecticut" to "CT", "Delaware" to "DE", "Florida" to "FL", "Georgia" to "GA",
+    "Hawaii" to "HI", "Idaho" to "ID", "Illinois" to "IL", "Indiana" to "IN", "Iowa" to "IA",
+    "Kansas" to "KS", "Kentucky" to "KY", "Louisiana" to "LA", "Maine" to "ME", "Maryland" to "MD",
+    "Massachusetts" to "MA", "Michigan" to "MI", "Minnesota" to "MN", "Mississippi" to "MS", "Missouri" to "MO",
+    "Montana" to "MT", "Nebraska" to "NE", "Nevada" to "NV", "New Hampshire" to "NH", "New Jersey" to "NJ",
+    "New Mexico" to "NM", "New York" to "NY", "North Carolina" to "NC", "North Dakota" to "ND", "Ohio" to "OH",
+    "Oklahoma" to "OK", "Oregon" to "OR", "Pennsylvania" to "PA", "Rhode Island" to "RI", "South Carolina" to "SC",
+    "South Dakota" to "SD", "Tennessee" to "TN", "Texas" to "TX", "Utah" to "UT", "Vermont" to "VT",
+    "Virginia" to "VA", "Washington" to "WA", "West Virginia" to "WV", "Wisconsin" to "WI", "Wyoming" to "WY"
+)
+
+@Composable
+private fun NativeStateSelector(label: String, selectedCode: String, onSelected: (String) -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    val selectedName = nativeUsStates.firstOrNull { it.second == selectedCode }?.first ?: "Select state"
+    Column(Modifier.fillMaxWidth().padding(vertical = 5.dp)) {
+        Text(label.uppercase(), color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 5.dp))
+        Box {
+            OutlinedButton(onClick = { expanded = true }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp), contentPadding = PaddingValues(horizontal = 14.dp, vertical = 15.dp)) {
+                Text(selectedName, color = Ink, modifier = Modifier.weight(1f), textAlign = TextAlign.Start)
+                Text("⌄", color = Muted)
+            }
+            DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }, modifier = Modifier.heightIn(max = 360.dp)) {
+                nativeUsStates.forEach { (name, code) ->
+                    DropdownMenuItem(text = { Text(name) }, onClick = { onSelected(code); expanded = false })
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun NativeRadiusSelector(selected: String, onSelected: (String) -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    Column(Modifier.fillMaxWidth().padding(vertical = 5.dp)) {
+        Text("SERVICE RADIUS", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 5.dp))
+        Box {
+            OutlinedButton(onClick = { expanded = true }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp), contentPadding = PaddingValues(horizontal = 14.dp, vertical = 15.dp)) {
+                Text("$selected miles", color = Ink, modifier = Modifier.weight(1f), textAlign = TextAlign.Start)
+                Text("⌄", color = Muted)
+            }
+            DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                listOf(10, 25, 50, 100, 150, 250).forEach { miles ->
+                    DropdownMenuItem(text = { Text("$miles miles") }, onClick = { onSelected(miles.toString()); expanded = false })
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun NativePurchasedLeadCard(
     title: String,
@@ -1531,7 +1583,7 @@ private fun NativeContractorProfile(
                 NativeField("Company email", companyEmail, { companyEmail = it })
                 NativeField("Business street address", address, { address = it })
                 NativeField("City", city, { city = it })
-                NativeField("State abbreviation", state, { state = it.uppercase().take(2) })
+                NativeStateSelector("Business address state", state, onSelected = { state = it })
                 NativeField("Business ZIP code", zip, { zip = it.filter { ch -> ch.isDigit() }.take(5) })
                 OutlinedButton(enabled = zip.matches(Regex("[0-9]{5}")), onClick = {
                     zipStatus = "Looking up ZIP code…"
@@ -1547,7 +1599,16 @@ private fun NativeContractorProfile(
                     }
                 }, modifier = Modifier.fillMaxWidth()) { Text("Look up ZIP code") }
                 if (zipStatus.isNotBlank()) Text(zipStatus, color = Muted, fontSize = 11.sp)
-                NativeField("Service radius in miles (10, 25, 50, 100, 150, 250)", radius, { radius = it })
+                NativeRadiusSelector(radius, onSelected = { radius = it })
+                var radiusSaving by remember { mutableStateOf(false) }
+                OutlinedButton(enabled = !radiusSaving && radius.toIntOrNull() in listOf(10, 25, 50, 100, 150, 250), onClick = {
+                    radiusSaving = true
+                    io.execute {
+                        val saved = runCatching { auth.saveContractorServiceRadius(radius.toInt()) }
+                        postToUi { radiusSaving = false; saved.onSuccess { zipStatus = "Service radius saved." }.onFailure { zipStatus = it.message ?: "Could not save radius." } }
+                    }
+                }, modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) { Text(if (radiusSaving) "Saving radius…" else "Save radius") }
+                Text("Only available leads within this distance of your Business ZIP code will be shown. Save the radius separately without resubmitting your company profile.", color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 5.dp))
                 Text("Company license review: " + when (licenseReviewStatus) {
                     "verified" -> "Verified"
                     "rejected" -> "Rejected"
