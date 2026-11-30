@@ -547,7 +547,8 @@ private fun NativeDashboard(
                     change.consume()
                 },
                 onDragEnd = {
-                    if (kotlin.math.abs(horizontalTravel) > 90f && tab in swipePages) {
+                    // Use a shorter threshold so normal finger swipes register on phones.
+                    if (kotlin.math.abs(horizontalTravel) > 48f && tab in swipePages) {
                         val currentIndex = swipePages.indexOf(tab)
                         val nextIndex = (currentIndex + if (horizontalTravel < 0f) 1 else -1)
                             .coerceIn(0, swipePages.lastIndex)
