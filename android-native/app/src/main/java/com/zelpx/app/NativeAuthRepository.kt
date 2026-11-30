@@ -51,9 +51,10 @@ class NativeAuthRepository(context: Context) {
     @Synchronized fun signInWithProviderToken(provider: String, token: String, isAccessToken: Boolean = false): AuthResult {
         require(provider == "google" || provider == "facebook") { "Unsupported sign-in provider." }
         require(token.isNotBlank()) { "The provider did not return a valid sign-in token." }
-        // Supabase native signInWithIdToken expects the provider token in id_token
-        // for both Google ID tokens and Facebook SDK access tokens.
-        val body = JSONObject().put("provider", provider).put("id_token", token)
+        // Google returns an OpenID Connect ID token. The Facebook SDK returns
+        // an OAuth access token; sending it as id_token causes GoTrue to reject it.
+        val body = JSONObject().put("provider", provider)
+        if (isAccessToken) body.put("access_token", token) else body.put("id_token", token)
         return saveSession(request("/auth/v1/token?grant_type=id_token", body, "POST"))
     }
 
