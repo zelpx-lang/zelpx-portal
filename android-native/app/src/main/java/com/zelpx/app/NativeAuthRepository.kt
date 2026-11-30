@@ -61,7 +61,8 @@ class NativeAuthRepository(context: Context) {
         return saveSession(request("/auth/v1/token?grant_type=id_token", body, "POST"))
     }
 
-    fun createFacebookOAuthUrl(role: String): String {
+    fun createOAuthUrl(provider: String, role: String): String {
+        require(provider == "google" || provider == "facebook") { "Unsupported sign-in provider." }
         require(role == "customer" || role == "contractor") { "Choose an account type first." }
         val random = java.security.SecureRandom()
         val bytes = ByteArray(32).also { random.nextBytes(it) }
@@ -70,16 +71,16 @@ class NativeAuthRepository(context: Context) {
         val challenge = android.util.Base64.encodeToString(digest, android.util.Base64.URL_SAFE or android.util.Base64.NO_WRAP or android.util.Base64.NO_PADDING)
         prefs.edit().putString("oauth_code_verifier", verifier).putString("oauth_pending_role", role).apply()
         return Uri.Builder().scheme("https").authority("zsrnjkndgbchfxibxiyd.supabase.co")
-            .path("/auth/v1/authorize").appendQueryParameter("provider", "facebook")
+            .path("/auth/v1/authorize").appendQueryParameter("provider", provider)
             .appendQueryParameter("redirect_to", "com.zelpx.mobile://auth/callback")
             .appendQueryParameter("code_challenge", challenge)
             .appendQueryParameter("code_challenge_method", "s256").build().toString()
     }
 
-    @Synchronized fun exchangeFacebookOAuthCode(code: String): Pair<AuthResult, String> {
+    @Synchronized fun exchangeOAuthCode(code: String): Pair<AuthResult, String> {
         require(code.isNotBlank()) { "Facebook authorization did not return a code." }
         val verifier = prefs.getString("oauth_code_verifier", null)
-            ?: throw IllegalStateException("The sign-in session expired. Please try Facebook sign-in again.")
+            ?: throw IllegalStateException("The sign-in session expired. Please try signing in again.")
         val role = prefs.getString("oauth_pending_role", null) ?: "customer"
         val result = saveSession(request("/auth/v1/token?grant_type=pkce",
             JSONObject().put("auth_code", code).put("code_verifier", verifier), "POST"))
