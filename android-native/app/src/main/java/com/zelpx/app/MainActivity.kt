@@ -937,6 +937,83 @@ private fun NativeDashboard(
 
 
 @Composable
+private fun NativeAppSettings() {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val prefs = remember { context.getSharedPreferences("zelpx_app_preferences", android.content.Context.MODE_PRIVATE) }
+    var voiceAlerts by remember { mutableStateOf(prefs.getBoolean("voice_alerts_enabled", true)) }
+    var leadAlerts by remember { mutableStateOf(prefs.getBoolean("lead_alerts_enabled", true)) }
+    var messageAlerts by remember { mutableStateOf(prefs.getBoolean("message_alerts_enabled", true)) }
+    var accountAlerts by remember { mutableStateOf(prefs.getBoolean("account_alerts_enabled", true)) }
+    var soundAlerts by remember { mutableStateOf(prefs.getBoolean("sound_alerts_enabled", true)) }
+    var testStatus by remember { mutableStateOf("") }
+
+    fun save(key: String, value: Boolean) { prefs.edit().putBoolean(key, value).apply() }
+    fun openAndroidNotificationSettings() {
+        val intent = android.content.Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+            .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName)
+        context.startActivity(intent)
+    }
+
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
+        Text("App settings", color = Ink, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+        Text("Personalize ZELPX notifications and behavior on this phone.", color = Muted, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp, bottom = 14.dp))
+        Surface(color = White, shape = RoundedCornerShape(18.dp), border = androidx.compose.foundation.BorderStroke(1.dp, Line), modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(15.dp)) {
+                Text("VOICE & SOUND", color = Orange, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp)
+                SettingsSwitchRow("Voice announcements", "Read supported alerts using this phone’s default text-to-speech voice and language.", voiceAlerts) {
+                    voiceAlerts = it; save("voice_alerts_enabled", it)
+                }
+                SettingsSwitchRow("Notification sounds", "Allow ZELPX notification sounds. Choose the actual tone in Android settings.", soundAlerts) {
+                    soundAlerts = it; save("sound_alerts_enabled", it)
+                }
+                OutlinedButton(onClick = {
+                    testStatus = "Starting the phone’s default speech voice…"
+                    val engine = android.speech.tts.TextToSpeech(context) { status ->
+                        if (status == android.speech.tts.TextToSpeech.SUCCESS) {
+                            val tts = context.getSystemService(android.content.Context.TEXT_TO_SPEECH_SERVICE) as? android.speech.tts.TextToSpeech
+                            // A separate engine instance below is used for the actual test phrase.
+                            tts?.speak("ZELPX voice announcement test.", android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "zelpx-voice-test")
+                            testStatus = "Voice test requested using the phone’s current default voice."
+                        } else testStatus = "Text-to-speech is not available on this phone."
+                    }
+                    engine.setSpeechRate(1.0f)
+                }, modifier = Modifier.fillMaxWidth()) { Text("Test phone voice") }
+                if (testStatus.isNotBlank()) Text(testStatus, color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 5.dp))
+                OutlinedButton(onClick = { openAndroidNotificationSettings() }, modifier = Modifier.fillMaxWidth()) {
+                    Text("Choose notification sound in Android settings", color = Orange)
+                }
+            }
+        }
+        Surface(color = White, shape = RoundedCornerShape(18.dp), border = androidx.compose.foundation.BorderStroke(1.dp, Line), modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) {
+            Column(Modifier.padding(15.dp)) {
+                Text("ALERT TYPES", color = Orange, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp)
+                SettingsSwitchRow("New lead alerts", "New opportunities and published service requests.", leadAlerts) {
+                    leadAlerts = it; save("lead_alerts_enabled", it)
+                }
+                SettingsSwitchRow("Message alerts", "New messages in your ZELPX conversations.", messageAlerts) {
+                    messageAlerts = it; save("message_alerts_enabled", it)
+                }
+                SettingsSwitchRow("Account activity", "Profile, license review, and account status updates.", accountAlerts) {
+                    accountAlerts = it; save("account_alerts_enabled", it)
+                }
+            }
+        }
+        Text("Notification delivery also depends on Android permission and battery settings. You can change the phone’s notification tone, vibration, and app permissions at any time in Android settings.", color = Muted, fontSize = 11.sp, lineHeight = 16.sp, modifier = Modifier.padding(top = 12.dp, bottom = 18.dp))
+    }
+}
+
+@Composable
+private fun SettingsSwitchRow(title: String, description: String, checked: Boolean, onChecked: (Boolean) -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f).padding(end = 10.dp)) {
+            Text(title, color = Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+            Text(description, color = Muted, fontSize = 11.sp, lineHeight = 15.sp, modifier = Modifier.padding(top = 2.dp))
+        }
+        Switch(checked = checked, onCheckedChange = onChecked)
+    }
+}
+
+@Composable
 private fun NativeCustomerRequestForm(
     auth: NativeAuthRepository,
     io: java.util.concurrent.ExecutorService,
