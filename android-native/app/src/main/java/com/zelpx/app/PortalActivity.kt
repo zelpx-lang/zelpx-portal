@@ -35,6 +35,25 @@ class PortalActivity : ComponentActivity() {
             runOnUiThread { oauthInProgress = false }
         }
 
+        @JavascriptInterface
+        fun onSessionInstalled(success: Boolean, message: String?) {
+            runOnUiThread {
+                val target = pendingAuthenticatedTarget
+                if (success && target != null) {
+                    pendingAuthenticatedTarget = null
+                    val cleanedIntent = Intent(intent)
+                    cleanedIntent.removeExtra("access_token")
+                    cleanedIntent.removeExtra("refresh_token")
+                    setIntent(cleanedIntent)
+                    web?.loadUrl(target.toString())
+                } else {
+                    pendingAuthenticatedTarget = null
+                    oauthInProgress = false
+                    showOAuthMessage(message?.takeIf { it.isNotBlank() } ?: "Could not finish signing in. Please try again.")
+                }
+            }
+        }
+
         // Compatibility with older cached portal HTML: never open a second login screen.
         @JavascriptInterface
         fun openNativeSignIn(role: String) {
@@ -48,6 +67,7 @@ class PortalActivity : ComponentActivity() {
 
     private var oauthInProgress = false
     private var pendingOAuthCallback: Uri? = null
+    private var pendingAuthenticatedTarget: Uri? = null
 
     private val authIo = Executors.newSingleThreadExecutor()
     private val authRepository by lazy { NativeAuthRepository(this) }
@@ -82,13 +102,11 @@ class PortalActivity : ComponentActivity() {
                 runOnUiThread {
                     oauthInProgress = false
                     val target = Uri.parse(ANDROID_PORTAL_BASE + if (role == "contractor") "/contractor" else "/")
-                    val next = Intent(this, PortalActivity::class.java).apply {
-                        data = target
-                        putExtra("access_token", session.accessToken)
-                        putExtra("refresh_token", session.refreshToken)
-                    }
-                    setIntent(next)
-                    web?.loadUrl(target.toString())
+                    pendingAuthenticatedTarget = target
+                    val accessJson = org.json.JSONObject.quote(session.accessToken)
+                    val refreshJson = org.json.JSONObject.quote(session.refreshToken)
+                    val script = "(function(){var tries=0;function install(){var db=window.zelpxDb;if(db&&db.auth&&typeof db.auth.setSession==='function'){db.auth.setSession({access_token:$accessJson,refresh_token:$refreshJson}).then(function(r){if(r&&r.error){window.ZELPXNativeSignIn.onSessionInstalled(false,String(r.error.message||r.error));}else{window.ZELPXNativeSignIn.onSessionInstalled(true,'');}}).catch(function(e){window.ZELPXNativeSignIn.onSessionInstalled(false,String(e&&e.message||e));});}else if(++tries<80){setTimeout(install,250);}else{window.ZELPXNativeSignIn.onSessionInstalled(false,'ZELPX could not initialize its secure session. Please retry sign-in.');}}install();})();"
+                    web?.evaluateJavascript(script, null)
                 }
             } catch (failure: Exception) {
                 failOAuth(failure)
@@ -253,18 +271,8 @@ class PortalActivity : ComponentActivity() {
                 if (host == ANDROID_PORTAL_HOST) {
                     val accessToken = intent.getStringExtra("access_token")
                     val refreshToken = intent.getStringExtra("refresh_token")
-                    if (!accessToken.isNullOrBlank() && !refreshToken.isNullOrBlank()) {
-                        val accessJson = org.json.JSONObject.quote(accessToken)
-                        val refreshJson = org.json.JSONObject.quote(refreshToken)
-                        val js = "(function(){var n=0;function bind(){if(window.zelpxDb&&window.zelpxDb.auth){window.zelpxDb.auth.setSession({access_token:$accessJson,refresh_token:$refreshJson}).then(function(r){if(r.error)throw r.error;return 'installed';}).catch(function(e){return 'error:'+String(e&&e.message||e);});}else if(n++<40){setTimeout(bind,250);}else{return 'timeout';}}bind();return 'pending';})();"
-                        v?.evaluateJavascript(js) {
-                            val cleanedIntent = Intent(intent)
-                            cleanedIntent.removeExtra("access_token")
-                            cleanedIntent.removeExtra("refresh_token")
-                            setIntent(cleanedIntent)
-                            CookieManager.getInstance().flush()
-                        }
-                    }
+                    // Session installation is completed before navigation in onSessionInstalled().
+                    // Do not race the contractor page against Supabase WebView persistence.
 
                 }
             }
