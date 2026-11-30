@@ -72,7 +72,7 @@ class MainActivity : ComponentActivity() {
         auth = NativeAuthRepository(this)
         // The Android app opens the exact website homepage in WebView.
         // Native Compose screens are not used as substitutes for the browser UI.
-        if (savedInstanceState == null && intent.data == null) {
+        if (savedInstanceState == null && intent.data == null && intent.getStringExtra("native_auth_role") == null) {
             startActivity(Intent(this, PortalActivity::class.java).putExtra("path", "/"))
             finish()
             return
@@ -83,8 +83,8 @@ class MainActivity : ComponentActivity() {
         if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
         setContent {
             MaterialTheme(colorScheme = lightColorScheme(primary = Orange, background = Paper, surface = White, onSurface = Ink)) {
-                var selectedRole by remember { mutableStateOf<String?>(null) }
-                var screen by remember { mutableStateOf("home") }
+                var selectedRole by remember { mutableStateOf(intent.getStringExtra("native_auth_role")?.takeIf { it == "customer" || it == "contractor" }) }
+                var screen by remember { mutableStateOf(if (selectedRole != null) "login" else "home") }
                 var busy by remember { mutableStateOf(false) }
                 var message by remember { mutableStateOf("") }
                 var success by remember { mutableStateOf(false) }
