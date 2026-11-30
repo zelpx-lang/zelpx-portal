@@ -302,6 +302,8 @@ class NativeAuthRepository(context: Context) {
                 purchase.put("zip_code", lead.optString("zip_code"))
                 purchase.put("service_state", lead.optString("service_state"))
                 purchase.put("urgency", lead.optString("urgency"))
+                purchase.put("project_value_cents", lead.optLong("project_value_cents"))
+                purchase.put("customer_budget_choice", lead.optString("customer_budget_choice"))
                 purchase.put("description", lead.optString("description").ifBlank { lead.optString("work_details") })
                 purchase.put("package_services", lead.optJSONArray("package_services") ?: org.json.JSONArray())
             }
