@@ -1919,40 +1919,28 @@ html.zelpx-maintenance-check body{visibility:hidden!important}
     const root=$("professionOptions"), query=($("professionSearch").value||"").trim().toLowerCase();
     root.replaceChildren();
     renderSelectedProfileServices();
-    // Filter visible choices without deleting or clearing previously selected services.
-    const licenseChoice=$("profileHasLicense")?.value||"";
-    // This profile selector is for independent contractors/businesses only.
-    // "No" is a strict allow-list: show a profession only when the selected
-    // state's verified rule explicitly says not_required. Missing, conditional,
-    // required, local_only and unverified rules are never treated as license-free.
+    const role=$("professionWorkRole")?.value||"independent";
     const ruleByProfession=new Map(professionRuleRows.map(r=>[
       r.profession_id,String(r.requirement_status||"").trim().toLowerCase()
     ]));
+    // Independent contractors can browse the complete active catalog.
+    // Employees can select only professions explicitly verified as not requiring an individual license.
     const matches=professionCatalog.filter(p=>{
       const status=ruleByProfession.get(p.id)||"unverified";
-      const eligible=licenseChoice==="yes" ||
-        (licenseChoice==="no" && status==="not_required");
-      // New selections must map to a customer-facing service category.
-      // Preserve previously selected legacy IDs so the contractor can remove them safely.
+      const eligible=role!=="employee" || status==="not_required";
       const mapped=mappedProfessionIds.has(p.id);
       return (mapped || selectedProfessionIds.has(p.id)) && eligible &&
         (p.profession_name+" "+(p.category_name||"")).toLowerCase().includes(query);
     });
-    if(licenseChoice!=="yes"&&licenseChoice!=="no"){root.textContent="Select Yes or No for your business license / registration status to see eligible work types.";return;}
-    const statusLabels={
-      allowed_no_individual_license:"NO INDIVIDUAL LICENSE IDENTIFIED",
-      individual_trade_credential_required:"INDIVIDUAL CREDENTIAL REQUIRED",
-      contractor_license_or_registration_required:"CONTRACTOR LICENSE / REGISTRATION",
-      employer_license_and_supervision:"EMPLOYER LICENSE / SUPERVISION",
-      conditional:"CONDITIONAL / SCOPE REVIEW",
-      local_review_required:"LOCAL REVIEW REQUIRED"
-    };
     matches.forEach(p=>{
       const label=document.createElement("label");
       label.style.cssText="display:flex;align-items:center;gap:9px;margin:0;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:#fff;cursor:pointer;text-transform:none;letter-spacing:0;font-size:14px";
       const cb=document.createElement("input"); cb.type="checkbox"; cb.checked=selectedProfessionIds.has(p.id);
       cb.style.cssText="width:18px;min-height:18px;height:18px;margin:0;flex:0 0 18px;accent-color:#ff6a2b";
-      cb.addEventListener("change",()=>{if(cb.checked)selectedProfessionIds.add(p.id);else selectedProfessionIds.delete(p.id);refreshProfessionRules().catch(e=>message("professionComplianceSummary","Could not refresh requirements: "+e.message,"error"));});
+      cb.addEventListener("change",()=>{
+        if(cb.checked) selectedProfessionIds.add(p.id); else selectedProfessionIds.delete(p.id);
+        refreshProfessionRules().catch(e=>message("professionComplianceSummary","Could not refresh requirements: "+e.message,"error"));
+      });
       const name=document.createElement("span"); name.textContent=p.profession_name; name.style.flex="1";
       if(!mappedProfessionIds.has(p.id)){
         name.textContent+=" · legacy — not linked to a customer service";
@@ -1961,7 +1949,9 @@ html.zelpx-maintenance-check body{visibility:hidden!important}
       }
       label.append(cb,name); root.append(label);
     });
-    if(!matches.length) root.textContent="No professions found.";
+    if(!matches.length) root.textContent=role==="employee"
+      ?"No verified license-free professions are available for employees in this state."
+      :"No professions found.";
   }
   function updateProfileInsuranceVisibility(){
     const role=$("professionWorkRole").value||"independent";
@@ -2009,11 +1999,15 @@ html.zelpx-maintenance-check body{visibility:hidden!important}
     professionRuleRows=await loadRoleEligibilityRules(state,$("professionWorkRole").value);
     updateProfileInsuranceVisibility();
     const licenseChoice=$("profileHasLicense").value;
-    const licenseLabel=document.querySelector('label[for="profileHasLicense"]');
-    if(licenseLabel) licenseLabel.textContent="Do you have a current license or registration?";
-    $("professionLicenseFilter").classList.toggle("hidden", $("professionWorkRole").value === "employee");
-    $("profileNoLicenseAckWrap").classList.toggle("hidden",licenseChoice!=="no");
-    if(licenseChoice!=="no") $("profileNoLicenseAck").checked=false;
+    const employee=$("professionWorkRole").value==="employee";
+    $("professionLicenseFilter").classList.toggle("hidden", employee);
+    $("profileNoLicenseAckWrap").classList.toggle("hidden",employee||licenseChoice!=="no");
+    if(employee||licenseChoice!=="no") $("profileNoLicenseAck").checked=false;
+    if(employee){
+      // Remove previously selected work that is not explicitly license-free for employees.
+      const allowed=new Set(professionRuleRows.filter(r=>String(r.requirement_status||"").toLowerCase()==="not_required").map(r=>r.profession_id));
+      selectedProfessionIds=new Set([...selectedProfessionIds].filter(id=>allowed.has(id)));
+    }
     // Do not silently discard a contractor's selected professions when the
     // current state has a required, conditional, local-only, or unverified rule.
     // Keep the selection visible and save its qualification as pending; the
