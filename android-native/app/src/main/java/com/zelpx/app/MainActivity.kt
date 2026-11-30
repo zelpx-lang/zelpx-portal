@@ -149,9 +149,7 @@ class MainActivity : ComponentActivity() {
                         role = loggedInRole!!,
                         email = auth.currentEmail().orEmpty(),
                         auth = auth,
-                        paymentSheet = paymentSheet,
                         hostActivity = this@MainActivity,
-                        setPaymentResultHandler = { handler -> paymentResultHandler = handler },
                         io = io,
                         postToUi = { action -> runOnUiThread { action() } },
                         onSignOut = {
@@ -428,7 +426,6 @@ private fun NativeDashboard(
     role: String,
     email: String,
     auth: NativeAuthRepository,
-    paymentSheet: PaymentSheet,
     hostActivity: ComponentActivity,
     io: java.util.concurrent.ExecutorService,
     postToUi: ((() -> Unit) -> Unit),
