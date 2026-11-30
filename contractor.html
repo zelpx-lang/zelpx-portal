@@ -22,7 +22,10 @@
     const isZelpxContractorApp =
       navigator.userAgent.includes("ZELPX-Android/Contractor") ||
       new URLSearchParams(window.location.search).get("zelpx_android_app") === "contractor" ||
-      launchedFromZelpxTwa;
+      launchedFromZelpxTwa ||
+      window.matchMedia("(display-mode: standalone)").matches ||
+      window.matchMedia("(display-mode: fullscreen)").matches ||
+      navigator.standalone === true;
     if (isZelpxContractorApp) {
       document.documentElement.classList.add("zelpx-android");
     }
