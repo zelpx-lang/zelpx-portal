@@ -6,16 +6,6 @@ import android.content.pm.PackageManager
 import android.graphics.Color as AndroidColor
 import android.os.Build
 import android.os.Bundle
-import androidx.credentials.CredentialManager
-import androidx.credentials.CredentialManagerCallback
-import androidx.credentials.CustomCredential
-import androidx.credentials.GetCredentialRequest
-import androidx.credentials.GetCredentialResponse
-import androidx.credentials.exceptions.GetCredentialException
-import androidx.credentials.exceptions.NoCredentialException
-import com.google.android.libraries.identity.googleid.GetGoogleIdOption
-import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
-import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.compose.BackHandler
@@ -105,10 +95,10 @@ class MainActivity : ComponentActivity() {
                         success = false
                     } else if (!code.isNullOrBlank()) {
                         busy = true
-                        message = "Finishing secure Facebook sign-in…"
+                        message = "Finishing secure sign-in…"
                         io.execute {
                             val outcome = runCatching {
-                                val (_, expectedRole) = auth.exchangeFacebookOAuthCode(code)
+                                val (_, expectedRole) = auth.exchangeOAuthCode(code)
                                 if (expectedRole == "contractor") auth.syncContractorSignupMetadata()
                                 val actualRole = auth.currentProfileRole()
                                 if (actualRole == "admin") {
@@ -126,7 +116,7 @@ class MainActivity : ComponentActivity() {
                                     message = "Welcome to ZELPX."
                                     success = true
                                 }.onFailure {
-                                    message = it.message ?: "Facebook sign-in failed. Please try again."
+                                    message = it.message ?: "Sign-in failed. Please try again."
                                     success = false
                                 }
                             }
@@ -249,61 +239,20 @@ class MainActivity : ComponentActivity() {
                         },
                         onReset = { runTask { auth.sendPasswordReset(email); "Password reset email sent. Check your inbox and spam folder." } },
                         onSocialSignIn = { provider ->
-                            if (provider == "Google") {
-                                busy = true
-                                message = "Connecting securely to Google…"
+                            busy = true
+                            message = "Connecting securely to $provider…"
+                            success = false
+                            try {
+                                val oauthUrl = auth.createOAuthUrl(provider.lowercase(), selectedRole ?: "customer")
+                                androidx.browser.customtabs.CustomTabsIntent.Builder()
+                                    .setShowTitle(true)
+                                    .build()
+                                    .launchUrl(this@MainActivity, android.net.Uri.parse(oauthUrl))
+                                message = "Complete sign-in in the secure ZELPX window. You will return to the app automatically."
+                            } catch (error: Exception) {
+                                busy = false
+                                message = error.message ?: "Could not start sign-in."
                                 success = false
-                                startGoogleSignIn { tokenResult ->
-                                    tokenResult.fold(
-                                        onSuccess = { idToken ->
-                                            io.execute {
-                                                val outcome = runCatching {
-                                                    auth.signInWithProviderToken("google", idToken)
-                                                    if ((selectedRole ?: "customer") == "contractor") auth.syncContractorSignupMetadata()
-                                                    val actualRole = auth.currentProfileRole()
-                                                    if (actualRole == "admin") {
-                                                        auth.signOut()
-                                                        throw IllegalStateException("Administrator accounts can only use the administrator website.")
-                                                    }
-                                                    selectedRole ?: "customer"
-                                                }
-                                                runOnUiThread {
-                                                    busy = false
-                                                    outcome.onSuccess {
-                                                        loggedInRole = it
-                                                        getSharedPreferences("zelpx_native_auth", MODE_PRIVATE).edit().putString("active_role", it).apply()
-                                                        message = "Welcome to ZELPX."
-                                                        success = true
-                                                    }.onFailure {
-                                                        message = it.message ?: "Google sign-in failed. Please try again."
-                                                        success = false
-                                                    }
-                                                }
-                                            }
-                                        },
-                                        onFailure = {
-                                            busy = false
-                                            message = it.message ?: "Google sign-in was cancelled or could not be completed."
-                                            success = false
-                                        }
-                                    )
-                                }
-                            } else {
-                                busy = true
-                                message = "Connecting securely to Facebook…"
-                                success = false
-                                try {
-                                    val oauthUrl = auth.createFacebookOAuthUrl(selectedRole ?: "customer")
-                                    androidx.browser.customtabs.CustomTabsIntent.Builder()
-                                        .setShowTitle(true)
-                                        .build()
-                                        .launchUrl(this@MainActivity, android.net.Uri.parse(oauthUrl))
-                                    message = "Complete Facebook sign-in in the secure ZELPX sign-in window. You will return to the app automatically."
-                                } catch (error: Exception) {
-                                    busy = false
-                                    message = error.message ?: "Could not start Facebook sign-in."
-                                    success = false
-                                }
                             }
                         },
                         onSwitchRole = { selectedRole = if (selectedRole == "customer") "contractor" else "customer"; screen = "login"; message = "" }
@@ -322,72 +271,6 @@ class MainActivity : ComponentActivity() {
                 if (handler != null) handler(uri) else pendingOAuthCallback = uri
             } else if (uri.scheme == "com.zelpx.mobile" && uri.host == "payment") dispatchPaymentReturn(uri.path == "/success")
         }
-    }
-
-    private fun startGoogleSignIn(onToken: (Result<String>) -> Unit) {
-        val credentialManager = CredentialManager.create(this)
-
-        fun handleResponse(result: GetCredentialResponse) {
-            try {
-                val credential = result.credential
-                if (credential is CustomCredential &&
-                    credential.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
-                ) {
-                    val googleCredential = GoogleIdTokenCredential.createFrom(credential.data)
-                    onToken(Result.success(googleCredential.idToken))
-                } else {
-                    onToken(Result.failure(IllegalStateException("Google did not return a supported ID token.")))
-                }
-            } catch (error: Exception) {
-                onToken(Result.failure(error))
-            }
-        }
-
-        fun launchButtonFallback() {
-            val buttonOption = GetSignInWithGoogleOption.Builder(
-                serverClientId = GOOGLE_WEB_CLIENT_ID
-            ).build()
-            val buttonRequest = GetCredentialRequest.Builder()
-                .addCredentialOption(buttonOption)
-                .build()
-            credentialManager.getCredentialAsync(
-                this,
-                buttonRequest,
-                null,
-                mainExecutor,
-                object : CredentialManagerCallback<GetCredentialResponse, GetCredentialException> {
-                    override fun onResult(result: GetCredentialResponse) = handleResponse(result)
-                    override fun onError(error: GetCredentialException) {
-                        onToken(Result.failure(error))
-                    }
-                }
-            )
-        }
-
-        val googleOption = GetGoogleIdOption.Builder()
-            .setServerClientId(GOOGLE_WEB_CLIENT_ID)
-            .setFilterByAuthorizedAccounts(false)
-            .setAutoSelectEnabled(false)
-            .build()
-        val request = GetCredentialRequest.Builder()
-            .addCredentialOption(googleOption)
-            .build()
-        credentialManager.getCredentialAsync(
-            this,
-            request,
-            null,
-            mainExecutor,
-            object : CredentialManagerCallback<GetCredentialResponse, GetCredentialException> {
-                override fun onResult(result: GetCredentialResponse) = handleResponse(result)
-                override fun onError(error: GetCredentialException) {
-                    if (error is NoCredentialException) {
-                        launchButtonFallback()
-                    } else {
-                        onToken(Result.failure(error))
-                    }
-                }
-            }
-        )
     }
 
     override fun onDestroy() { io.shutdown(); super.onDestroy() }
