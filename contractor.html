@@ -3102,22 +3102,16 @@ panel.innerHTML = '<h2 style="margin:0 0 8px;font-size:26px;line-height:1.2;colo
         retention.append(waitMessage);
       }
       details.append(retention);
+      // Keep the purchase details compact: show only the action button.
+      // The refund explanation and form are displayed in the modal after tapping it.
       const claimBox = document.createElement("div");
-      claimBox.className = "lead";
-      claimBox.style.cssText = "margin-top:12px;padding:14px;border-radius:14px";
-      const claimHeading = document.createElement("strong");
-      claimHeading.textContent = "Lead protection";
-      const claimHelp = document.createElement("p");
-      claimHelp.className = "muted";
-      claimHelp.textContent = "Request a refund within 72 hours of purchase. Explain exactly what happened; your complaint is sent directly to the ZELPX administrator for review. Approved refunds are returned as ZELPX Credits.";
-      claimHelp.style.margin = "6px 0 10px";
-      claimBox.append(claimHeading, claimHelp);
+      claimBox.style.cssText = "margin-top:12px";
       const claimFeedback = document.createElement("div");
       claimFeedback.className = "message hidden";
       const claimButton = document.createElement("button");
       claimButton.type = "button";
       claimButton.textContent = "Request Refund";
-      claimButton.style.marginTop = "8px";
+      claimButton.style.marginTop = "0";
       claimBox.append(claimButton, claimFeedback);
       details.append(claimBox);
 
