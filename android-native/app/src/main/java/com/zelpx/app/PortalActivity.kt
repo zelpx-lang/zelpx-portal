@@ -128,6 +128,15 @@ class PortalActivity : ComponentActivity() {
     }
 
     private fun exchangeProviderToken(provider: String, token: String, isAccessToken: Boolean) {
+        if (provider == "google") {
+            // Let the Supabase JS client perform the ID-token exchange. This keeps
+            // the provider token handling identical to the supported web SDK flow.
+            val tokenJson = org.json.JSONObject.quote(token)
+            val js = "(function(){var n=0;function apply(){if(window.zelpxDb&&window.zelpxDb.auth){window.zelpxDb.auth.signInWithIdToken({provider:'google',token:$tokenJson}).then(function(r){if(r.error)throw r.error;window.ZELPXNativeOAuthResult&&window.ZELPXNativeOAuthResult('');}).catch(function(e){window.ZELPXNativeOAuthResult&&window.ZELPXNativeOAuthResult(e.message||'Could not finish Google sign-in.');});}else if(n++<80)setTimeout(apply,250);else window.ZELPXNativeOAuthResult&&window.ZELPXNativeOAuthResult('ZELPX sign-in page is not ready. Please try again.');}apply();})();"
+            web?.evaluateJavascript(js, null)
+            oauthInProgress = false
+            return
+        }
         authIo.execute {
             try {
                 val session = authRepository.signInWithProviderToken(provider, token, isAccessToken)
