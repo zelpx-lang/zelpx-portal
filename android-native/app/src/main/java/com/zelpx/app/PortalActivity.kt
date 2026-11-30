@@ -36,6 +36,12 @@ class PortalActivity : ComponentActivity() {
         }
 
         @JavascriptInterface
+        fun registerPushSession(accessToken: String, role: String) {
+            if (role !in setOf("customer", "contractor")) return
+            registerZelpxFcmToken(this@PortalActivity, accessToken, role)
+        }
+
+        @JavascriptInterface
         fun isSoundEnabled(): Boolean {
             return getSharedPreferences("zelpx_app_settings", MODE_PRIVATE).getBoolean("sound_alerts", true)
         }
@@ -243,6 +249,7 @@ class PortalActivity : ComponentActivity() {
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        runCatching { ZelpxFirebaseConfig.initialize(this) }
         val path = intent.getStringExtra("path") ?: "/"
         val incomingUri = intent.data
         val requestedUri = if (incomingUri?.scheme == "com.zelpx.mobile" && incomingUri.host == "auth") {
@@ -337,6 +344,7 @@ class PortalActivity : ComponentActivity() {
                 // Override the old website behavior that opened a second native login
                 // form. Both social buttons now start the same Supabase PKCE flow.
                 v?.evaluateJavascript("(function(){if(window.__zelpxNativeSocialBound)return;window.__zelpxNativeSocialBound=true;window.ZELPXNativeOAuthResult=function(m){if(!m){var e=document.getElementById('zelpxNativeAuthError');if(e)e.remove();window.__zelpxNativeAuthReloadPending=true;setTimeout(function(){if(window.__zelpxNativeAuthReloadPending){window.__zelpxNativeAuthReloadPending=false;window.location.reload();}},750);return;}if(window.ZELPXNativeSignIn)window.ZELPXNativeSignIn.onOAuthError();var e=document.getElementById('zelpxNativeAuthError');if(!e){e=document.createElement('div');e.id='zelpxNativeAuthError';e.style.cssText='margin:12px 0;padding:10px;border-radius:8px;background:#fff0e9;color:#8b3218;font:14px Arial';(document.querySelector('form')||document.body).prepend(e);}e.textContent=m;};document.addEventListener('click',function(e){var b=e.target&&e.target.closest('#contractorGoogleSignInButton,#contractorFacebookSignInButton,#googleSignInButton,#facebookSignInButton');if(!b)return;var id=b.id;var provider=id.toLowerCase().indexOf('facebook')>=0?'facebook':'google';var role=id.indexOf('contractor')===0?'contractor':'customer';if(window.ZELPXNativeSignIn&&window.ZELPXNativeSignIn.startOAuth){e.preventDefault();e.stopImmediatePropagation();window.ZELPXNativeSignIn.startOAuth(provider,role);}},true);})();", null)
+                v?.evaluateJavascript("(function(){if(window.__zelpxFcmSessionBridge)return;window.__zelpxFcmSessionBridge=true;var tries=0;function bind(){var db=window.zelpxDb;if(!db||!db.auth){if(++tries<80)setTimeout(bind,250);return;}function send(session){if(!session||!session.access_token||!window.ZELPXNativeSignIn)return;var role=/customer/i.test(location.pathname)?'customer':'contractor';window.ZELPXNativeSignIn.registerPushSession(session.access_token,role);}db.auth.getSession().then(function(r){send(r&&r.data&&r.data.session);}).catch(function(){});db.auth.onAuthStateChange(function(event,session){if(session)send(session);});}bind();})();", null)
                 v?.evaluateJavascript("(function(){window.ZELPXAppSettings={openAppSettings:function(){if(window.ZELPXNativeSignIn)window.ZELPXNativeSignIn.openAppSettings();},isSoundEnabled:function(){return !window.ZELPXNativeSignIn||window.ZELPXNativeSignIn.isSoundEnabled();}};})();", null)
                 v?.let { bindNativeSettingsButton(it) }
                 // Reinforce mobile hamburger navigation inside Android WebView.
@@ -372,8 +380,11 @@ class PortalActivity : ComponentActivity() {
             completeOAuthCallback(callback)
         } else if (callback != null && callback.scheme == "https" &&
             callback.host in setOf("app.zelpx.com", ANDROID_PORTAL_HOST) &&
-            callback.path?.startsWith("/contractor") == true) {
+            (callback.path?.startsWith("/contractor") == true || callback.path?.startsWith("/customer") == true)) {
             web?.loadUrl(androidPortalUrl(callback).toString())
+        } else {
+            val path = newIntent.getStringExtra("path")
+            if (!path.isNullOrBlank()) web?.loadUrl(ANDROID_PORTAL_BASE + path)
         }
     }
 
