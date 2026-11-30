@@ -59,4 +59,6 @@ dependencies {
     implementation("com.facebook.android:facebook-login:19.0.1")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("com.stripe:stripe-android:22.8.1")
+    implementation(platform("com.google.firebase:firebase-bom:35.2.0"))
+    implementation("com.google.firebase:firebase-messaging")
 }
