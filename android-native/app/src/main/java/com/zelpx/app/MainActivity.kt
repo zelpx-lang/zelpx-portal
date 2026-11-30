@@ -152,6 +152,9 @@ class MainActivity : ComponentActivity() {
                         role = loggedInRole!!,
                         email = auth.currentEmail().orEmpty(),
                         auth = auth,
+                        paymentSheet = paymentSheet,
+                        hostActivity = this@MainActivity,
+                        setPaymentResultHandler = { handler -> paymentResultHandler = handler },
                         io = io,
                         postToUi = { action -> runOnUiThread { action() } },
                         onSignOut = {
@@ -428,6 +431,9 @@ private fun NativeDashboard(
     role: String,
     email: String,
     auth: NativeAuthRepository,
+    paymentSheet: PaymentSheet,
+    hostActivity: ComponentActivity,
+    setPaymentResultHandler: (((PaymentSheetResult) -> Unit)?) -> Unit,
     io: java.util.concurrent.ExecutorService,
     postToUi: ((() -> Unit) -> Unit),
     onSignOut: () -> Unit
@@ -634,7 +640,7 @@ private fun NativeDashboard(
                                     error = "Enter an amount from $10 to $10,000 with no more than 2 decimal places."
                                 } else {
                                     checkoutBusy = true
-                                    paymentResultHandler = { paymentResult ->
+                                    setPaymentResultHandler { paymentResult ->
                                         checkoutBusy = false
                                         when (paymentResult) {
                                             is PaymentSheetResult.Completed -> {
@@ -662,7 +668,7 @@ private fun NativeDashboard(
                                                     require(stripeKey.startsWith("pk_")) {
                                                         "Stripe publishable key is not configured on the payment server."
                                                     }
-                                                    PaymentConfiguration.init(applicationContext, stripeKey)
+                                                    PaymentConfiguration.init(hostActivity.applicationContext, stripeKey)
                                                     paymentSheet.presentWithPaymentIntent(
                                                         clientSecret,
                                                         PaymentSheet.Configuration(merchantDisplayName = "ZELPX")
