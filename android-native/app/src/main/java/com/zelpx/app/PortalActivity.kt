@@ -16,14 +16,7 @@ import android.webkit.WebViewClient
 import android.widget.FrameLayout
 import android.widget.ProgressBar
 import androidx.activity.ComponentActivity
-import androidx.credentials.CredentialManager
-import androidx.credentials.CredentialManagerCallback
-import androidx.credentials.CustomCredential
-import androidx.credentials.GetCredentialRequest
-import androidx.credentials.GetCredentialResponse
-import androidx.credentials.exceptions.GetCredentialException
-import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
-import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
+import androidx.browser.customtabs.CustomTabsIntent
 
 private const val ANDROID_PORTAL_HOST = "app.zelpx.com"
 private const val ANDROID_PORTAL_BASE = "https://$ANDROID_PORTAL_HOST"
@@ -32,92 +25,76 @@ private const val GOOGLE_WEB_CLIENT_ID = "1015177858550-pck7mfupdjkkmqm5ht3ag9p3
 class PortalActivity : ComponentActivity() {
     private inner class NativeSignInBridge {
         @JavascriptInterface
-        fun openNativeSignIn(role: String) {
-            if (role != "customer" && role != "contractor") return
-            runOnUiThread {
-                startActivity(Intent(this@PortalActivity, MainActivity::class.java)
-                    .putExtra("native_auth_role", role)
-                    .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
-            }
+        fun startOAuth(provider: String, role: String) {
+            if (provider !in setOf("google", "facebook") || role !in setOf("customer", "contractor")) return
+            runOnUiThread { startWebOAuth(provider, role) }
         }
 
+        // Compatibility with older cached portal HTML: never open a second login screen.
         @JavascriptInterface
-        fun signInWithGoogle(role: String) {
-            if (role != "customer" && role != "contractor") return
-            runOnUiThread { launchGoogleSignIn(role) }
+        fun openNativeSignIn(role: String) {
+            if (role !in setOf("customer", "contractor")) return
+            showOAuthMessage("Please tap Google or Facebook again to continue.")
         }
     }
 
     private var web: WebView? = null
     private var progress: ProgressBar? = null
 
-    private var googleSignInInProgress = false
+    private var oauthInProgress = false
 
-    private fun launchGoogleSignIn(role: String) {
-        if (googleSignInInProgress) return
-        googleSignInInProgress = true
-        val option = GetSignInWithGoogleOption.Builder(serverClientId = GOOGLE_WEB_CLIENT_ID).build()
-        val request = GetCredentialRequest.Builder().addCredentialOption(option).build()
-        CredentialManager.create(this).getCredentialAsync(
-            this, request, null, mainExecutor,
-            object : CredentialManagerCallback<GetCredentialResponse, GetCredentialException> {
-                override fun onResult(result: GetCredentialResponse) {
-                    val token = try {
-                        val credential = result.credential
-                        if (credential is CustomCredential &&
-                            credential.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
-                        ) GoogleIdTokenCredential.createFrom(credential.data).idToken
-                        else throw IllegalStateException("Google did not return a valid account token.")
-                    } catch (error: Exception) {
-                        googleSignInInProgress = false
-                        showGoogleSignInError(error.message ?: "Google sign-in could not be completed.")
-                        return
-                    }
-                    Thread {
-                        val outcome = runCatching {
-                            val auth = NativeAuthRepository(this@PortalActivity)
-                            val session = auth.signInWithProviderToken("google", token)
-                            if (role == "contractor") auth.syncContractorSignupMetadata()
-                            if (auth.currentProfileRole() == "admin") {
-                                auth.signOut()
-                                throw IllegalStateException("Administrator accounts can only use the administrator website.")
-                            }
-                            session
-                        }
-                        runOnUiThread {
-                            googleSignInInProgress = false
-                            outcome.onSuccess { session ->
-                                val access = org.json.JSONObject.quote(session.accessToken)
-                                val refresh = org.json.JSONObject.quote(session.refreshToken)
-                                web?.evaluateJavascript(
-                                    "(function(){var s={access_token:$access,refresh_token:$refresh};" +
-                                        "if(window.zelpxDb&&window.zelpxDb.auth){" +
-                                        "window.zelpxDb.auth.setSession(s).then(function(){window.dispatchEvent(new Event('zelpx:native-authenticated'));})" +
-                                        ".catch(function(e){console.error('ZELPX Google session handoff failed',e);});" +
-                                        "}else{console.error('ZELPX auth client is not ready for Google session handoff');}" +
-                                        "})();", null
-                                )
-                            }.onFailure { showGoogleSignInError(it.message ?: "Google sign-in failed. Please try again.") }
-                        }
-                    }.start()
+    private fun startWebOAuth(provider: String, role: String) {
+        if (oauthInProgress) return
+        oauthInProgress = true
+        val providerJson = org.json.JSONObject.quote(provider)
+        val roleJson = org.json.JSONObject.quote(role)
+        val script = """
+            (function(){
+              var client=window.zelpxDb;
+              if(!client||!client.auth){window.ZELPXNativeOAuthResult&&window.ZELPXNativeOAuthResult('ZELPX sign-in is not ready. Refresh and try again.');return;}
+              client.auth.signInWithOAuth({
+                provider:$providerJson,
+                options:{
+                  redirectTo:'com.zelpx.mobile://auth/callback?portal='+encodeURIComponent($roleJson),
+                  skipBrowserRedirect:true,
+                  ...(('$provider'==='google')?{queryParams:{prompt:'select_account'}}:{})
                 }
-                override fun onError(error: GetCredentialException) {
-                    googleSignInInProgress = false
-                    showGoogleSignInError(error.message ?: "Google sign-in was cancelled or could not be completed.")
-                }
-            }
+              }).then(function(r){
+                if(r.error) throw r.error;
+                if(!r.data||!r.data.url) throw new Error('The provider did not return a sign-in URL.');
+                window.location.assign(r.data.url);
+              }).catch(function(e){
+                window.ZELPXNativeOAuthResult&&window.ZELPXNativeOAuthResult(e&&e.message?e.message:'Could not start social sign-in.');
+              });
+            })();
+        """.trimIndent()
+        web?.evaluateJavascript(script, null)
+    }
+
+    private fun showOAuthMessage(message: String) {
+        val safe = org.json.JSONObject.quote(message)
+        web?.evaluateJavascript(
+            "(function(){var e=document.getElementById('zelpxNativeAuthError');if(!e){e=document.createElement('div');e.id='zelpxNativeAuthError';e.style.cssText='margin:12px 0;padding:10px 12px;border-radius:8px;background:#fff0e9;color:#8b3218;font:14px Arial';(document.querySelector('form')||document.body).prepend(e);}e.textContent=$safe;})();",
+            null
         )
     }
 
-    private fun showGoogleSignInError(message: String) {
-        val safe = org.json.JSONObject.quote(message)
-        web?.evaluateJavascript(
-            "(function(){var m=$safe;var e=document.getElementById('zelpxNativeAuthError');" +
-                "if(!e){e=document.createElement('div');e.id='zelpxNativeAuthError';" +
-                "e.style.cssText='margin:12px 0;padding:10px 12px;border-radius:8px;background:#fff0e9;color:#8b3218;font:14px Arial';" +
-                "var form=document.querySelector('form')||document.body;form.prepend(e);}" +
-                "e.textContent=m;})();", null
-        )
+    private fun openProviderInCustomTab(uri: Uri, provider: String, role: String) {
+        val redirect = "com.zelpx.mobile://auth/callback?portal=$role"
+        val builder = Uri.Builder().scheme(uri.scheme).authority(uri.authority).encodedPath(uri.encodedPath)
+        uri.queryParameterNames.forEach { name ->
+            if (name != "redirect_to") {
+                uri.getQueryParameters(name).forEach { value -> builder.appendQueryParameter(name, value) }
+            }
+        }
+        builder.appendQueryParameter("redirect_to", redirect)
+        val authUri = builder.build()
+        runCatching {
+            CustomTabsIntent.Builder().build().launchUrl(this, authUri)
+        }.onFailure {
+            oauthInProgress = false
+            showOAuthMessage(it.message ?: "Could not open secure sign-in.")
+        }
     }
 
     private fun isZelpxPortalHost(host: String?): Boolean {
@@ -197,25 +174,18 @@ class PortalActivity : ComponentActivity() {
                     v.loadUrl(normalized.toString())
                     return true
                 }
-                // Keep Supabase OAuth out of Chrome. Google is completed natively
-                // and its session is injected into this same WebView login page.
+                // OAuth providers must run in a system browser, not embedded WebView.
+                // PKCE is created by the existing ZELPX page and the callback returns
+                // to this same PortalActivity and WebView origin.
                 val isSupabaseOAuth = uri.scheme == "https" &&
                     uri.host?.equals("zsrnjkndgbchfxibxiyd.supabase.co", ignoreCase = true) == true &&
                     uri.path?.startsWith("/auth/v1/authorize") == true
                 if (isSupabaseOAuth) {
                     val provider = uri.getQueryParameter("provider")?.lowercase()
-                    val currentPath = runCatching { Uri.parse(v.url).path.orEmpty() }.getOrDefault("")
-                    val role = if (currentPath.startsWith("/contractor")) "contractor" else "customer"
-                    if (provider == "google") {
-                        launchGoogleSignIn(role)
-                        return true
-                    }
-                    if (provider == "facebook") {
-                        // Keep Facebook OAuth in the existing WebView session; never open
-                        // the second native Compose login screen.
-                        getSharedPreferences("zelpx_native_auth", MODE_PRIVATE)
-                            .edit().putString("web_oauth_role", role).apply()
-                        return false
+                    if (provider == "google" || provider == "facebook") {
+                        val currentPath = runCatching { Uri.parse(v.url).path.orEmpty() }.getOrDefault("")
+                        val role = if (currentPath.startsWith("/contractor")) "contractor" else "customer"
+                        openProviderInCustomTab(uri, provider, role)
                     }
                     return true
                 }
@@ -262,9 +232,9 @@ class PortalActivity : ComponentActivity() {
             override fun onPageFinished(v: WebView?, url: String?) {
                 progress?.visibility = View.GONE
                 CookieManager.getInstance().flush()
-                // Keep the existing website login page visible. Google opens one
-                // native account chooser, then returns its session to this same page.
-                v?.evaluateJavascript("(function(){if(window.__zelpxNativeSocialBound)return;window.__zelpxNativeSocialBound=true;document.addEventListener('click',function(e){var b=e.target&&e.target.closest('#contractorGoogleSignInButton,#googleSignInButton');if(!b)return;var role=(b.id.indexOf('contractor')===0)?'contractor':'customer';if(window.ZELPXNativeSignIn&&window.ZELPXNativeSignIn.signInWithGoogle){e.preventDefault();e.stopImmediatePropagation();window.ZELPXNativeSignIn.signInWithGoogle(role);}},true);})();", null)
+                // Override the old website behavior that opened a second native login
+                // form. Both social buttons now start the same Supabase PKCE flow.
+                v?.evaluateJavascript("(function(){if(window.__zelpxNativeSocialBound)return;window.__zelpxNativeSocialBound=true;window.ZELPXNativeOAuthResult=function(m){var e=document.getElementById('zelpxNativeAuthError');if(!e){e=document.createElement('div');e.id='zelpxNativeAuthError';e.style.cssText='margin:12px 0;padding:10px;border-radius:8px;background:#fff0e9;color:#8b3218;font:14px Arial';(document.querySelector('form')||document.body).prepend(e);}e.textContent=m;};document.addEventListener('click',function(e){var b=e.target&&e.target.closest('#contractorGoogleSignInButton,#contractorFacebookSignInButton,#googleSignInButton,#facebookSignInButton');if(!b)return;var id=b.id;var provider=id.toLowerCase().indexOf('facebook')>=0?'facebook':'google';var role=id.indexOf('contractor')===0?'contractor':'customer';if(window.ZELPXNativeSignIn&&window.ZELPXNativeSignIn.startOAuth){e.preventDefault();e.stopImmediatePropagation();window.ZELPXNativeSignIn.startOAuth(provider,role);}},true);})();", null)
                 // Reinforce mobile hamburger navigation inside Android WebView.
                 v?.evaluateJavascript("(function(){var b=document.getElementById('burger'),m=document.getElementById('menu');if(!b||!m||b.dataset.zelpxNativeMenu==='1')return;b.dataset.zelpxNativeMenu='1';function show(open){m.hidden=!open;m.style.display=open?'grid':'none';m.style.zIndex='2000';m.style.position='absolute';m.style.top='100%';m.style.right='15px';m.style.left='15px';m.style.width='auto';b.setAttribute('aria-expanded',String(open));}b.addEventListener('click',function(e){e.preventDefault();e.stopImmediatePropagation();show(m.hidden);},true);m.addEventListener('click',function(e){if(e.target&&e.target.closest('a'))show(false);},true);})();", null)
                 val host = runCatching { Uri.parse(url).host?.lowercase() }.getOrNull()
