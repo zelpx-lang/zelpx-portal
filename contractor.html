@@ -14,6 +14,11 @@
   <title>ZELPX Contractor Portal</title>
   <meta name="description" content="ZELPX contractor lead marketplace">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    if (navigator.userAgent.includes("ZELPX-Android/Contractor")) {
+      document.documentElement.classList.add("zelpx-android");
+    }
+  </script>
   <style>
     :root { --navy:#202b3c; --blue:#2563eb; --bg:#f5f6f8; --line:#e2e6ec; --muted:#687386; --green:#147d55; --red:#b42318; --page-width:1120px; --radius:14px; --ink:#202b3c; }
     * { box-sizing:border-box; }
@@ -672,7 +677,36 @@ button:focus-visible{
     text-overflow:clip;
   }
 }
-</style>
+
+    /* Android contractor app only: compact the orange dashboard header. */
+    @media (max-width:700px) {
+      html.zelpx-android #appView>.card:first-child .dashboard-intro {
+        min-height:0;
+        padding:15px 18px 14px;
+        margin:-18px -20px 12px;
+        gap:10px;
+      }
+      html.zelpx-android #appView>.card:first-child .dashboard-eyebrow {
+        margin-bottom:3px;
+        font-size:9px;
+        letter-spacing:.13em;
+      }
+      html.zelpx-android #appView>.card:first-child .dashboard-intro h1 {
+        font-size:22px;
+        line-height:1.12;
+        margin:0 0 3px;
+      }
+      html.zelpx-android #appView>.card:first-child #accountLine {
+        font-size:12px;
+        line-height:1.25;
+      }
+      html.zelpx-android #appView>.card:first-child #logoutBtn {
+        min-height:38px;
+        padding:8px 16px;
+      }
+    }
+
+  </style>
 <style>
 html.zelpx-maintenance-check body{visibility:hidden!important}
 #zelpx-maintenance-screen{position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:24px;background:#f6f2ec;color:#171717;text-align:center;font-family:Arial,Helvetica,sans-serif}
