@@ -41,7 +41,7 @@ jobs:
           echo "APK signing certificate:"
           "$APKSIGNER" verify --print-certs "$APK"
           CERT_OUTPUT="$( "$APKSIGNER" verify --print-certs "$APK" )"
-          SHA1="$(printf '%s\n' "$CERT_OUTPUT" | sed -n 's/^Signer #1 certificate SHA-1 digest: //p' | head -n 1 | tr -d ':')"
+          SHA1="$(printf '%s\n' "$CERT_OUTPUT" | sed -n 's/.*certificate SHA-1 digest: //p' | head -n 1 | tr -d ':')"
           if [ -z "$SHA1" ]; then
             echo "Could not extract SHA-1 certificate digest from APK."
             printf '%s\n' "$CERT_OUTPUT"
