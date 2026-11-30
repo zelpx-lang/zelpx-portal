@@ -264,8 +264,11 @@ class MainActivity : ComponentActivity() {
                                 success = false
                                 try {
                                     val oauthUrl = auth.createFacebookOAuthUrl(selectedRole ?: "customer")
-                                    startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(oauthUrl)))
-                                    message = "Complete Facebook sign-in in your browser. ZELPX will reopen automatically."
+                                    androidx.browser.customtabs.CustomTabsIntent.Builder()
+                                        .setShowTitle(true)
+                                        .build()
+                                        .launchUrl(this@MainActivity, android.net.Uri.parse(oauthUrl))
+                                    message = "Complete Facebook sign-in in the secure ZELPX sign-in window. You will return to the app automatically."
                                 } catch (error: Exception) {
                                     busy = false
                                     message = error.message ?: "Could not start Facebook sign-in."
