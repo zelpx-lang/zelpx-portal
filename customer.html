@@ -1220,6 +1220,12 @@ html.zelpx-maintenance-check body{visibility:hidden!important}
     // in Android in-app browsers than relying on the SDK's automatic redirect.
     async function signInCustomerWithProvider(provider, buttonId) {
       const button = $(buttonId);
+      const setButtonLabel = (label) => {
+        const textNodes = Array.from(button.childNodes).filter(node => node.nodeType === Node.TEXT_NODE);
+        const textNode = textNodes[textNodes.length - 1];
+        if (textNode) textNode.textContent = " " + label;
+        else button.append(document.createTextNode(" " + label));
+      };
       const buttons = ["googleSignInButton", "facebookSignInButton"].map(id => $(id)).filter(Boolean);
       const isAndroidNative = navigator.userAgent.includes("ZELPX-Android/NativeShell");
       if (isAndroidNative && window.ZELPXNativeSignIn && typeof window.ZELPXNativeSignIn.openNativeSignIn === "function") {
@@ -1233,12 +1239,7 @@ html.zelpx-maintenance-check body{visibility:hidden!important}
         return;
       }
 
-      const setButtonLabel = (label) => {
-        const textNodes = Array.from(button.childNodes).filter(node => node.nodeType === Node.TEXT_NODE);
-        const textNode = textNodes[textNodes.length - 1];
-        if (textNode) textNode.textContent = " " + label;
-        else button.append(document.createTextNode(" " + label));
-      };
+
 
       try {
         if (typeof saveSphereDraftBeforeAuth === "function") {
