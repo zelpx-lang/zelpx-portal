@@ -16,25 +16,11 @@ import android.webkit.WebViewClient
 import android.widget.FrameLayout
 import android.widget.ProgressBar
 import androidx.activity.ComponentActivity
-import androidx.credentials.CredentialManager
-import androidx.credentials.CredentialManagerCallback
-import androidx.credentials.CustomCredential
-import androidx.credentials.GetCredentialRequest
-import androidx.credentials.GetCredentialResponse
-import androidx.credentials.exceptions.GetCredentialException
-import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
-import com.google.android.libraries.identity.googleid.GetGoogleIdOption
-import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
-import com.facebook.CallbackManager
-import com.facebook.FacebookCallback
-import com.facebook.FacebookException
-import com.facebook.login.LoginManager
-import com.facebook.login.LoginResult
+import androidx.browser.customtabs.CustomTabsIntent
 import java.util.concurrent.Executors
 
 private const val ANDROID_PORTAL_HOST = "app.zelpx.com"
 private const val ANDROID_PORTAL_BASE = "https://$ANDROID_PORTAL_HOST"
-private const val GOOGLE_WEB_CLIENT_ID = "1015177858550-pck7mfupdjkkmqm5ht3ag9p382ej4d5h.apps.googleusercontent.com"
 
 class PortalActivity : ComponentActivity() {
     private inner class NativeSignInBridge {
@@ -61,100 +47,52 @@ class PortalActivity : ComponentActivity() {
     private var progress: ProgressBar? = null
 
     private var oauthInProgress = false
+    private var pendingOAuthCallback: Uri? = null
 
     private val authIo = Executors.newSingleThreadExecutor()
-    private val callbackManager: CallbackManager = CallbackManager.Factory.create()
     private val authRepository by lazy { NativeAuthRepository(this) }
 
     private fun startNativeOAuth(provider: String, role: String) {
         if (oauthInProgress) return
         oauthInProgress = true
         showOAuthMessage("")
-        when (provider) {
-            "google" -> startGoogleSignIn { result ->
-                result.fold(
-                    onSuccess = { token -> exchangeProviderToken("google", token, false) },
-                    onFailure = { failOAuth(it) }
-                )
-            }
-            "facebook" -> {
-                LoginManager.getInstance().registerCallback(callbackManager, object : FacebookCallback<LoginResult> {
-                    override fun onSuccess(result: LoginResult) {
-                        val token = result.accessToken?.token
-                        if (token.isNullOrBlank()) failOAuth(IllegalStateException("Facebook did not return an access token."))
-                        else exchangeProviderToken("facebook", token, true)
-                    }
-                    override fun onCancel() { failOAuth(IllegalStateException("Facebook sign-in was cancelled.")) }
-                    override fun onError(error: FacebookException) { failOAuth(error) }
-                })
-                LoginManager.getInstance().logInWithReadPermissions(this, listOf("email", "public_profile"))
-            }
+        try {
+            val authorizationUrl = authRepository.createOAuthUrl(provider, role)
+            CustomTabsIntent.Builder().build().launchUrl(this, Uri.parse(authorizationUrl))
+        } catch (error: Exception) {
+            failOAuth(error)
         }
     }
 
-    private fun startGoogleSignIn(onToken: (Result<String>) -> Unit) {
-        val manager = CredentialManager.create(this)
-        var completed = false
-        fun finish(result: Result<String>) {
-            if (completed) return
-            completed = true
-            onToken(result)
+    private fun completeOAuthCallback(callback: Uri) {
+        val error = callback.getQueryParameter("error_description") ?: callback.getQueryParameter("error")
+        if (!error.isNullOrBlank()) {
+            failOAuth(IllegalStateException(error))
+            return
         }
-        fun parse(response: GetCredentialResponse) {
-            try {
-                val credential = response.credential
-                if (credential is CustomCredential &&
-                    credential.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
-                ) {
-                    val token = GoogleIdTokenCredential.createFrom(credential.data).idToken
-                    if (token.isBlank()) finish(Result.failure(IllegalStateException("Google returned an empty ID token.")))
-                    else finish(Result.success(token))
-                } else {
-                    finish(Result.failure(IllegalStateException("Google did not return a supported ID token.")))
-                }
-            } catch (error: Exception) { finish(Result.failure(error)) }
+        val code = callback.getQueryParameter("code")
+        if (code.isNullOrBlank()) {
+            failOAuth(IllegalStateException("Google/Facebook did not return an authorization code."))
+            return
         }
-        // First offer the normal Credential Manager account picker. If Play
-        // Services returns its intermittent [16] re-auth error, retry with the
-        // explicit button option instead of leaving the login page stuck.
-        fun explicitButtonFallback() {
-            val option = GetSignInWithGoogleOption.Builder(GOOGLE_WEB_CLIENT_ID).build()
-            val request = GetCredentialRequest.Builder().addCredentialOption(option).build()
-            manager.getCredentialAsync(this, request, null, mainExecutor,
-                object : CredentialManagerCallback<GetCredentialResponse, GetCredentialException> {
-                    override fun onResult(result: GetCredentialResponse) = parse(result)
-                    override fun onError(error: GetCredentialException) = finish(Result.failure(error))
-                })
-        }
-        val option = GetGoogleIdOption.Builder()
-            .setServerClientId(GOOGLE_WEB_CLIENT_ID)
-            .setFilterByAuthorizedAccounts(false)
-            .setAutoSelectEnabled(false)
-            .build()
-        val request = GetCredentialRequest.Builder().addCredentialOption(option).build()
-        manager.getCredentialAsync(this, request, null, mainExecutor,
-            object : CredentialManagerCallback<GetCredentialResponse, GetCredentialException> {
-                override fun onResult(result: GetCredentialResponse) = parse(result)
-                override fun onError(error: GetCredentialException) = explicitButtonFallback()
-            })
-    }
-
-
-    private fun exchangeProviderToken(provider: String, token: String, isAccessToken: Boolean) {
-        // Exchange both Google ID tokens and Facebook access tokens through the
-        // same native Supabase REST path. Then copy the returned Supabase session
-        // into the WebView client so its auth listener updates the existing page.
+        oauthInProgress = true
         authIo.execute {
             try {
-                val session = authRepository.signInWithProviderToken(provider, token, isAccessToken)
+                val (session, role) = authRepository.exchangeOAuthCode(code)
                 runOnUiThread {
-                    val access = org.json.JSONObject.quote(session.accessToken)
-                    val refresh = org.json.JSONObject.quote(session.refreshToken)
-                    val js = "(function(){var n=0;function apply(){if(window.zelpxDb&&window.zelpxDb.auth){window.zelpxDb.auth.setSession({access_token:$access,refresh_token:$refresh}).then(function(r){if(r.error)throw r.error;window.ZELPXNativeOAuthResult&&window.ZELPXNativeOAuthResult('');}).catch(function(e){window.ZELPXNativeOAuthResult&&window.ZELPXNativeOAuthResult(e.message||'Could not finish sign-in.');});}else if(n++<80)setTimeout(apply,250);else window.ZELPXNativeOAuthResult&&window.ZELPXNativeOAuthResult('ZELPX sign-in page is not ready. Please try again.');}apply();})();"
-                    web?.evaluateJavascript(js, null)
                     oauthInProgress = false
+                    val target = Uri.parse(ANDROID_PORTAL_BASE + if (role == "contractor") "/contractor" else "/")
+                    val next = Intent(this, PortalActivity::class.java).apply {
+                        data = target
+                        putExtra("access_token", session.accessToken)
+                        putExtra("refresh_token", session.refreshToken)
+                    }
+                    setIntent(next)
+                    web?.loadUrl(target.toString())
                 }
-            } catch (error: Exception) { failOAuth(error) }
+            } catch (failure: Exception) {
+                failOAuth(failure)
+            }
         }
     }
 
@@ -213,7 +151,9 @@ class PortalActivity : ComponentActivity() {
         val path = intent.getStringExtra("path") ?: "/"
         val incomingUri = intent.data
         val requestedUri = if (incomingUri?.scheme == "com.zelpx.mobile" && incomingUri.host == "auth") {
-            oauthResumeUrl(incomingUri)
+            pendingOAuthCallback = incomingUri
+            val role = getSharedPreferences("zelpx_native_auth", MODE_PRIVATE).getString("oauth_pending_role", "customer")
+            Uri.parse(ANDROID_PORTAL_BASE + if (role == "contractor") "/contractor" else "/")
         } else incomingUri ?: Uri.parse(ANDROID_PORTAL_BASE + path)
         val initialUrl = androidPortalUrl(requestedUri).toString()
         val root = FrameLayout(this)
@@ -259,7 +199,7 @@ class PortalActivity : ComponentActivity() {
                 }
                 if (uri.scheme == "https" && isZelpxPortalHost(uri.host)) return false
                 if (uri.scheme == "com.zelpx.mobile" && uri.host == "auth") {
-                    runCatching { startActivity(Intent(Intent.ACTION_VIEW, uri)) }
+                    completeOAuthCallback(uri)
                     return true
                 }
                 if (uri.scheme in listOf("https", "http", "mailto", "tel")) {
@@ -305,6 +245,11 @@ class PortalActivity : ComponentActivity() {
                 v?.evaluateJavascript("(function(){if(window.__zelpxNativeSocialBound)return;window.__zelpxNativeSocialBound=true;window.ZELPXNativeOAuthResult=function(m){if(!m){var e=document.getElementById('zelpxNativeAuthError');if(e)e.remove();window.__zelpxNativeAuthReloadPending=true;setTimeout(function(){if(window.__zelpxNativeAuthReloadPending){window.__zelpxNativeAuthReloadPending=false;window.location.reload();}},750);return;}if(window.ZELPXNativeSignIn)window.ZELPXNativeSignIn.onOAuthError();var e=document.getElementById('zelpxNativeAuthError');if(!e){e=document.createElement('div');e.id='zelpxNativeAuthError';e.style.cssText='margin:12px 0;padding:10px;border-radius:8px;background:#fff0e9;color:#8b3218;font:14px Arial';(document.querySelector('form')||document.body).prepend(e);}e.textContent=m;};document.addEventListener('click',function(e){var b=e.target&&e.target.closest('#contractorGoogleSignInButton,#contractorFacebookSignInButton,#googleSignInButton,#facebookSignInButton');if(!b)return;var id=b.id;var provider=id.toLowerCase().indexOf('facebook')>=0?'facebook':'google';var role=id.indexOf('contractor')===0?'contractor':'customer';if(window.ZELPXNativeSignIn&&window.ZELPXNativeSignIn.startOAuth){e.preventDefault();e.stopImmediatePropagation();window.ZELPXNativeSignIn.startOAuth(provider,role);}},true);})();", null)
                 // Reinforce mobile hamburger navigation inside Android WebView.
                 v?.evaluateJavascript("(function(){var b=document.getElementById('burger'),m=document.getElementById('menu');if(!b||!m||b.dataset.zelpxNativeMenu==='1')return;b.dataset.zelpxNativeMenu='1';function show(open){m.hidden=!open;m.style.display=open?'grid':'none';m.style.zIndex='2000';m.style.position='absolute';m.style.top='100%';m.style.right='15px';m.style.left='15px';m.style.width='auto';b.setAttribute('aria-expanded',String(open));}b.addEventListener('click',function(e){e.preventDefault();e.stopImmediatePropagation();show(m.hidden);},true);m.addEventListener('click',function(e){if(e.target&&e.target.closest('a'))show(false);},true);})();", null)
+                val callback = pendingOAuthCallback
+                if (callback != null) {
+                    pendingOAuthCallback = null
+                    completeOAuthCallback(callback)
+                }
                 val host = runCatching { Uri.parse(url).host?.lowercase() }.getOrNull()
                 if (host == ANDROID_PORTAL_HOST) {
                     val accessToken = intent.getStringExtra("access_token")
@@ -333,19 +278,12 @@ class PortalActivity : ComponentActivity() {
         setIntent(newIntent)
         val callback = newIntent.data
         if (callback != null && callback.scheme == "com.zelpx.mobile" && callback.host == "auth") {
-            oauthInProgress = false
-            web?.loadUrl(oauthResumeUrl(callback).toString())
+            completeOAuthCallback(callback)
         } else if (callback != null && callback.scheme == "https" &&
             callback.host in setOf("app.zelpx.com", ANDROID_PORTAL_HOST) &&
             callback.path?.startsWith("/contractor") == true) {
             web?.loadUrl(androidPortalUrl(callback).toString())
         }
-    }
-
-    @Deprecated("Facebook SDK callback forwarding")
-    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
-        super.onActivityResult(requestCode, resultCode, data)
-        callbackManager.onActivityResult(requestCode, resultCode, data)
     }
 
     override fun onBackPressed() {
