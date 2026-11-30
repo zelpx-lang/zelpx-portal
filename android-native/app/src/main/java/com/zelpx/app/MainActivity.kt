@@ -741,7 +741,6 @@ private fun NativeDashboard(
                     }
                     Text("Minimum $10 · Maximum $10,000. Secure in-app payment.", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 6.dp, bottom = 12.dp))
                     OutlinedTextField(value = leadSearch, onValueChange = { leadSearch = it }, label = { Text("Search service, ZIP or details") }, modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp), singleLine = true)
-                    if (!purchaseAllowed) Text(purchaseReason, color = Color(0xFF9A4D16), fontSize = 13.sp, modifier = Modifier.padding(vertical = 8.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         FilterChip(selected = leadStatusFilter == "available", onClick = { leadStatusFilter = "available" }, label = { Text("Available") })
                         FilterChip(selected = leadStatusFilter == "sold", onClick = { leadStatusFilter = "sold" }, label = { Text("Sold") })
@@ -779,7 +778,6 @@ private fun NativeDashboard(
                         val categoryKey = title.lowercase()
                         val serviceSelected = categoryKey in selectedServiceNames
                         val licenseEligible = categoryKey in licenseEligibleNames
-                        val canBuy = purchaseAllowed && serviceSelected && licenseEligible
                         NativeLeadCard(
                             title = title,
                             zipCode = item.optString("zip_code"),
@@ -792,9 +790,6 @@ private fun NativeDashboard(
                             packageServices = item.optJSONArray("package_services")?.let { services ->
                                 (0 until services.length()).map { services.optString(it) }.filter { it.isNotBlank() }
                             } ?: emptyList(),
-                            serviceSelected = serviceSelected,
-                            licenseEligible = licenseEligible,
-                            purchaseAllowed = purchaseAllowed,
                             onBuy = { selectedLeadToBuy = item }
                         )
                     }
@@ -1070,14 +1065,10 @@ private fun NativeLeadCard(
     postedDate: String,
     details: String,
     packageServices: List<String>,
-    serviceSelected: Boolean,
-    licenseEligible: Boolean,
-    purchaseAllowed: Boolean,
     onBuy: () -> Unit
 ) {
     var expanded by remember(title, zipCode, postedDate) { mutableStateOf(false) }
     val available = status == "available"
-    val canBuy = purchaseAllowed && serviceSelected && licenseEligible && available
     Surface(
         color = White,
         shape = RoundedCornerShape(22.dp),
@@ -1126,14 +1117,6 @@ private fun NativeLeadCard(
                         Text("PACKAGE SERVICES", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp, modifier = Modifier.padding(top = 12.dp, bottom = 4.dp))
                         Text(packageServices.joinToString(" · "), color = Ink, fontSize = 13.sp, lineHeight = 18.sp)
                     }
-                    if (!serviceSelected || !licenseEligible || !purchaseAllowed) {
-                        val reason = when {
-                            !purchaseAllowed -> "Administrator verification is required before purchasing leads."
-                            !serviceSelected -> "Select this service in your profile."
-                            else -> "License eligibility review required."
-                        }
-                        Text(reason, color = Color(0xFF9A4D16), fontSize = 12.sp, modifier = Modifier.padding(top = 12.dp))
-                    }
                     Row(
                         Modifier.fillMaxWidth().padding(top = 14.dp).background(Color.Transparent),
                         verticalAlignment = Alignment.CenterVertically,
@@ -1144,8 +1127,8 @@ private fun NativeLeadCard(
                             color = Muted, fontSize = 11.sp, modifier = Modifier.weight(1f).padding(end = 8.dp)
                         )
                         if (available) {
-                            Button(onClick = onBuy, enabled = canBuy, contentPadding = PaddingValues(horizontal = 16.dp, vertical = 9.dp)) {
-                                Text(if (!serviceSelected) "Select service" else if (!licenseEligible) "Review required" else if (!purchaseAllowed) "Not approved" else "View & Buy Lead", fontSize = 12.sp)
+                            Button(onClick = onBuy, contentPadding = PaddingValues(horizontal = 16.dp, vertical = 9.dp)) {
+                                Text("View & Buy Lead", fontSize = 12.sp)
                             }
                         } else {
                             Text("Already purchased · details private", color = Muted, fontSize = 11.sp)
