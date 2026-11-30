@@ -503,28 +503,6 @@ private fun NativeDashboard(
                 }.onFailure { error = it.message ?: "Unable to load your ZELPX account." }
             }
         }
-        if (role == "contractor") {
-            Surface(color = Color(0xFFFFFDFA), shadowElevation = 10.dp, shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp), modifier = Modifier.fillMaxWidth()) {
-                Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 12.dp, vertical = 9.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf(Triple("leads", "⌕", "All leads"), Triple("purchases", "▤", "My purchases"), Triple("profile", "♙", "My company")).forEach { item ->
-                        val active = tab == item.first
-                        Column(Modifier.weight(1f).background(if (active) Color(0xFFFFF0E7) else Color.Transparent, RoundedCornerShape(18.dp)).clickable { tab = item.first }.padding(vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(item.second, color = if (active) Color(0xFFB65A2A) else Muted, fontSize = 22.sp)
-                            Text(item.third, color = if (active) Color(0xFFB65A2A) else Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                        }
-                    }
-                }
-            }
-        } else {
-            Row(Modifier.fillMaxWidth().background(White).navigationBarsPadding().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(Triple("requests", "My Requests", "⌂"), Triple("new_request", "New Request", "+"), Triple("messages", "Messages", "✉")).forEach { item ->
-                    Column(Modifier.weight(1f).clickable { tab = item.first }.padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(item.third, color = Orange, fontSize = 20.sp)
-                        Text(item.second, color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                    }
-                }
-            }
-        }
     }
 
     LaunchedEffect(role) { refresh() }
@@ -561,7 +539,7 @@ private fun NativeDashboard(
             Text("Z E L P X", color = Ink, fontSize = 23.sp, fontWeight = FontWeight.Black, letterSpacing = 3.sp)
             Text("●", color = Orange, fontSize = 17.sp, modifier = Modifier.padding(start = 8.dp))
         }
-        Column(Modifier.fillMaxWidth().padding(horizontal = 0.dp)) {
+        Column(Modifier.fillMaxWidth()) {
             Surface(color = Ink, shape = RoundedCornerShape(bottomStart = 30.dp, bottomEnd = 30.dp), modifier = Modifier.fillMaxWidth()) {
                 Row(Modifier.background(androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(Color(0xFF5B2819), Color(0xFFE66A35)))).padding(horizontal = 22.dp, vertical = 30.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
@@ -867,6 +845,19 @@ private fun NativeDashboard(
                                     postToUi { sent.onSuccess { conversations = it }.onFailure { error = it.message ?: "Message could not be sent."; messageDraft = textToSend } }
                                 }
                             }) { Text("Send") }
+                        }
+                    }
+                }
+            }
+        }
+        if (role == "contractor") {
+            Surface(color = Color(0xFFFFFDFA), shadowElevation = 10.dp, shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp), modifier = Modifier.fillMaxWidth()) {
+                Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 12.dp, vertical = 9.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf(Triple("leads", "⌕", "All leads"), Triple("purchases", "▤", "My purchases"), Triple("profile", "♙", "My company")).forEach { item ->
+                        val active = tab == item.first
+                        Column(Modifier.weight(1f).background(if (active) Color(0xFFFFF0E7) else Color.Transparent, RoundedCornerShape(18.dp)).clickable { tab = item.first }.padding(vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(item.second, color = if (active) Color(0xFFB65A2A) else Muted, fontSize = 22.sp)
+                            Text(item.third, color = if (active) Color(0xFFB65A2A) else Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                         }
                     }
                 }
