@@ -40,9 +40,7 @@
     .grid > div { min-width:0; }
     .actions { display:flex; align-items:center; gap:9px; flex-wrap:wrap; margin-top:16px; }
     .actions > button { max-width:100%; }
-    .hidden { display:none!important; }
-    /* Android contractor app: profession state is derived from the company address, not shown as an editable field. */
-    #professionState, label[for="professionState"] { display:none!important; } .muted { color:var(--muted); }
+    .hidden { display:none!important; } .muted { color:var(--muted); }
     .message { padding:11px 13px; border-radius:9px; margin:12px 0; background:#eef4fb; color:#24425f; white-space:pre-wrap; overflow-wrap:anywhere; }
     .message.error { background:#fff0ef; color:var(--red); } .message.success { background:#eaf7f0; color:var(--green); }
     .tabs { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:16px; position:relative; }
@@ -327,74 +325,14 @@
     .social-facebook-mark { display:inline-flex; align-items:center; justify-content:center; width:20px; height:20px; border-radius:50%; background:#1877f2; color:#fff; font:700 17px/20px Arial,sans-serif; }
     .social-auth-button:disabled { opacity:.6; cursor:wait; }
 
-    /* Android contractor app: remove optional second/additional state-license fields; keep primary license fields. */
+    /* Android My company: remove the entire additional-state-license section.
+       Keep primary license fields and work-type review controls. */
+    #additionalLicenseStatesWrap,
+    #additionalLicenseStateModal,
     #licenseState2, #licenseNumber2, #licenseType2,
     div:has(> #licenseState2), div:has(> #licenseNumber2), div:has(> #licenseType2),
-    h3:has(+ div #licenseState2) {
-      display: none !important;
-    }
-    [id*="additionalLicense"], [class*="additional-license"],
-    [id*="AdditionalLicense"], [class*="AdditionalLicense"] {
-      display: none !important;
-    }
-
-    /* ===== Android-only compact orange contractor app skin ===== */
-    :root { --navy:#24201d; --ink:#24201d; --blue:#f47721; --bg:#f5f5f4; --line:#e9e4df; --muted:#77716b; --accent-soft:#fff0e6; }
-    body { background:#f5f5f4; color:#24201d; }
-    .top {
-      min-height:0 !important; padding:10px 16px !important;
-      background:linear-gradient(115deg,#f47721 0%,#ed6818 100%) !important;
-      color:#fff !important; border-radius:0 0 16px 16px !important;
-      align-items:center !important; gap:10px !important;
-      box-shadow:0 4px 14px #b84e171c;
-    }
-    .brand { color:#fff !important; font-size:19px !important; letter-spacing:.19em !important; line-height:1.1 !important; }
-    .brand::after { background:#fff !important; width:6px !important; height:6px !important; margin-left:5px !important; }
-    .top small { color:#fff2e8 !important; font-size:10px !important; }
-    #topUser { gap:7px !important; max-width:68% !important; }
-    #userEmail { color:#fff !important; font-size:11px !important; }
-    #logoutBtn { min-height:34px !important; padding:6px 11px !important; background:#ffffff24 !important; border:1px solid #ffffff70 !important; color:#fff !important; font-size:11px !important; box-shadow:none !important; }
-    main { width:calc(100% - 24px) !important; margin:12px auto !important; }
-    .card { padding:14px !important; margin-bottom:10px !important; border-radius:14px !important; }
-    h1 { font-size:21px !important; }
-    h2 { font-size:18px !important; }
-    h3 { font-size:15px !important; }
-    button:not(.secondary):not(.danger) { background:#f47721; box-shadow:0 3px 9px #f4772128; }
-    button:not(.secondary):not(.danger):hover:not(:disabled) { background:#df6415; }
-    input,select,textarea { border-radius:10px !important; }
-    .tabs { width:100%; }
-    .lead { padding:14px 13px 14px 16px !important; border-radius:15px !important; }
-    .lead h3 { font-size:16px !important; }
-    .price { font-size:17px !important; padding:5px 11px !important; }
-    @media(max-width:700px) {
-      .top { flex-direction:row !important; padding:9px 13px !important; min-height:58px !important; }
-      #topUser { width:auto !important; max-width:65% !important; justify-content:flex-end !important; flex-wrap:nowrap !important; }
-      #userEmail { max-width:115px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-      main { width:calc(100% - 20px) !important; margin:10px auto !important; }
-      .card { padding:13px !important; margin-bottom:9px !important; }
-      .statrow { grid-template-columns:repeat(3,minmax(0,1fr)) !important; gap:6px !important; }
-      .stat { display:block !important; padding:9px 7px !important; }
-      .stat span,.stat .muted { font-size:10px !important; line-height:1.2 !important; }
-      .stat strong { font-size:19px !important; margin-top:3px !important; }
-      .tabs { display:grid !important; grid-template-columns:repeat(2,minmax(0,1fr)) !important; border-radius:14px !important; }
-      .tabs button { min-height:39px !important; padding:8px 5px !important; font-size:12px !important; }
-      .lead-controls { padding:9px !important; gap:7px !important; }
-      .lead-footer { margin-top:11px !important; padding-top:10px !important; }
-    }
-    @media(max-width:380px) {
-      .top { flex-direction:row !important; }
-      #topUser { max-width:65% !important; width:auto !important; }
-      .statrow { grid-template-columns:repeat(3,minmax(0,1fr)) !important; }
-      .stat { display:block !important; }
-    }
-    /* Hide optional additional license fields in the Android contractor signup UI only. */
-    #licenseState2, #licenseNumber2, #licenseType2,
-    div:has(> #licenseState2), div:has(> #licenseNumber2), div:has(> #licenseType2),
-    h3:has(+ div #licenseState2),
-    [id*="additionalLicense"], [class*="additional-license"],
-    [id*="AdditionalLicense"], [class*="AdditionalLicense"] { display:none !important; }
-
-  </style>
+    h3:has(+ div #licenseState2) { display:none !important; }
+</style>
 </head>
 <body>
 <header class="top">
@@ -562,6 +500,24 @@
           <div><label for="profileLicenseState">Issuing state</label><select id="profileLicenseState"><option value="">Choose state</option><option value="AL">Alabama</option><option value="AK">Alaska</option><option value="AZ">Arizona</option><option value="AR">Arkansas</option><option value="CA">California</option><option value="CO">Colorado</option><option value="CT">Connecticut</option><option value="DE">Delaware</option><option value="FL">Florida</option><option value="GA">Georgia</option><option value="HI">Hawaii</option><option value="ID">Idaho</option><option value="IL">Illinois</option><option value="IN">Indiana</option><option value="IA">Iowa</option><option value="KS">Kansas</option><option value="KY">Kentucky</option><option value="LA">Louisiana</option><option value="ME">Maine</option><option value="MD">Maryland</option><option value="MA">Massachusetts</option><option value="MI">Michigan</option><option value="MN">Minnesota</option><option value="MS">Mississippi</option><option value="MO">Missouri</option><option value="MT">Montana</option><option value="NE">Nebraska</option><option value="NV">Nevada</option><option value="NH">New Hampshire</option><option value="NJ">New Jersey</option><option value="NM">New Mexico</option><option value="NY">New York</option><option value="NC">North Carolina</option><option value="ND">North Dakota</option><option value="OH">Ohio</option><option value="OK">Oklahoma</option><option value="OR">Oregon</option><option value="PA">Pennsylvania</option><option value="RI">Rhode Island</option><option value="SC">South Carolina</option><option value="SD">South Dakota</option><option value="TN">Tennessee</option><option value="TX">Texas</option><option value="UT">Utah</option><option value="VT">Vermont</option><option value="VA">Virginia</option><option value="WA">Washington</option><option value="WV">West Virginia</option><option value="WI">Wisconsin</option><option value="WY">Wyoming</option></select></div>
           <div><label for="profileLicenseNumber">License number</label><input id="profileLicenseNumber"></div>
           <div><label for="profileLicenseType">License type</label><input id="profileLicenseType"></div>
+        <div id="additionalLicenseStatesWrap" style="grid-column:1/-1;margin:8px 0 4px">
+          <div id="additionalLicenseStatesList" class="muted" style="font-size:13px;margin-bottom:8px"></div>
+          <button id="addLicenseStateBtn" type="button" class="secondary" style="width:auto;min-height:40px;padding:8px 14px">＋ Add another state</button>
+          <small class="muted" style="display:block;margin-top:6px">Additional state licenses are submitted for administrator review before they can be used for licensed leads.</small>
+        </div>
+        <div id="additionalLicenseStateModal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="additionalLicenseModalTitle" style="position:fixed;inset:0;z-index:10000;background:rgba(20,18,15,.55);display:flex;align-items:center;justify-content:center;padding:18px">
+          <div style="width:min(100%,430px);background:#fffdfa;border:1px solid #e8e1d6;border-radius:18px;padding:20px;box-shadow:0 18px 60px rgba(0,0,0,.22)">
+            <h3 id="additionalLicenseModalTitle" style="margin:0 0 14px">Add another state license</h3>
+            <label for="additionalLicenseState">Issuing state</label><select id="additionalLicenseState"><option value="">Choose state</option></select>
+            <label for="additionalLicenseNumber" style="display:block;margin-top:12px">License number</label><input id="additionalLicenseNumber" autocomplete="off">
+            <label for="additionalLicenseType" style="display:block;margin-top:12px">License type</label><input id="additionalLicenseType" autocomplete="off">
+            <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:18px">
+              <button id="cancelAdditionalLicenseBtn" type="button" class="secondary">Cancel</button>
+              <button id="saveAdditionalLicenseBtn" type="button">Add state</button>
+            </div>
+            <div id="additionalLicenseModalMessage" class="message hidden" role="status"></div>
+          </div>
+        </div>
         <div id="profileBusinessInsuranceSection" style="grid-column:1/-1;border-top:1px solid var(--line);padding-top:16px;margin-top:4px">
           <h3>Business insurance</h3>
           <p class="muted" style="margin:0 0 10px;font-size:13px">Required for independent contractors. Employees do not need to provide their own business insurance.</p>
@@ -1082,6 +1038,26 @@
     additionalStateLicenses=[...map.values()];
     renderAdditionalStateLicenses();
   }
+  function openAdditionalLicenseModal(){
+    const select=$("additionalLicenseState"), source=$("profileLicenseState");
+    select.replaceChildren(new Option("Choose state",""));
+    [...source.options].filter(o=>o.value).forEach(o=>select.add(new Option(o.textContent,o.value)));
+    const used=new Set([ $("profileLicenseState").value, ...additionalStateLicenses.map(x=>x.state_code) ].filter(Boolean));
+    [...select.options].forEach(o=>{if(used.has(o.value))o.disabled=true;});
+    $("additionalLicenseNumber").value="";$("additionalLicenseType").value="";
+    $("additionalLicenseModalMessage").className="message hidden";
+    $("additionalLicenseStateModal").classList.remove("hidden");
+  }
+  $("addLicenseStateBtn").addEventListener("click",openAdditionalLicenseModal);
+  $("cancelAdditionalLicenseBtn").addEventListener("click",()=>$("additionalLicenseStateModal").classList.add("hidden"));
+  $("saveAdditionalLicenseBtn").addEventListener("click",()=>{
+    const state_code=$("additionalLicenseState").value;
+    const license_number=$("additionalLicenseNumber").value.trim();
+    const license_type=$("additionalLicenseType").value.trim();
+    if(!state_code||!license_number||!license_type){const m=$("additionalLicenseModalMessage");m.textContent="Enter the state, license number, and license type.";m.className="message error";return;}
+    additionalStateLicenses.push({state_code,license_number,license_type,review_status:"pending"});
+    renderAdditionalStateLicenses();$("additionalLicenseStateModal").classList.add("hidden");
+  });
   async function loadAccount() {
     const { data: profile, error: profileError } = await db.from("profiles").select("id,full_name,phone,role,avatar_url").eq("id", currentUser.id).maybeSingle();
     if (profileError) throw profileError;
