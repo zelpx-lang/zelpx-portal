@@ -40,9 +40,16 @@ jobs:
           APKSIGNER="$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n 1)"
           echo "APK signing certificate:"
           "$APKSIGNER" verify --print-certs "$APK"
-          SHA1="$( "$APKSIGNER" verify --print-certs "$APK" | grep -Eo '[A-Fa-f0-9]{40}' | head -n 1)"
+          CERT_OUTPUT="$( "$APKSIGNER" verify --print-certs "$APK" )"
+          SHA1="$(printf '%s\n' "$CERT_OUTPUT" | sed -n 's/^Signer #1 certificate SHA-1 digest: //p' | head -n 1 | tr -d ':')"
+          if [ -z "$SHA1" ]; then
+            echo "Could not extract SHA-1 certificate digest from APK."
+            printf '%s\n' "$CERT_OUTPUT"
+            exit 1
+          fi
+          echo "APK SHA-1 certificate digest: $SHA1"
           echo "FACEBOOK_ANDROID_KEY_HASH:"
-          echo "$SHA1" | xxd -r -p | openssl base64 -A
+          printf '%s' "$SHA1" | xxd -r -p | openssl base64 -A
           echo
       - uses: actions/upload-artifact@v4
         with:
