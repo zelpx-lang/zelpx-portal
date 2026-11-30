@@ -785,19 +785,23 @@ private fun NativeDashboard(
                         val serviceSelected = categoryKey in selectedServiceNames
                         val licenseEligible = categoryKey in licenseEligibleNames
                         val canBuy = purchaseAllowed && serviceSelected && licenseEligible
-                        Column {
-                            NativeDataCard(
-                                title = title,
-                                subtitle = listOf(item.optString("service_state"), "ZIP " + item.optString("zip_code"), item.optString("urgency").uppercase(), item.optString("status").uppercase(), postedDate).filter { it.isNotBlank() }.joinToString(" · "),
-                                details = visibleDescription,
-                                trailing = "$" + String.format("%.2f", price / 100.0)
-                            )
-                            Button(
-                                onClick = { selectedLeadToBuy = item },
-                                enabled = canBuy && item.optString("status") == "available",
-                                modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)
-                            ) { Text(if (!serviceSelected) "Select this service in your profile" else if (!licenseEligible) "License review required" else "Buy exclusive lead") }
-                        }
+                        NativeLeadCard(
+                            title = title,
+                            zipCode = item.optString("zip_code"),
+                            serviceState = item.optString("service_state"),
+                            price = "$" + String.format("%.2f", price / 100.0),
+                            status = item.optString("status"),
+                            urgency = item.optString("urgency"),
+                            postedDate = postedDate,
+                            details = visibleDescription,
+                            packageServices = item.optJSONArray("package_services")?.let { services ->
+                                (0 until services.length()).map { services.optString(it) }.filter { it.isNotBlank() }
+                            } ?: emptyList(),
+                            serviceSelected = serviceSelected,
+                            licenseEligible = licenseEligible,
+                            purchaseAllowed = purchaseAllowed,
+                            onBuy = { selectedLeadToBuy = item }
+                        )
                     }
                 }
             }
@@ -1058,6 +1062,104 @@ private fun splitNativeLeadDescription(description: String): Pair<String, String
     val marker = Regex("(?im)(?:^|\\n)\\s*ADDITIONAL CUSTOMER NOTES\\s*\\n?")
     val match = marker.find(raw) ?: return Pair(raw.trim(), "")
     return Pair(raw.substring(0, match.range.first).trim(), raw.substring(match.range.last + 1).trim())
+}
+
+@Composable
+private fun NativeLeadCard(
+    title: String,
+    zipCode: String,
+    serviceState: String,
+    price: String,
+    status: String,
+    urgency: String,
+    postedDate: String,
+    details: String,
+    packageServices: List<String>,
+    serviceSelected: Boolean,
+    licenseEligible: Boolean,
+    purchaseAllowed: Boolean,
+    onBuy: () -> Unit
+) {
+    var expanded by remember(title, zipCode, postedDate) { mutableStateOf(false) }
+    val available = status == "available"
+    val canBuy = purchaseAllowed && serviceSelected && licenseEligible && available
+    Surface(
+        color = White,
+        shape = RoundedCornerShape(22.dp),
+        border = androidx.compose.foundation.BorderStroke(1.dp, Line),
+        shadowElevation = 3.dp,
+        modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp)
+    ) {
+        Column {
+            Row(Modifier.fillMaxWidth().heightIn(min = 76.dp).clickable { expanded = !expanded }.padding(start = 0.dp)) {
+                Box(Modifier.width(4.dp).height(76.dp).background(Orange))
+                Row(
+                    Modifier.weight(1f).padding(horizontal = 14.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(title, color = Ink, fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 2)
+                        Text("ZIP " + zipCode.ifBlank { "Area not specified" }, color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
+                    }
+                    Column(horizontalAlignment = Alignment.End) {
+                        Text(price, color = Color(0xFFC2410C), fontSize = 17.sp, fontWeight = FontWeight.ExtraBold,
+                            modifier = Modifier.background(Color(0xFFFFF0E8), RoundedCornerShape(50)).padding(horizontal = 12.dp, vertical = 6.dp))
+                        Text(if (expanded) "−" else "＋", color = Muted, fontSize = 18.sp, modifier = Modifier.padding(top = 2.dp))
+                    }
+                }
+            }
+            if (expanded) {
+                Column(Modifier.fillMaxWidth().padding(start = 18.dp, end = 16.dp, bottom = 16.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Surface(color = if (available) Color(0xFFE3F5EC) else Color(0xFFFDEBE8), shape = RoundedCornerShape(50)) {
+                            Text(if (available) "Available" else "Sold", color = if (available) Color(0xFF0F8A5F) else Color(0xFFC2321F), fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 11.dp, vertical = 5.dp))
+                        }
+                        if (urgency.equals("urgent", true)) {
+                            Surface(color = Color(0xFFFFF0E8), shape = RoundedCornerShape(50)) {
+                                Text("Urgent", color = Color(0xFFC2410C), fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 11.dp, vertical = 5.dp))
+                            }
+                        }
+                        if (available) {
+                            Surface(color = Color(0xFFF1ECE3), shape = RoundedCornerShape(50)) {
+                                Text("Contact details protected", color = Muted, fontSize = 10.sp, modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp))
+                            }
+                        }
+                    }
+                    Text("WORK DETAILS", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp, modifier = Modifier.padding(top = 14.dp, bottom = 5.dp))
+                    Text(details, color = Ink, fontSize = 13.sp, lineHeight = 19.sp)
+                    if (packageServices.isNotEmpty()) {
+                        Text("PACKAGE SERVICES", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp, modifier = Modifier.padding(top = 12.dp, bottom = 4.dp))
+                        Text(packageServices.joinToString(" · "), color = Ink, fontSize = 13.sp, lineHeight = 18.sp)
+                    }
+                    if (!serviceSelected || !licenseEligible || !purchaseAllowed) {
+                        val reason = when {
+                            !purchaseAllowed -> "Administrator verification is required before purchasing leads."
+                            !serviceSelected -> "Select this service in your profile."
+                            else -> "License eligibility review required."
+                        }
+                        Text(reason, color = Color(0xFF9A4D16), fontSize = 12.sp, modifier = Modifier.padding(top = 12.dp))
+                    }
+                    Row(
+                        Modifier.fillMaxWidth().padding(top = 14.dp).background(Color.Transparent),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            listOf(serviceState, postedDate.takeIf { it.isNotBlank() }?.let { "Posted $it" }.orEmpty()).filter { it.isNotBlank() }.joinToString(" · "),
+                            color = Muted, fontSize = 11.sp, modifier = Modifier.weight(1f).padding(end = 8.dp)
+                        )
+                        if (available) {
+                            Button(onClick = onBuy, enabled = canBuy, contentPadding = PaddingValues(horizontal = 16.dp, vertical = 9.dp)) {
+                                Text(if (!serviceSelected) "Select service" else if (!licenseEligible) "Review required" else if (!purchaseAllowed) "Not approved" else "View & Buy Lead", fontSize = 12.sp)
+                            }
+                        } else {
+                            Text("Already purchased · details private", color = Muted, fontSize = 11.sp)
+                        }
+                    }
+                }
+            }
+        }
+    }
 }
 
 @Composable
