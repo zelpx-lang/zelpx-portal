@@ -629,7 +629,7 @@ private fun NativeDashboard(
         }
         when {
             loading -> Box(Modifier.fillMaxWidth().height(180.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Orange) }
-            tab == "settings" -> NativeAppSettings()
+            tab == "settings" -> NativeAppSettings(onBack = { tab = if (role == "contractor") "leads" else "requests" })
             role == "customer" && tab == "new_request" -> {
                 NativeCustomerRequestForm(
                     auth = auth,
@@ -937,7 +937,7 @@ private fun NativeDashboard(
 
 
 @Composable
-private fun NativeAppSettings() {
+private fun NativeAppSettings(onBack: () -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val prefs = remember { context.getSharedPreferences("zelpx_app_preferences", android.content.Context.MODE_PRIVATE) }
     var voiceAlerts by remember { mutableStateOf(prefs.getBoolean("voice_alerts_enabled", true)) }
@@ -955,6 +955,7 @@ private fun NativeAppSettings() {
     }
 
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
+        TextButton(onClick = onBack, contentPadding = PaddingValues(horizontal = 0.dp, vertical = 4.dp)) { Text("← Back", color = Orange) }
         Text("App settings", color = Ink, fontSize = 23.sp, fontWeight = FontWeight.Bold)
         Text("Personalize ZELPX notifications and behavior on this phone.", color = Muted, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp, bottom = 14.dp))
         Surface(color = White, shape = RoundedCornerShape(18.dp), border = androidx.compose.foundation.BorderStroke(1.dp, Line), modifier = Modifier.fillMaxWidth()) {
@@ -968,14 +969,14 @@ private fun NativeAppSettings() {
                 }
                 OutlinedButton(onClick = {
                     testStatus = "Starting the phone’s default speech voice…"
+                    val engineRef = java.util.concurrent.atomic.AtomicReference<android.speech.tts.TextToSpeech?>()
                     val engine = android.speech.tts.TextToSpeech(context) { status ->
                         if (status == android.speech.tts.TextToSpeech.SUCCESS) {
-                            val tts = context.getSystemService(android.content.Context.TEXT_TO_SPEECH_SERVICE) as? android.speech.tts.TextToSpeech
-                            // A separate engine instance below is used for the actual test phrase.
-                            tts?.speak("ZELPX voice announcement test.", android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "zelpx-voice-test")
+                            engineRef.get()?.speak("ZELPX voice announcement test.", android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "zelpx-voice-test")
                             testStatus = "Voice test requested using the phone’s current default voice."
                         } else testStatus = "Text-to-speech is not available on this phone."
                     }
+                    engineRef.set(engine)
                     engine.setSpeechRate(1.0f)
                 }, modifier = Modifier.fillMaxWidth()) { Text("Test phone voice") }
                 if (testStatus.isNotBlank()) Text(testStatus, color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 5.dp))
