@@ -4323,5 +4323,15 @@ addDetail("License number",item.license_number);addDetail("License type",item.li
   });
 </script>
 
+<style id="zelpx-android-hide-additional-state-licenses">
+/* Android app only: remove the additional-state-license section from My Company and signup.
+   Keep the browser contractor portal unchanged and preserve the primary license fields. */
+html.zelpx-android #signupAdditionalLicensesWrap,
+html.zelpx-android #signupAdditionalLicenseEditor,
+html.zelpx-android #additionalLicenseStatesWrap,
+html.zelpx-android #additionalLicenseStateModal {
+  display: none !important;
+}
+</style>
 </body>
 </html>
