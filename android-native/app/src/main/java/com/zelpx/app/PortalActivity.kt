@@ -61,25 +61,8 @@ class PortalActivity : ComponentActivity() {
             userAgentString = "$userAgentString ZELPX-Android/NativeShell"
         }
         view.webViewClient = object : WebViewClient() {
-            private fun isNativeHome(uri: Uri): Boolean {
-                val host = uri.host?.lowercase()
-                val path = uri.path?.lowercase().orEmpty()
-                return uri.scheme == "https" &&
-                    host in setOf(ANDROID_PORTAL_HOST, "app.zelpx.com", "zelpx.com", "www.zelpx.com") &&
-                    (path.isBlank() || path == "/" || path == "/index.html")
-            }
-            private fun returnToNativeHome() {
-                getSharedPreferences("zelpx_native_auth", MODE_PRIVATE).edit().clear().apply()
-                startActivity(Intent(this@PortalActivity, MainActivity::class.java)
-                    .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
-                finish()
-            }
             override fun shouldOverrideUrlLoading(v: WebView, request: WebResourceRequest): Boolean {
                 val uri = request.url
-                if (isNativeHome(uri)) {
-                    returnToNativeHome()
-                    return true
-                }
                 val normalized = androidPortalUrl(uri)
                 if (normalized != uri) {
                     v.loadUrl(normalized.toString())
@@ -94,11 +77,6 @@ class PortalActivity : ComponentActivity() {
             }
             override fun onPageStarted(v: WebView?, url: String?, favicon: android.graphics.Bitmap?) {
                 val uri = runCatching { Uri.parse(url) }.getOrNull()
-                if (uri != null && isNativeHome(uri)) {
-                    returnToNativeHome()
-                    v?.stopLoading()
-                    return
-                }
                 if (uri != null && androidPortalUrl(uri) != uri) {
                     v?.stopLoading()
                     v?.loadUrl(androidPortalUrl(uri).toString())
