@@ -70,6 +70,13 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         auth = NativeAuthRepository(this)
+        // The Android app opens the exact website homepage in WebView.
+        // Native Compose screens are not used as substitutes for the browser UI.
+        if (savedInstanceState == null && intent.data == null) {
+            startActivity(Intent(this, PortalActivity::class.java).putExtra("path", "/"))
+            finish()
+            return
+        }
         window.statusBarColor = AndroidColor.rgb(91,40,25)
         window.navigationBarColor = AndroidColor.rgb(245,242,236)
         window.decorView.systemUiVisibility = android.view.View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
