@@ -326,6 +326,17 @@
     .social-google-mark { font:800 21px/1 Arial,sans-serif; color:#4285f4; }
     .social-facebook-mark { display:inline-flex; align-items:center; justify-content:center; width:20px; height:20px; border-radius:50%; background:#1877f2; color:#fff; font:700 17px/20px Arial,sans-serif; }
     .social-auth-button:disabled { opacity:.6; cursor:wait; }
+
+    /* Android contractor app: remove optional second/additional state-license fields; keep primary license fields. */
+    #licenseState2, #licenseNumber2, #licenseType2,
+    div:has(> #licenseState2), div:has(> #licenseNumber2), div:has(> #licenseType2),
+    h3:has(+ div #licenseState2) {
+      display: none !important;
+    }
+    [id*="additionalLicense"], [class*="additional-license"],
+    [id*="AdditionalLicense"], [class*="AdditionalLicense"] {
+      display: none !important;
+    }
 </style>
 </head>
 <body>
