@@ -77,6 +77,9 @@ class NativeAuthRepository(context: Context) {
             .appendQueryParameter("code_challenge_method", "s256").build().toString()
     }
 
+    // Backward-compatible entry points used by the legacy native login screen.
+    fun createFacebookOAuthUrl(role: String): String = createOAuthUrl("facebook", role)
+
     @Synchronized fun exchangeOAuthCode(code: String): Pair<AuthResult, String> {
         require(code.isNotBlank()) { "Facebook authorization did not return a code." }
         val verifier = prefs.getString("oauth_code_verifier", null)
@@ -87,6 +90,8 @@ class NativeAuthRepository(context: Context) {
         prefs.edit().remove("oauth_code_verifier").remove("oauth_pending_role").apply()
         return Pair(result, role)
     }
+
+    @Synchronized fun exchangeFacebookOAuthCode(code: String): Pair<AuthResult, String> = exchangeOAuthCode(code)
 
     @Synchronized fun signInWithPassword(email: String, password: String): AuthResult {
         require(email.isNotBlank() && password.isNotBlank()) { "Enter your email and password." }
