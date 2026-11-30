@@ -569,7 +569,7 @@ private fun NativeDashboard(
                         Text(if (role == "customer") "Your home projects" else "Contractor dashboard", color = White, fontSize = 23.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 12.dp))
                         Text(email, color = White, fontSize = 14.sp, modifier = Modifier.padding(top = 5.dp))
                     }
-                    Button(onClick = onSignOut, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFFFAF4), contentColor = Color(0xFF6A625A)), shape = RoundedCornerShape(50), contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp)) { Text("Log Out", fontWeight = FontWeight.Bold) }
+                    Button(onClick = onSignOut, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFFFAF4), contentColor = Color(0xFF6A625A)), shape = RoundedCornerShape(50.dp), contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp)) { Text("Log Out", fontWeight = FontWeight.Bold) }
                 }
             }
             if (role == "contractor") {
@@ -771,11 +771,6 @@ private fun NativeDashboard(
                             if (ownsPurchase && descriptionParts.second.isNotBlank()) {
                                 append("\n\nAdditional customer notes:\n")
                                 append(descriptionParts.second)
-                            }
-                            val packageServices = item.optJSONArray("package_services")
-                            if (packageServices != null && packageServices.length() > 0) {
-                                append("\n\nPackage services: ")
-                                append((0 until packageServices.length()).map { packageServices.optString(it) }.filter { it.isNotBlank() }.joinToString(", "))
                             }
                         }
                         val postedDate = item.optString("created_at").takeIf { it.isNotBlank() }?.let {
@@ -1103,7 +1098,7 @@ private fun NativeLeadCard(
                     }
                     Column(horizontalAlignment = Alignment.End) {
                         Text(price, color = Color(0xFFC2410C), fontSize = 17.sp, fontWeight = FontWeight.ExtraBold,
-                            modifier = Modifier.background(Color(0xFFFFF0E8), RoundedCornerShape(50)).padding(horizontal = 12.dp, vertical = 6.dp))
+                            modifier = Modifier.background(Color(0xFFFFF0E8), RoundedCornerShape(50.dp)).padding(horizontal = 12.dp, vertical = 6.dp))
                         Text(if (expanded) "−" else "＋", color = Muted, fontSize = 18.sp, modifier = Modifier.padding(top = 2.dp))
                     }
                 }
@@ -1111,16 +1106,16 @@ private fun NativeLeadCard(
             if (expanded) {
                 Column(Modifier.fillMaxWidth().padding(start = 18.dp, end = 16.dp, bottom = 16.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Surface(color = if (available) Color(0xFFE3F5EC) else Color(0xFFFDEBE8), shape = RoundedCornerShape(50)) {
+                        Surface(color = if (available) Color(0xFFE3F5EC) else Color(0xFFFDEBE8), shape = RoundedCornerShape(50.dp)) {
                             Text(if (available) "Available" else "Sold", color = if (available) Color(0xFF0F8A5F) else Color(0xFFC2321F), fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 11.dp, vertical = 5.dp))
                         }
                         if (urgency.equals("urgent", true)) {
-                            Surface(color = Color(0xFFFFF0E8), shape = RoundedCornerShape(50)) {
+                            Surface(color = Color(0xFFFFF0E8), shape = RoundedCornerShape(50.dp)) {
                                 Text("Urgent", color = Color(0xFFC2410C), fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 11.dp, vertical = 5.dp))
                             }
                         }
                         if (available) {
-                            Surface(color = Color(0xFFF1ECE3), shape = RoundedCornerShape(50)) {
+                            Surface(color = Color(0xFFF1ECE3), shape = RoundedCornerShape(50.dp)) {
                                 Text("Contact details protected", color = Muted, fontSize = 10.sp, modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp))
                             }
                         }
