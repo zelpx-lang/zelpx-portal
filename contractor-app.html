@@ -752,6 +752,28 @@ html.zelpx-maintenance-check body{visibility:hidden!important}
   display: none !important;
 }
 </style>
+
+  <style id="zelpx-remove-additional-state-licenses">
+    /* Remove the additional-state-license feature from the Android contractor app. */
+    #signupAdditionalLicensesWrap,
+    #signupAdditionalLicenseEditor,
+    #additionalLicenseStatesWrap,
+    #additionalLicenseStateModal,
+    #additionalLicenseStatesList,
+    #addLicenseStateBtn,
+    #signupAdditionalLicensesList,
+    #addSignupLicenseStateBtn,
+    [id^="additionalLicense"],
+    [id^="signupAdditionalLicense"] {
+      display: none !important;
+      visibility: hidden !important;
+      max-height: 0 !important;
+      overflow: hidden !important;
+      margin: 0 !important;
+      padding: 0 !important;
+    }
+  </style>
+
 </head>
 <body class="auth-pending">
 <header class="top">
