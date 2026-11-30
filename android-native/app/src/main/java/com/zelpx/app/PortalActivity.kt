@@ -8,6 +8,7 @@ import android.view.View
 import android.webkit.CookieManager
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
+import android.webkit.WebResourceError
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -22,9 +23,19 @@ class PortalActivity : ComponentActivity() {
     private var web: WebView? = null
     private var progress: ProgressBar? = null
 
+    private fun isZelpxPortalHost(host: String?): Boolean {
+        return host?.lowercase() in setOf(
+            ANDROID_PORTAL_HOST,
+            "app.zelpx.com",
+            "zelpx.com",
+            "www.zelpx.com",
+            "zelpx-portal.vercel.app"
+        )
+    }
+
     private fun androidPortalUrl(uri: Uri): Uri {
         val host = uri.host?.lowercase()
-        return if (host in setOf("app.zelpx.com", "zelpx.com", "www.zelpx.com")) {
+        return if (isZelpxPortalHost(host) && host != ANDROID_PORTAL_HOST) {
             uri.buildUpon().scheme("https").authority(ANDROID_PORTAL_HOST).build()
         } else uri
     }
@@ -68,7 +79,7 @@ class PortalActivity : ComponentActivity() {
                     v.loadUrl(normalized.toString())
                     return true
                 }
-                if (uri.scheme == "https" && uri.host?.lowercase() == ANDROID_PORTAL_HOST) return false
+                if (uri.scheme == "https" && isZelpxPortalHost(uri.host)) return false
                 if (uri.scheme in listOf("https", "http", "mailto", "tel")) {
                     runCatching { startActivity(Intent(Intent.ACTION_VIEW, uri)) }
                     return true
@@ -84,6 +95,26 @@ class PortalActivity : ComponentActivity() {
                 }
                 super.onPageStarted(v, url, favicon)
             }
+            override fun onReceivedError(
+                v: WebView?,
+                request: WebResourceRequest?,
+                error: WebResourceError?
+            ) {
+                super.onReceivedError(v, request, error)
+                if (request?.isForMainFrame == true) {
+                    progress?.visibility = View.GONE
+                    val message = error?.description?.toString()?.take(180) ?: "Unknown connection error"
+                    val safeMessage = message.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+                    v?.loadDataWithBaseURL(
+                        ANDROID_PORTAL_BASE,
+                        "<html><meta name='viewport' content='width=device-width,initial-scale=1'><body style='font-family:Arial;padding:24px;color:#222'><h2>ZELPX could not load</h2><p>$safeMessage</p><p>Check your internet connection and tap Reload.</p><button onclick='location.reload()' style='padding:12px 20px;background:#f36b38;color:white;border:0;border-radius:8px'>Reload</button></body></html>",
+                        "text/html",
+                        "UTF-8",
+                        null
+                    )
+                }
+            }
+
             override fun onPageFinished(v: WebView?, url: String?) {
                 progress?.visibility = View.GONE
                 CookieManager.getInstance().flush()
