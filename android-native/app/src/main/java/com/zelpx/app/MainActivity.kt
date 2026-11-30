@@ -159,7 +159,7 @@ class MainActivity : ComponentActivity() {
                         hostActivity = this@MainActivity,
                         setPaymentReturnHandler = { handler ->
                             paymentReturnHandler = handler
-                            pendingPaymentReturn?.let { paid -> pendingPaymentReturn = null; handler(paid) }
+                            pendingPaymentReturn?.let { paid -> pendingPaymentReturn = null; handler?.invoke(paid) }
                         },
                         io = io,
                         postToUi = { action -> runOnUiThread { action() } },
