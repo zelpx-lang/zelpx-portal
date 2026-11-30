@@ -17,6 +17,7 @@ class NativeAuthRepository(context: Context) {
 
     data class AuthResult(val accessToken: String, val refreshToken: String, val userId: String, val email: String?)
     fun currentAccessToken(): String? = prefs.getString("access_token", null)
+    fun currentRefreshToken(): String? = prefs.getString("refresh_token", null)
     fun currentUserId(): String? = prefs.getString("user_id", null)
     fun currentEmail(): String? = prefs.getString("email", null)
 
