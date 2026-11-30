@@ -1,7 +1,7 @@
 name: ZELPX Android app build
 on:
   push:
-    branches: [main, native-android-foundation, android-single-app, android-native-full-app]
+    branches: [main, native-android-foundation, android-single-app, android-native-full-app, android/voice-background-alerts]
     paths:
       - "android-native/**"
       - ".github/workflows/android-native.yml"
