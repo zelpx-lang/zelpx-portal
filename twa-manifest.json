@@ -42,5 +42,7 @@
   "orientation": "portrait",
   "minSdkVersion": 24,
   "fingerprints": [],
-  "additionalTrustedOrigins": []
+  "additionalTrustedOrigins": [
+    "zelpx-portal-git-android-voice-background-alerts-zelpx.vercel.app"
+  ]
 }
