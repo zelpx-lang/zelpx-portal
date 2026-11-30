@@ -239,7 +239,6 @@ class PortalActivity : ComponentActivity() {
 
             override fun onPageFinished(v: WebView?, url: String?) {
                 progress?.visibility = View.GONE
-                CookieManager.getInstance().flush()
                 // Override the old website behavior that opened a second native login
                 // form. Both social buttons now start the same Supabase PKCE flow.
                 v?.evaluateJavascript("(function(){if(window.__zelpxNativeSocialBound)return;window.__zelpxNativeSocialBound=true;window.ZELPXNativeOAuthResult=function(m){if(!m){var e=document.getElementById('zelpxNativeAuthError');if(e)e.remove();window.__zelpxNativeAuthReloadPending=true;setTimeout(function(){if(window.__zelpxNativeAuthReloadPending){window.__zelpxNativeAuthReloadPending=false;window.location.reload();}},750);return;}if(window.ZELPXNativeSignIn)window.ZELPXNativeSignIn.onOAuthError();var e=document.getElementById('zelpxNativeAuthError');if(!e){e=document.createElement('div');e.id='zelpxNativeAuthError';e.style.cssText='margin:12px 0;padding:10px;border-radius:8px;background:#fff0e9;color:#8b3218;font:14px Arial';(document.querySelector('form')||document.body).prepend(e);}e.textContent=m;};document.addEventListener('click',function(e){var b=e.target&&e.target.closest('#contractorGoogleSignInButton,#contractorFacebookSignInButton,#googleSignInButton,#facebookSignInButton');if(!b)return;var id=b.id;var provider=id.toLowerCase().indexOf('facebook')>=0?'facebook':'google';var role=id.indexOf('contractor')===0?'contractor':'customer';if(window.ZELPXNativeSignIn&&window.ZELPXNativeSignIn.startOAuth){e.preventDefault();e.stopImmediatePropagation();window.ZELPXNativeSignIn.startOAuth(provider,role);}},true);})();", null)
@@ -254,14 +253,19 @@ class PortalActivity : ComponentActivity() {
                 if (host == ANDROID_PORTAL_HOST) {
                     val accessToken = intent.getStringExtra("access_token")
                     val refreshToken = intent.getStringExtra("refresh_token")
-                    val js = if (!accessToken.isNullOrBlank() && !refreshToken.isNullOrBlank()) {
+                    if (!accessToken.isNullOrBlank() && !refreshToken.isNullOrBlank()) {
                         val accessJson = org.json.JSONObject.quote(accessToken)
                         val refreshJson = org.json.JSONObject.quote(refreshToken)
-                        "(function(){var n=0;function bind(){if(window.zelpxDb&&window.zelpxDb.auth){window.zelpxDb.auth.setSession({access_token:$accessJson,refresh_token:$refreshJson}).catch(function(e){console.error('ZELPX Android session handoff failed',e)});}else if(n++<60)setTimeout(bind,500)}bind()})();"
-                    } else {
-                        "(function(){var n=0;function bind(){if(window.zelpxDb&&window.zelpxDb.auth){window.zelpxDb.auth.getSession().then(function(r){if(r.data&&r.data.session&&window.ZELPXNative)window.ZELPXNative.onAuthenticated(r.data.session.access_token)});}else if(n++<60)setTimeout(bind,500)}bind()})();"
+                        val js = "(function(){var n=0;function bind(){if(window.zelpxDb&&window.zelpxDb.auth){window.zelpxDb.auth.setSession({access_token:$accessJson,refresh_token:$refreshJson}).then(function(r){if(r.error)throw r.error;return 'installed';}).catch(function(e){return 'error:'+String(e&&e.message||e);});}else if(n++<40){setTimeout(bind,250);}else{return 'timeout';}}bind();return 'pending';})();"
+                        v?.evaluateJavascript(js) { result ->
+                            if (result != null && result != "\"pending\"") {
+                                val cleanedIntent = Intent(intent).removeExtra("access_token").removeExtra("refresh_token")
+                                setIntent(cleanedIntent)
+                                CookieManager.getInstance().flush()
+                            }
+                        }
                     }
-                    v?.evaluateJavascript(js, null)
+
                 }
             }
         }
