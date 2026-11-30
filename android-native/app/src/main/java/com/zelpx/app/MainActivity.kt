@@ -819,50 +819,59 @@ private fun NativeDashboard(
                             val message = purchaseMessages.optJSONObject(j) ?: return@count false
                             message.optString("sender_type") == "customer" && message.isNull("contractor_read_at")
                         }
-                        NativeDataCard("Purchased lead", item.optString("purchased_at"), "Purchase price: $" + String.format("%.2f", item.optLong("price_cents") / 100.0), if (purchaseUnread > 0) "🔔 $purchaseUnread" else "PURCHASED")
+                        val leadSummary = (0 until leads.length()).mapNotNull { leads.optJSONObject(it) }
+                            .firstOrNull { it.optString("id") == purchasedId }
                         val contact = purchaseContacts[purchasedId]
-                        if (contact != null) {
-                            NativeDataCard(
-                                contact.optString("service_category").ifBlank { "Purchased service" },
-                                "Customer: " + contact.optString("customer_name"),
+                        NativePurchasedLeadCard(
+                            title = leadSummary?.optString("service_category").orEmpty().ifBlank { "Purchased lead" },
+                            zipCode = leadSummary?.optString("zip_code").orEmpty(),
+                            serviceState = leadSummary?.optString("service_state").orEmpty(),
+                            price = "$" + String.format("%.2f", item.optLong("price_cents") / 100.0),
+                            urgency = leadSummary?.optString("urgency").orEmpty(),
+                            postedDate = item.optString("purchased_at"),
+                            details = leadSummary?.optString("description").orEmpty(),
+                            packageServices = leadSummary?.optJSONArray("package_services")?.let { services ->
+                                (0 until services.length()).map { services.optString(it) }.filter { it.isNotBlank() }
+                            } ?: emptyList(),
+                            unreadCount = purchaseUnread,
+                            contactLoading = contactLoadingId == purchasedId,
+                            contactDetails = contact?.let { data ->
                                 listOf(
-                                    contact.optString("description").ifBlank { contact.optString("work_details") },
-                                    "Phone: " + contact.optString("phone"),
-                                    "Email: " + contact.optString("email"),
-                                    "Street: " + contact.optString("street_address"),
-                                    "City: " + contact.optString("city"),
-                                    "State: " + contact.optString("state"),
-                                    "ZIP: " + contact.optString("zip_code"),
-                                    if (contact.optString("urgency").isNotBlank()) "Urgency: " + contact.optString("urgency") else ""
-                                ).filter { it.isNotBlank() && !it.endsWith(": ") }.joinToString("\n"),
-                                "PRIVATE"
-                            )
-                        }
-                        OutlinedButton(enabled = contactLoadingId != purchasedId, onClick = {
-                            contactLoadingId = purchasedId
-                            io.execute {
-                                val details = runCatching { auth.getPurchasedLeadContact(purchasedId) }
-                                postToUi {
-                                    contactLoadingId = ""
-                                    details.onSuccess { data -> purchaseContacts = purchaseContacts + (purchasedId to data) }
-                                        .onFailure { error = it.message ?: "Could not load customer contact details." }
+                                    "Customer: " + data.optString("customer_name"),
+                                    "Phone: " + data.optString("phone"),
+                                    "Email: " + data.optString("email"),
+                                    "Street: " + data.optString("street_address"),
+                                    "City: " + data.optString("city"),
+                                    "State: " + data.optString("state"),
+                                    "ZIP: " + data.optString("zip_code")
+                                ).filter { !it.endsWith(": ") }.joinToString("\n")
+                            },
+                            onViewContact = {
+                                contactLoadingId = purchasedId
+                                io.execute {
+                                    val details = runCatching { auth.getPurchasedLeadContact(purchasedId) }
+                                    postToUi {
+                                        contactLoadingId = ""
+                                        details.onSuccess { data -> purchaseContacts = purchaseContacts + (purchasedId to data) }
+                                            .onFailure { error = it.message ?: "Could not load customer contact details." }
+                                    }
+                                }
+                            },
+                            onOpenConversation = {
+                                loading = true
+                                io.execute {
+                                    val opened = runCatching { auth.openContractorConversation(purchasedId) }
+                                    postToUi {
+                                        loading = false
+                                        opened.onSuccess { id ->
+                                            selectedConversationId = id
+                                            tab = "messages"
+                                            refresh()
+                                        }.onFailure { error = it.message ?: "Could not open conversation." }
+                                    }
                                 }
                             }
-                        }, modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)) { Text(if (contactLoadingId == purchasedId) "Loading contact…" else if (contact == null) "View customer contact details" else "Refresh customer contact") }
-                        OutlinedButton(onClick = {
-                            loading = true
-                            io.execute {
-                                val opened = runCatching { auth.openContractorConversation(item.optString("lead_id")) }
-                                postToUi {
-                                    loading = false
-                                    opened.onSuccess { id ->
-                                        selectedConversationId = id
-                                        tab = "messages"
-                                        refresh()
-                                    }.onFailure { error = it.message ?: "Could not open conversation." }
-                                }
-                            }
-                        }, modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)) { Text("Open conversation") }
+                        )
                     }
                 }
             }
@@ -1221,6 +1230,84 @@ private fun NativeLeadCard(
                         } else {
                             Text("Already purchased · details private", color = Muted, fontSize = 11.sp)
                         }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun NativePurchasedLeadCard(
+    title: String,
+    zipCode: String,
+    serviceState: String,
+    price: String,
+    urgency: String,
+    postedDate: String,
+    details: String,
+    packageServices: List<String>,
+    unreadCount: Int,
+    contactLoading: Boolean,
+    contactDetails: String?,
+    onViewContact: () -> Unit,
+    onOpenConversation: () -> Unit
+) {
+    var expanded by remember(title, zipCode, postedDate) { mutableStateOf(false) }
+    Surface(
+        color = White,
+        shape = RoundedCornerShape(22.dp),
+        border = androidx.compose.foundation.BorderStroke(1.dp, Line),
+        shadowElevation = 3.dp,
+        modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp)
+    ) {
+        Column {
+            Row(Modifier.fillMaxWidth().heightIn(min = 76.dp).clickable { expanded = !expanded }) {
+                Box(Modifier.width(4.dp).height(76.dp).background(Orange))
+                Row(Modifier.weight(1f).padding(horizontal = 14.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(title, color = Ink, fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 2)
+                        Text("ZIP " + zipCode.ifBlank { "Area not specified" }, color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
+                    }
+                    Column(horizontalAlignment = Alignment.End) {
+                        Text(price, color = Color(0xFFC2410C), fontSize = 17.sp, fontWeight = FontWeight.ExtraBold,
+                            modifier = Modifier.background(Color(0xFFFFF0E8), RoundedCornerShape(50.dp)).padding(horizontal = 12.dp, vertical = 6.dp))
+                        Text(if (expanded) "−" else "＋", color = Muted, fontSize = 18.sp, modifier = Modifier.padding(top = 2.dp))
+                    }
+                }
+            }
+            if (expanded) {
+                Column(Modifier.fillMaxWidth().padding(start = 18.dp, end = 16.dp, bottom = 16.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Surface(color = Color(0xFFE3F5EC), shape = RoundedCornerShape(50.dp)) {
+                            Text("Purchased", color = Color(0xFF0F8A5F), fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 11.dp, vertical = 5.dp))
+                        }
+                        if (unreadCount > 0) Surface(color = Color(0xFFFFF0E8), shape = RoundedCornerShape(50.dp)) {
+                            Text("🔔 $unreadCount new", color = Color(0xFFC2410C), fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 11.dp, vertical = 5.dp))
+                        }
+                        if (urgency.equals("urgent", true)) Surface(color = Color(0xFFFFF0E8), shape = RoundedCornerShape(50.dp)) {
+                            Text("Urgent", color = Color(0xFFC2410C), fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 11.dp, vertical = 5.dp))
+                        }
+                    }
+                    if (details.isNotBlank()) {
+                        Text("WORK DETAILS", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp, modifier = Modifier.padding(top = 14.dp, bottom = 5.dp))
+                        Text(details, color = Ink, fontSize = 13.sp, lineHeight = 19.sp)
+                    }
+                    if (packageServices.isNotEmpty()) {
+                        Text("PACKAGE SERVICES", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp, modifier = Modifier.padding(top = 12.dp, bottom = 4.dp))
+                        Text(packageServices.joinToString(" · "), color = Ink, fontSize = 13.sp, lineHeight = 18.sp)
+                    }
+                    Text(listOf(serviceState, postedDate.takeIf { it.isNotBlank() }?.let { "Purchased $it" }.orEmpty()).filter { it.isNotBlank() }.joinToString(" · "),
+                        color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 12.dp, bottom = 8.dp))
+                    if (contactDetails != null) {
+                        Text("CUSTOMER CONTACT", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp)
+                        Text(contactDetails, color = Ink, fontSize = 13.sp, lineHeight = 19.sp, modifier = Modifier.padding(top = 5.dp, bottom = 8.dp))
+                    }
+                    Button(onClick = onViewContact, enabled = !contactLoading, modifier = Modifier.fillMaxWidth()) {
+                        Text(if (contactLoading) "Loading contact…" else if (contactDetails == null) "View customer contact details" else "Refresh customer contact")
+                    }
+                    OutlinedButton(onClick = onOpenConversation, modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) {
+                        Text("Open conversation", color = Orange)
                     }
                 }
             }
