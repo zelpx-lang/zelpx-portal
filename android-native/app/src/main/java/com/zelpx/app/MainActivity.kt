@@ -575,6 +575,7 @@ private fun NativeDashboard(
             )
         }
     ) {
+        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
         Row(Modifier.fillMaxWidth().background(White).padding(horizontal = 22.dp, vertical = 18.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("Z E L P X", color = Ink, fontSize = 19.sp, fontWeight = FontWeight.Black, letterSpacing = 3.sp)
             Text("●", color = Orange, fontSize = 14.sp, modifier = Modifier.padding(start = 6.dp))
@@ -629,7 +630,7 @@ private fun NativeDashboard(
             )
         }
         when {
-            loading -> Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Orange) }
+            loading -> Box(Modifier.fillMaxWidth().height(180.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Orange) }
             role == "customer" && tab == "new_request" -> {
                 NativeCustomerRequestForm(
                     auth = auth,
@@ -644,7 +645,7 @@ private fun NativeDashboard(
             }
             role == "customer" && tab == "requests" -> {
                 if (requests.length() == 0) EmptyNativeState("No service requests yet", "Your submitted home projects will appear here.")
-                else Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
+                else Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
                     for (i in 0 until requests.length()) {
                         val item = requests.optJSONObject(i) ?: continue
                         NativeDataCard(
@@ -885,7 +886,7 @@ private fun NativeDashboard(
                         }
                     }
                 } else {
-                    Column(Modifier.weight(1f).padding(horizontal = 16.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
                         TextButton(onClick = { selectedConversationId = "" }) { Text("← All conversations", color = Orange) }
                         val msgs = selected.optJSONArray("messages") ?: org.json.JSONArray()
                         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
@@ -917,6 +918,7 @@ private fun NativeDashboard(
                     }
                 }
             }
+        }
         }
         if (role == "contractor") {
             Surface(color = Color(0xFFFFFDFA), shadowElevation = 10.dp, shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp), modifier = Modifier.fillMaxWidth()) {
