@@ -150,6 +150,9 @@ class PortalActivity : ComponentActivity() {
             override fun onPageFinished(v: WebView?, url: String?) {
                 progress?.visibility = View.GONE
                 CookieManager.getInstance().flush()
+                // Intercept social-login buttons even when the portal HTML is served
+                // from production and has not yet received a website deployment.
+                v?.evaluateJavascript("(function(){if(window.__zelpxNativeSocialBound)return;window.__zelpxNativeSocialBound=true;document.addEventListener('click',function(e){var b=e.target&&e.target.closest('#contractorGoogleSignInButton,#contractorFacebookSignInButton,#googleSignInButton,#facebookSignInButton');if(!b)return;var role=(b.id.indexOf('contractor')===0)?'contractor':'customer';if(window.ZELPXNativeSignIn&&window.ZELPXNativeSignIn.openNativeSignIn){e.preventDefault();e.stopImmediatePropagation();window.ZELPXNativeSignIn.openNativeSignIn(role);}},true);})();", null)
                 // Reinforce mobile hamburger navigation inside Android WebView.
                 v?.evaluateJavascript("(function(){var b=document.getElementById('burger'),m=document.getElementById('menu');if(!b||!m||b.dataset.zelpxNativeMenu==='1')return;b.dataset.zelpxNativeMenu='1';function show(open){m.hidden=!open;m.style.display=open?'grid':'none';m.style.zIndex='2000';m.style.position='absolute';m.style.top='100%';m.style.right='15px';m.style.left='15px';m.style.width='auto';b.setAttribute('aria-expanded',String(open));}b.addEventListener('click',function(e){e.preventDefault();e.stopImmediatePropagation();show(m.hidden);},true);m.addEventListener('click',function(e){if(e.target&&e.target.closest('a'))show(false);},true);})();", null)
                 val host = runCatching { Uri.parse(url).host?.lowercase() }.getOrNull()
