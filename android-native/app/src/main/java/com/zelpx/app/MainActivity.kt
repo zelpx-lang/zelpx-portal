@@ -1108,13 +1108,9 @@ private fun NativeLeadCard(
                         Text("ZIP " + zipCode.ifBlank { "Area not specified" }, color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
                     }
                     Column(horizontalAlignment = Alignment.End) {
-                        Text("Lead price: $price", color = Color(0xFFC2410C), fontSize = 14.sp, fontWeight = FontWeight.ExtraBold,
-                            modifier = Modifier.background(Color(0xFFFFF0E8), RoundedCornerShape(16.dp)).padding(horizontal = 10.dp, vertical = 7.dp))
-                        if (projectBudgetLabel.isNotBlank()) {
-                            Text(projectBudgetLabel, color = if (projectBudgetLabel.startsWith("Project budget:")) Color(0xFF287B62) else Muted,
-                                fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 5.dp))
-                        }
-                        Text(if (expanded) "−" else "＋", color = Color(0xFFB65A2A), fontSize = 22.sp, modifier = Modifier.padding(top = 2.dp))
+                        Text(price, color = Color(0xFFC2410C), fontSize = 17.sp, fontWeight = FontWeight.ExtraBold,
+                            modifier = Modifier.background(Color(0xFFFFF0E8), RoundedCornerShape(50.dp)).padding(horizontal = 12.dp, vertical = 6.dp))
+                        Text(if (expanded) "−" else "＋", color = Muted, fontSize = 18.sp, modifier = Modifier.padding(top = 2.dp))
                     }
                 }
             }
@@ -1250,9 +1246,13 @@ private fun NativePurchasedLeadCard(
                         Text("ZIP " + zipCode.ifBlank { "Area not specified" }, color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
                     }
                     Column(horizontalAlignment = Alignment.End) {
-                        Text(price, color = Color(0xFFC2410C), fontSize = 17.sp, fontWeight = FontWeight.ExtraBold,
-                            modifier = Modifier.background(Color(0xFFFFF0E8), RoundedCornerShape(50.dp)).padding(horizontal = 12.dp, vertical = 6.dp))
-                        Text(if (expanded) "−" else "＋", color = Muted, fontSize = 18.sp, modifier = Modifier.padding(top = 2.dp))
+                        Text("Lead price: $price", color = Color(0xFFC2410C), fontSize = 14.sp, fontWeight = FontWeight.ExtraBold,
+                            modifier = Modifier.background(Color(0xFFFFF0E8), RoundedCornerShape(16.dp)).padding(horizontal = 10.dp, vertical = 7.dp))
+                        if (projectBudgetLabel.isNotBlank()) {
+                            Text(projectBudgetLabel, color = if (projectBudgetLabel.startsWith("Project budget:")) Color(0xFF287B62) else Muted,
+                                fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 5.dp))
+                        }
+                        Text(if (expanded) "−" else "＋", color = Color(0xFFB65A2A), fontSize = 22.sp, modifier = Modifier.padding(top = 2.dp))
                     }
                 }
             }
