@@ -22,6 +22,7 @@ import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.GetCredentialResponse
 import androidx.credentials.exceptions.GetCredentialException
+import androidx.credentials.exceptions.GetCredentialCancellationException
 import androidx.credentials.exceptions.NoCredentialException
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
@@ -124,9 +125,9 @@ class PortalActivity : ComponentActivity() {
                     // as a provider error rather than NoCredentialException.
                     // Retry once with the explicit Google sign-in option.
                     val message = error.message.orEmpty()
-                    if (error is NoCredentialException ||
-                        message.contains("reauth", ignoreCase = true) ||
-                        message.contains("16")) {
+                    if (error !is GetCredentialCancellationException) {
+                        // Try the explicit Google button flow when the silent/account
+                        // chooser option is unavailable or misconfigured on this device.
                         fallback()
                     } else {
                         onToken(Result.failure(error))
