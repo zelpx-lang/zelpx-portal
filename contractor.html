@@ -1688,8 +1688,10 @@ html.zelpx-maintenance-check body{visibility:hidden!important}
     if (pendingCompanyError) console.warn("Could not load pending company profile changes:", pendingCompanyError.message);
     else pendingCompanyChanges = pendingCompanyRequest?.requested_changes || null;
     const draft = pendingCompanyChanges || {};
+    const cleanProfileValue = value =>
+      value == null || (typeof value === "string" && value.trim().toLowerCase() === "null") ? "" : value;
     const draftValue = (key, activeValue) =>
-      Object.prototype.hasOwnProperty.call(draft, key) ? (draft[key] ?? "") : (activeValue ?? "");
+      cleanProfileValue(Object.prototype.hasOwnProperty.call(draft, key) ? draft[key] : activeValue);
 
     currentProfile={...(currentProfile||{}),...(profile||{})};
     $("profileFullName").value = draftValue("full_name", profile?.full_name);
