@@ -4137,6 +4137,42 @@ addDetail("License number",item.license_number);addDetail("License type",item.li
       catch(e) { message("professionComplianceSummary","Could not verify profession rules: "+e.message,"error"); }
     });
     $("profileLicenseState").addEventListener("change",updateProfileInsuranceVisibility);
+    // Android app: show state choices as checkboxes while preserving the existing
+    // single-primary-license data model. Additional licenses are added separately below.
+    (function setupLicenseStateCheckboxes(){
+      const stateSelect = $("profileLicenseState");
+      if (!stateSelect || $("profileLicenseStateCheckboxes")) return;
+      const wrapper = document.createElement("div");
+      wrapper.id = "profileLicenseStateCheckboxes";
+      wrapper.style.cssText = "display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;max-height:220px;overflow:auto;padding:8px;border:1px solid var(--line);border-radius:12px;background:#fff";
+      [...stateSelect.options].filter(option => option.value).forEach(option => {
+        const label = document.createElement("label");
+        label.style.cssText = "display:flex;align-items:center;gap:8px;padding:8px 6px;margin:0;border:1px solid var(--line);border-radius:8px;font-size:14px;font-weight:500";
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.value = option.value;
+        checkbox.style.cssText = "width:18px;height:18px;min-height:18px;accent-color:#f46b2b;flex:0 0 18px";
+        checkbox.checked = stateSelect.value === option.value;
+        checkbox.addEventListener("change", () => {
+          // One primary license state at a time; use "Add another state" for more.
+          wrapper.querySelectorAll('input[type="checkbox"]').forEach(item => {
+            item.checked = item === checkbox && checkbox.checked;
+          });
+          stateSelect.value = checkbox.checked ? checkbox.value : "";
+          stateSelect.dispatchEvent(new Event("change", { bubbles:true }));
+        });
+        const text = document.createElement("span");
+        text.textContent = option.textContent;
+        label.append(checkbox, text);
+        wrapper.append(label);
+      });
+      stateSelect.insertAdjacentElement("afterend", wrapper);
+      stateSelect.style.display = "none";
+      const sync = () => wrapper.querySelectorAll('input[type="checkbox"]').forEach(item => {
+        item.checked = item.value === stateSelect.value;
+      });
+      stateSelect.addEventListener("change", sync);
+    })();
     $("profileCompanyLicenseFile").addEventListener("change",updateProfileInsuranceVisibility);
 
     function buildLicenseSection(choiceId, fieldsId, sectionId, title, prompt){
