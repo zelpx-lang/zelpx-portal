@@ -657,7 +657,7 @@ private fun NativeDashboard(
                                                 val checkoutUrl = data.optString("url")
                                                 if (checkoutUrl.startsWith("https://checkout.stripe.com/")) {
                                                     runCatching {
-                                                        startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(checkoutUrl)))
+                                                        hostActivity.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(checkoutUrl)))
                                                         notice = "Secure Stripe checkout opened. Return to ZELPX after payment to refresh your balance."
                                                     }.onFailure { error = it.message ?: "Could not open Stripe checkout." }
                                                 } else {
@@ -704,7 +704,7 @@ private fun NativeDashboard(
                                         val checkoutUrl = data.optString("url")
                                         if (checkoutUrl.startsWith("https://checkout.stripe.com/")) {
                                             runCatching {
-                                                startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(checkoutUrl)))
+                                                hostActivity.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(checkoutUrl)))
                                                 notice = "Secure Stripe checkout opened. Return to ZELPX after payment to refresh your balance."
                                             }.onFailure { error = it.message ?: "Could not open Stripe checkout." }
                                         } else {
