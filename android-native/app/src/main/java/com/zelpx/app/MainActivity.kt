@@ -576,18 +576,18 @@ private fun NativeDashboard(
         }
     ) {
         Row(Modifier.fillMaxWidth().background(White).padding(horizontal = 22.dp, vertical = 18.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("Z E L P X", color = Ink, fontSize = 23.sp, fontWeight = FontWeight.Black, letterSpacing = 3.sp)
-            Text("●", color = Orange, fontSize = 17.sp, modifier = Modifier.padding(start = 8.dp))
+            Text("Z E L P X", color = Ink, fontSize = 19.sp, fontWeight = FontWeight.Black, letterSpacing = 3.sp)
+            Text("●", color = Orange, fontSize = 14.sp, modifier = Modifier.padding(start = 6.dp))
         }
         Column(Modifier.fillMaxWidth()) {
-            Surface(color = Ink, shape = RoundedCornerShape(bottomStart = 30.dp, bottomEnd = 30.dp), modifier = Modifier.fillMaxWidth()) {
-                Row(Modifier.background(androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(Color(0xFF5B2819), Color(0xFFE66A35)))).padding(horizontal = 22.dp, vertical = 30.dp), verticalAlignment = Alignment.CenterVertically) {
+            Surface(color = Ink, shape = RoundedCornerShape(bottomStart = 22.dp, bottomEnd = 22.dp), modifier = Modifier.fillMaxWidth()) {
+                Row(Modifier.background(androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(Color(0xFF5B2819), Color(0xFFE66A35)))).padding(horizontal = 18.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text(if (role == "customer") "YOUR HOME PROJECTS" else "YOUR BUSINESS. YOUR NEXT JOB.", color = Color(0xFFFFD8C4), fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.7.sp)
-                        Text(if (role == "customer") "Your home projects" else "Contractor dashboard", color = White, fontSize = 23.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 12.dp))
-                        Text(email, color = White, fontSize = 14.sp, modifier = Modifier.padding(top = 5.dp))
+                        Text(if (role == "customer") "YOUR HOME PROJECTS" else "YOUR BUSINESS. YOUR NEXT JOB.", color = Color(0xFFFFD8C4), fontSize = 9.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.3.sp)
+                        Text(if (role == "customer") "Your home projects" else "Contractor dashboard", color = White, fontSize = 19.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 6.dp))
+                        Text(email, color = White, fontSize = 12.sp, modifier = Modifier.padding(top = 3.dp))
                     }
-                    Button(onClick = onSignOut, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFFFAF4), contentColor = Color(0xFF6A625A)), shape = RoundedCornerShape(50.dp), contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp)) { Text("Log Out", fontWeight = FontWeight.Bold) }
+                    Button(onClick = onSignOut, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFFFAF4), contentColor = Color(0xFF6A625A)), shape = RoundedCornerShape(50.dp), contentPadding = PaddingValues(horizontal = 13.dp, vertical = 7.dp)) { Text("Log Out", fontWeight = FontWeight.Bold) }
                 }
             }
             if (role == "contractor") {
