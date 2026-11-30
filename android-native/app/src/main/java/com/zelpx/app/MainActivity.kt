@@ -678,6 +678,10 @@ private fun NativeDashboard(
                             Text("Lead notifications are configured automatically when notification permission has been granted. No manual setup button is required.", color = Ink, fontSize = 13.sp, lineHeight = 20.sp, modifier = Modifier.padding(top = 5.dp))
                         }
                     }
+                    Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(onClick = { tab = "messages" }, modifier = Modifier.weight(1f)) { Text("Messages", color = Orange) }
+                        OutlinedButton(onClick = { tab = "wallet" }, modifier = Modifier.weight(1f)) { Text("Wallet history", color = Orange) }
+                    }
                     Text("ADD CREDITS (USD)", color = Ink, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.8.sp, modifier = Modifier.padding(bottom = 8.dp))
                     OutlinedTextField(value = creditAmount, onValueChange = { creditAmount = it }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                     Button(enabled = !checkoutBusy, onClick = {
