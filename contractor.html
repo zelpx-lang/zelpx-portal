@@ -15,7 +15,10 @@
   <meta name="description" content="ZELPX contractor lead marketplace">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
-    if (navigator.userAgent.includes("ZELPX-Android/Contractor")) {
+    const isZelpxContractorApp =
+      navigator.userAgent.includes("ZELPX-Android/Contractor") ||
+      new URLSearchParams(window.location.search).get("zelpx_android_app") === "contractor";
+    if (isZelpxContractorApp) {
       document.documentElement.classList.add("zelpx-android");
     }
   </script>
