@@ -690,14 +690,23 @@ html.zelpx-maintenance-check body{visibility:hidden!important}
 </script>
 
   <style id="zelpx-android-hide-additional-state-licenses">
-    /* Android contractor app only: hide the additional-state-license UI. */
-    html.zelpx-android #signupAdditionalLicensesWrap,
-    html.zelpx-android #signupAdditionalLicenseEditor,
-    html.zelpx-android #additionalLicenseStatesWrap,
-    html.zelpx-android #additionalLicenseStateModal,
-    html.zelpx-android [id*="AdditionalLicenseState"],
-    html.zelpx-android [id*="additionalLicenseState"] {
+    /* Android contractor build: remove additional-state-license UI even if app detection is unavailable. */
+    #signupAdditionalLicensesWrap,
+    #signupAdditionalLicenseEditor,
+    #additionalLicenseStatesWrap,
+    #additionalLicenseStateModal,
+    #additionalLicenseStatesList,
+    #addLicenseStateBtn,
+    [id*="AdditionalLicenseState"],
+    [id*="additionalLicenseState"],
+    [id*="AdditionalLicense"],
+    [id*="additionalLicense"] {
       display: none !important;
+      visibility: hidden !important;
+      max-height: 0 !important;
+      overflow: hidden !important;
+      margin: 0 !important;
+      padding: 0 !important;
     }
   </style>
   <script id="zelpx-android-app-detection">
