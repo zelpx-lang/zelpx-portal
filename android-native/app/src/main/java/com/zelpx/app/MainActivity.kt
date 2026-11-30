@@ -57,6 +57,7 @@ class MainActivity : ComponentActivity() {
     private val io = Executors.newSingleThreadExecutor()
     private lateinit var auth: NativeAuthRepository
     private var oauthCallbackHandler: ((android.net.Uri) -> Unit)? = null
+    private var paymentReturnHandler: ((Boolean) -> Unit)? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -270,7 +271,10 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(newIntent: android.content.Intent) {
         super.onNewIntent(newIntent)
         setIntent(newIntent)
-        newIntent.data?.takeIf { it.scheme == "com.zelpx.mobile" && it.host == "auth" }?.let { oauthCallbackHandler?.invoke(it) }
+        newIntent.data?.let { uri ->
+            if (uri.scheme == "com.zelpx.mobile" && uri.host == "auth") oauthCallbackHandler?.invoke(uri)
+            else if (uri.scheme == "com.zelpx.mobile" && uri.host == "payment") paymentReturnHandler?.invoke(uri.path == "/success")
+        }
     }
 
     private fun startGoogleSignIn(onToken: (Result<String>) -> Unit) {
@@ -427,6 +431,7 @@ private fun NativeDashboard(
     email: String,
     auth: NativeAuthRepository,
     hostActivity: ComponentActivity,
+    setPaymentReturnHandler: (((Boolean) -> Unit)?) -> Unit,
     io: java.util.concurrent.ExecutorService,
     postToUi: ((() -> Unit) -> Unit),
     onSignOut: () -> Unit
@@ -497,6 +502,18 @@ private fun NativeDashboard(
         }
     }
 
+    setPaymentReturnHandler { paid ->
+        if (paid) {
+            notice = "Payment successful. Updating your wallet balance…"
+            refresh()
+            io.execute {
+                Thread.sleep(1800)
+                postToUi { refresh() }
+            }
+        } else {
+            notice = "Payment canceled. No credits were added."
+        }
+    }
     LaunchedEffect(role) { refresh() }
     LaunchedEffect(tab, role) {
         if (tab == "messages" || tab == "purchases") {
