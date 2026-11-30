@@ -555,7 +555,7 @@ private fun NativeDashboard(
         }
     }
 
-    val swipePages = if (role == "contractor") listOf("leads", "purchases", "profile") else listOf("requests", "new_request")
+    val swipePages = if (role == "contractor") listOf("leads", "purchases", "profile", "settings") else listOf("requests", "new_request", "settings")
     Column(Modifier.fillMaxSize().background(Paper)) {
         Column(
             Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).pointerInput(role, tab) {
@@ -585,6 +585,7 @@ private fun NativeDashboard(
                         Text(if (role == "customer") "Your home projects" else "Contractor dashboard", color = White, fontSize = 19.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 6.dp))
                         Text(email, color = White, fontSize = 12.sp, modifier = Modifier.padding(top = 3.dp))
                     }
+                    TextButton(onClick = { tab = "settings" }, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp)) { Text("Settings", color = White, fontWeight = FontWeight.Bold, fontSize = 12.sp) }
                     Button(onClick = onSignOut, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFFFAF4), contentColor = Color(0xFF6A625A)), shape = RoundedCornerShape(50.dp), contentPadding = PaddingValues(horizontal = 13.dp, vertical = 7.dp)) { Text("Log Out", fontWeight = FontWeight.Bold) }
                 }
             }
@@ -628,6 +629,7 @@ private fun NativeDashboard(
         }
         when {
             loading -> Box(Modifier.fillMaxWidth().height(180.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Orange) }
+            tab == "settings" -> NativeAppSettings()
             role == "customer" && tab == "new_request" -> {
                 NativeCustomerRequestForm(
                     auth = auth,
