@@ -22,9 +22,6 @@ import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.GetCredentialResponse
 import androidx.credentials.exceptions.GetCredentialException
-import androidx.credentials.exceptions.GetCredentialCancellationException
-import androidx.credentials.exceptions.NoCredentialException
-import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.facebook.CallbackManager
@@ -95,45 +92,40 @@ class PortalActivity : ComponentActivity() {
     }
 
     private fun startGoogleSignIn(onToken: (Result<String>) -> Unit) {
-        val manager = CredentialManager.create(this)
-        fun handle(response: GetCredentialResponse) {
-            try {
-                val credential = response.credential
-                if (credential is CustomCredential && credential.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
-                    onToken(Result.success(GoogleIdTokenCredential.createFrom(credential.data).idToken))
-                } else onToken(Result.failure(IllegalStateException("Google did not return a supported ID token.")))
-            } catch (error: Exception) { onToken(Result.failure(error)) }
-        }
-        fun fallback() {
-            val request = GetCredentialRequest.Builder()
-                .addCredentialOption(GetSignInWithGoogleOption.Builder(GOOGLE_WEB_CLIENT_ID).build()).build()
-            manager.getCredentialAsync(this, request, null, mainExecutor,
-                object : CredentialManagerCallback<GetCredentialResponse, GetCredentialException> {
-                    override fun onResult(result: GetCredentialResponse) = handle(result)
-                    override fun onError(error: GetCredentialException) = onToken(Result.failure(error))
-                })
-        }
-        val request = GetCredentialRequest.Builder().addCredentialOption(
-            GetGoogleIdOption.Builder().setServerClientId(GOOGLE_WEB_CLIENT_ID)
-                .setFilterByAuthorizedAccounts(false).setAutoSelectEnabled(false).build()
-        ).build()
-        manager.getCredentialAsync(this, request, null, mainExecutor,
+        // Use the explicit Google button flow only. The preliminary authorized-
+        // accounts request was returning Play Services re-auth error [16] on
+        // devices where Google then successfully displayed the account chooser.
+        val request = GetCredentialRequest.Builder()
+            .addCredentialOption(GetSignInWithGoogleOption.Builder(GOOGLE_WEB_CLIENT_ID).build())
+            .build()
+        CredentialManager.create(this).getCredentialAsync(
+            this,
+            request,
+            null,
+            mainExecutor,
             object : CredentialManagerCallback<GetCredentialResponse, GetCredentialException> {
-                override fun onResult(result: GetCredentialResponse) = handle(result)
-                override fun onError(error: GetCredentialException) {
-                    // Some Play Services builds report account re-authentication
-                    // as a provider error rather than NoCredentialException.
-                    // Retry once with the explicit Google sign-in option.
-                    val message = error.message.orEmpty()
-                    if (error !is GetCredentialCancellationException) {
-                        // Try the explicit Google button flow when the silent/account
-                        // chooser option is unavailable or misconfigured on this device.
-                        fallback()
-                    } else {
+                override fun onResult(result: GetCredentialResponse) {
+                    try {
+                        val credential = result.credential
+                        if (credential is CustomCredential &&
+                            credential.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
+                        ) {
+                            val token = GoogleIdTokenCredential.createFrom(credential.data).idToken
+                            if (token.isBlank()) onToken(Result.failure(IllegalStateException("Google returned an empty ID token.")))
+                            else onToken(Result.success(token))
+                        } else {
+                            onToken(Result.failure(IllegalStateException("Google did not return a supported ID token.")))
+                        }
+                    } catch (error: Exception) {
                         onToken(Result.failure(error))
                     }
                 }
-            })
+
+                override fun onError(error: GetCredentialException) {
+                    onToken(Result.failure(error))
+                }
+            }
+        )
     }
 
     private fun exchangeProviderToken(provider: String, token: String, isAccessToken: Boolean) {
