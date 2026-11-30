@@ -157,24 +157,6 @@ class PortalActivity : ComponentActivity() {
         )
     }
 
-    private fun openProviderInCustomTab(uri: Uri, provider: String, role: String) {
-        val redirect = "com.zelpx.mobile://auth/callback?portal=$role"
-        val builder = Uri.Builder().scheme(uri.scheme).authority(uri.authority).encodedPath(uri.encodedPath)
-        uri.queryParameterNames.forEach { name ->
-            if (name != "redirect_to") {
-                uri.getQueryParameters(name).forEach { value -> builder.appendQueryParameter(name, value) }
-            }
-        }
-        builder.appendQueryParameter("redirect_to", redirect)
-        val authUri = builder.build()
-        runCatching {
-            CustomTabsIntent.Builder().build().launchUrl(this, authUri)
-        }.onFailure {
-            oauthInProgress = false
-            showOAuthMessage(it.message ?: "Could not open secure sign-in.")
-        }
-    }
-
     private fun isZelpxPortalHost(host: String?): Boolean {
         return host?.lowercase() in setOf(
             ANDROID_PORTAL_HOST,
