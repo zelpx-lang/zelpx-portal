@@ -80,7 +80,7 @@ class PortalActivity : ComponentActivity() {
                 )
             }
             "facebook" -> {
-                LoginManager.getInstance().loginBehavior = LoginBehavior.NATIVE_ONLY
+                LoginManager.getInstance().setLoginBehavior(LoginBehavior.NATIVE_ONLY)
                 LoginManager.getInstance().registerCallback(callbackManager, object : FacebookCallback<LoginResult> {
                     override fun onSuccess(result: LoginResult) {
                         val token = result.accessToken?.token
