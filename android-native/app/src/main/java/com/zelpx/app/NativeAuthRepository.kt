@@ -124,7 +124,7 @@ class NativeAuthRepository(context: Context) {
     }
 
     fun loadServiceCategoryProfessionMap(): org.json.JSONArray =
-        request("/rest/v1/service_category_profession_map?select=category_id,profession_id,mapping_status,mapping_note", null, "GET")
+        request("/rest/v1/service_category_profession_map?select=category_id,profession_id,mapping_status,mapping_note", null, "GET", requireToken())
             .optJSONArray("data") ?: org.json.JSONArray()
 
 
@@ -477,15 +477,15 @@ class NativeAuthRepository(context: Context) {
     }
 
     fun loadActiveStates(): org.json.JSONArray =
-        request("/rest/v1/us_states?select=state_code,state_name&is_active=eq.true&order=state_name.asc", null, "GET")
+        request("/rest/v1/us_states?select=state_code,state_name&is_active=eq.true&order=state_name.asc", null, "GET", requireToken())
             .optJSONArray("data") ?: org.json.JSONArray()
 
     fun loadServiceCatalog(): org.json.JSONArray =
-        request("/rest/v1/service_categories?select=id,name,slug,category_group&is_active=eq.true&order=name.asc", null, "GET")
+        request("/rest/v1/service_categories?select=id,name,slug,category_group&is_active=eq.true&order=name.asc", null, "GET", requireToken())
             .optJSONArray("data") ?: org.json.JSONArray()
 
     fun loadProfessionCatalog(): org.json.JSONArray =
-        request("/rest/v1/zelpx_professions?select=id,profession_name,category_name&is_active=eq.true&order=profession_name.asc", null, "GET")
+        request("/rest/v1/zelpx_professions?select=id,profession_name,category_name&is_active=eq.true&order=profession_name.asc", null, "GET", requireToken())
             .optJSONArray("data") ?: org.json.JSONArray()
 
     fun loadContractorQualifications(state: String): org.json.JSONArray {
@@ -535,7 +535,7 @@ class NativeAuthRepository(context: Context) {
     fun loadProfessionEligibility(state: String, workRole: String): org.json.JSONArray {
         val query = "select=profession_id,worker_role,eligibility_status,scope_summary,license_name,licensing_authority,official_source_url,verified_on&state_code=" +
             URLEncoder.encode("eq.$state", "UTF-8") + "&worker_role=" + URLEncoder.encode("eq.$workRole", "UTF-8")
-        return request("/rest/v1/state_profession_eligibility?$query", null, "GET").optJSONArray("data") ?: org.json.JSONArray()
+        return request("/rest/v1/state_profession_eligibility?$query", null, "GET", requireToken()).optJSONArray("data") ?: org.json.JSONArray()
     }
 
 
