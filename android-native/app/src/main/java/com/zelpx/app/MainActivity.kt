@@ -644,7 +644,7 @@ private fun NativeDashboard(
             }
             role == "customer" && tab == "requests" -> {
                 if (requests.length() == 0) EmptyNativeState("No service requests yet", "Your submitted home projects will appear here.")
-                else Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
+                else Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
                     for (i in 0 until requests.length()) {
                         val item = requests.optJSONObject(i) ?: continue
                         NativeDataCard(
@@ -657,7 +657,7 @@ private fun NativeDashboard(
                 }
             }
             role == "contractor" && tab == "wallet" -> {
-                Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
+                Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
                     Surface(color = White, shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
                         Column(Modifier.padding(18.dp)) {
                             Text("CREDIT BALANCE", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
@@ -705,7 +705,7 @@ private fun NativeDashboard(
                 }
             }
             role == "contractor" && tab == "leads" -> {
-                Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
+                Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
                     Surface(color = White, shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 12.dp)) {
                         Column(Modifier.padding(15.dp)) {
                             Text("BACKGROUND LEAD ALERTS", color = Ink, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.7.sp)
@@ -806,7 +806,7 @@ private fun NativeDashboard(
             }
             role == "contractor" && tab == "purchases" -> {
                 if (purchases.length() == 0) EmptyNativeState("No purchased leads", "Your purchased leads will be listed here.")
-                else Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
+                else Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
                     for (i in 0 until purchases.length()) {
                         val item = purchases.optJSONObject(i) ?: continue
                         val purchasedId = item.optString("lead_id")
@@ -868,7 +868,7 @@ private fun NativeDashboard(
                     .firstOrNull { it.optString("id") == selectedConversationId }
                 if (selected == null) {
                     if (conversations.length() == 0) EmptyNativeState("No conversations yet", "Messages about your ZELPX projects will appear here after a lead is purchased.")
-                    else Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
+                    else Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
                         for (i in 0 until conversations.length()) {
                             val chat = conversations.optJSONObject(i) ?: continue
                             val msgs = chat.optJSONArray("messages") ?: org.json.JSONArray()
@@ -888,7 +888,7 @@ private fun NativeDashboard(
                     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
                         TextButton(onClick = { selectedConversationId = "" }) { Text("← All conversations", color = Orange) }
                         val msgs = selected.optJSONArray("messages") ?: org.json.JSONArray()
-                        Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+                        Column(Modifier.fillMaxWidth()) {
                             for (i in 0 until msgs.length()) {
                                 val msg = msgs.optJSONObject(i) ?: continue
                                 Surface(color = if (msg.optString("sender_type") == role) Color(0xFFFFE8DC) else White, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
@@ -1067,7 +1067,7 @@ private fun NativeCustomerRequestForm(
         }
     }
 
-    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 6.dp)) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)) {
         Text("Request a Service", color = Ink, fontSize = 22.sp, fontWeight = FontWeight.Bold)
         Text("Tell us what work you need. Your verified profile address will be used for this request.", color = Muted, fontSize = 13.sp, modifier = Modifier.padding(top = 5.dp, bottom = 12.dp))
         Surface(color = White, shape = RoundedCornerShape(14.dp), border = androidx.compose.foundation.BorderStroke(1.dp, Line), modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
