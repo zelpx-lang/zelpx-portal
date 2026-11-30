@@ -3035,9 +3035,6 @@ panel.innerHTML = '<h2 style="margin:0 0 8px;font-size:26px;line-height:1.2;colo
       if (budgetLabel) {
         const budget = document.createElement("small"); budget.className = "purchase-summary-budget"; budget.textContent = budgetLabel; summarySide.append(budget);
       }
-      const purchasedAt = document.createElement("small"); purchasedAt.className = "purchase-summary-date";
-      purchasedAt.textContent = item.purchased_at ? "Purchased " + new Date(item.purchased_at).toLocaleString([], { dateStyle:"medium", timeStyle:"short" }) : "Purchase date unavailable";
-      summaryText.append(purchasedAt);
       const unreadCount = unreadByLead.get(item.lead_id) || 0;
       const unreadBadge = document.createElement("span"); unreadBadge.className = "purchase-unread";
       if (unreadCount) { unreadBadge.classList.add("has-unread"); unreadBadge.textContent = "🔔 " + unreadCount; unreadBadge.title = unreadCount + " unread customer messages"; }
