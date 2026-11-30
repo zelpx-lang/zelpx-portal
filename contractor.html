@@ -3209,6 +3209,10 @@ panel.innerHTML = '<h2 style="margin:0 0 8px;font-size:26px;line-height:1.2;colo
       try {
         const { data: contact, error: contactError } = await db.rpc("get_purchased_lead_contact", { p_lead_id: item.lead_id });
         if (contactError) throw contactError; if (!contact) throw new Error("Contact details not returned.");
+        // Some older lead rows have no ZIP in the public lead summary, while the
+        // purchased-contact RPC still returns the customer's verified ZIP.
+        const resolvedLeadZip = leadSummary.zip_code || contact.zip_code || "";
+        zip.textContent = "ZIP " + (resolvedLeadZip || "Area not specified");
         const isPurchasedPackage = contact.lead_type === "lead_package";
         heading.textContent = isPurchasedPackage ? "Multi-Service Home Project" : (contact.service_category || "Purchased service");
         serviceDetails.replaceChildren();
