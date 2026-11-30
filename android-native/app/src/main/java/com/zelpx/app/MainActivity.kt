@@ -58,6 +58,12 @@ class MainActivity : ComponentActivity() {
     private lateinit var auth: NativeAuthRepository
     private var oauthCallbackHandler: ((android.net.Uri) -> Unit)? = null
     private var paymentReturnHandler: ((Boolean) -> Unit)? = null
+    private var pendingPaymentReturn: Boolean? = null
+
+    private fun dispatchPaymentReturn(paid: Boolean) {
+        val handler = paymentReturnHandler
+        if (handler != null) handler(paid) else pendingPaymentReturn = paid
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -273,7 +279,7 @@ class MainActivity : ComponentActivity() {
         setIntent(newIntent)
         newIntent.data?.let { uri ->
             if (uri.scheme == "com.zelpx.mobile" && uri.host == "auth") oauthCallbackHandler?.invoke(uri)
-            else if (uri.scheme == "com.zelpx.mobile" && uri.host == "payment") paymentReturnHandler?.invoke(uri.path == "/success")
+            else if (uri.scheme == "com.zelpx.mobile" && uri.host == "payment") dispatchPaymentReturn(uri.path == "/success")
         }
     }
 
