@@ -1300,24 +1300,11 @@ private fun NativeContractorProfile(
     postToUi: ((() -> Unit) -> Unit),
     onSaved: (String) -> Unit
 ) {
-    val context = androidx.compose.ui.platform.LocalContext.current
     var loading by remember { mutableStateOf(true) }
     var saving by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
     var status by remember { mutableStateOf("") }
     var zipStatus by remember { mutableStateOf("") }
-    var photoStatus by remember { mutableStateOf("") }
-    val photoPicker = androidx.activity.compose.rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.GetContent()
-    ) { uri ->
-        if (uri != null) {
-            photoStatus = "Uploading profile photo…"
-            io.execute {
-                val result = runCatching { auth.uploadContractorAvatar(uri, context) }
-                postToUi { result.onSuccess { photoStatus = "Profile photo saved." }.onFailure { photoStatus = it.message ?: "Photo upload failed." } }
-            }
-        }
-    }
     var fullName by remember { mutableStateOf("") }
     var phone by remember { mutableStateOf("") }
     var companyName by remember { mutableStateOf("") }
@@ -1436,8 +1423,16 @@ private fun NativeContractorProfile(
             Column(Modifier.padding(16.dp)) {
                 Text("Company profile", color = Ink, fontSize = 22.sp, fontWeight = FontWeight.Bold)
                 Text("Contact and business location details are saved directly. License and insurance changes are submitted for administrator review.", color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 5.dp, bottom = 8.dp))
-                OutlinedButton(onClick = { photoPicker.launch("image/*") }, modifier = Modifier.fillMaxWidth()) { Text("Change profile photo") }
-                if (photoStatus.isNotBlank()) Text(photoStatus, color = Muted, fontSize = 12.sp, modifier = Modifier.padding(bottom = 8.dp))
+                if (changeRequests.length() > 0) {
+                    Divider(color = Line, modifier = Modifier.padding(vertical = 14.dp))
+                    Text("Change request history", color = Ink, fontWeight = FontWeight.Bold)
+                    for (i in 0 until changeRequests.length()) {
+                        val request = changeRequests.optJSONObject(i) ?: continue
+                        Text(request.optString("request_type").replace("_", " ") + " · " + request.optString("status").uppercase(), color = Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 6.dp))
+                        if (request.optString("admin_note").isNotBlank()) Text("Administrator note: " + request.optString("admin_note"), color = Muted, fontSize = 11.sp)
+                        Text(request.optString("created_at"), color = Muted, fontSize = 10.sp)
+                    }
+                }
                 NativeField("Full name", fullName, { fullName = it })
                 NativeField("Phone number", phone, { phone = it })
                 NativeField("Company name", companyName, { companyName = it })
@@ -1626,16 +1621,6 @@ private fun NativeContractorProfile(
                         }
                     }
                 }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text(if (saving) "Submitting…" else "Submit work types for review") }
-                if (changeRequests.length() > 0) {
-                    Divider(color = Line, modifier = Modifier.padding(vertical = 14.dp))
-                    Text("Change request history", color = Ink, fontWeight = FontWeight.Bold)
-                    for (i in 0 until changeRequests.length()) {
-                        val request = changeRequests.optJSONObject(i) ?: continue
-                        Text(request.optString("request_type").replace("_", " ") + " · " + request.optString("status").uppercase(), color = Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 6.dp))
-                        if (request.optString("admin_note").isNotBlank()) Text("Administrator note: " + request.optString("admin_note"), color = Muted, fontSize = 11.sp)
-                        Text(request.optString("created_at"), color = Muted, fontSize = 10.sp)
-                    }
-                }
                 Text("Additional state licenses", color = Ink, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 14.dp))
                 for (i in 0 until additionalLicenses.length()) {
                     val item = additionalLicenses.optJSONObject(i) ?: continue
