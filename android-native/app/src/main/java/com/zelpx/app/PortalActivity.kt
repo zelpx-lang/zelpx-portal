@@ -351,6 +351,42 @@ class PortalActivity : ComponentActivity() {
                 v?.evaluateJavascript("(function(){if(window.__zelpxFcmSessionBridge)return;window.__zelpxFcmSessionBridge=true;var tries=0;function bind(){var db=window.zelpxDb;if(!db||!db.auth){if(++tries<80)setTimeout(bind,250);return;}function send(session){if(!session||!session.access_token||!window.ZELPXNativeSignIn)return;var role=/customer/i.test(location.pathname)?'customer':'contractor';window.ZELPXNativeSignIn.registerPushSession(session.access_token,role);}db.auth.getSession().then(function(r){send(r&&r.data&&r.data.session);}).catch(function(){});db.auth.onAuthStateChange(function(event,session){if(session)send(session);});}bind();})();", null)
                 v?.evaluateJavascript("(function(){window.ZELPXAppSettings={openAppSettings:function(){if(window.ZELPXNativeSignIn)window.ZELPXNativeSignIn.openAppSettings();},isSoundEnabled:function(){return !window.ZELPXNativeSignIn||window.ZELPXNativeSignIn.isSoundEnabled();}};})();", null)
                 v?.let { bindNativeSettingsButton(it) }
+                // Native Android only: allow horizontal swipes between the contractor's
+                // three bottom sections without interfering with vertical page scrolling.
+                if (runCatching { Uri.parse(url).path?.startsWith("/contractor") == true }.getOrDefault(false)) {
+                    v?.evaluateJavascript("""
+                        (function(){
+                          if(window.__zelpxNativeTabSwipeBound)return;
+                          window.__zelpxNativeTabSwipeBound=true;
+                          var startX=0,startY=0;
+                          var tabs=['availablePanel','purchasesPanel','companyPanel'];
+                          function activeIndex(){
+                            for(var i=0;i<tabs.length;i++){
+                              var panel=document.getElementById(tabs[i]);
+                              if(panel&&!panel.classList.contains('hidden'))return i;
+                            }
+                            return 0;
+                          }
+                          document.addEventListener('touchstart',function(e){
+                            if(!e.touches||e.touches.length!==1)return;
+                            var t=e.target;
+                            if(t&&t.closest&&t.closest('input,textarea,select,button,a,[contenteditable="true"],.chat-messages')){startX=0;return;}
+                            startX=e.touches[0].clientX;startY=e.touches[0].clientY;
+                          },{passive:true,capture:true});
+                          document.addEventListener('touchend',function(e){
+                            if(!startX||!e.changedTouches||!e.changedTouches.length)return;
+                            var dx=e.changedTouches[0].clientX-startX;
+                            var dy=e.changedTouches[0].clientY-startY;
+                            startX=0;
+                            if(Math.abs(dx)<75||Math.abs(dx)<Math.abs(dy)*1.35)return;
+                            var next=activeIndex()+(dx<0?1:-1);
+                            if(next<0||next>=tabs.length)return;
+                            var tab=document.querySelector('.tabs button[data-tab="'+tabs[next]+'"]');
+                            if(tab&&!tab.disabled)tab.click();
+                          },{passive:true,capture:true});
+                        })();
+                    """.trimIndent(), null)
+                }
                 // Reinforce mobile hamburger navigation inside Android WebView.
                 v?.evaluateJavascript("(function(){var b=document.getElementById('burger'),m=document.getElementById('menu');if(!b||!m||b.dataset.zelpxNativeMenu==='1')return;b.dataset.zelpxNativeMenu='1';function show(open){m.hidden=!open;m.style.display=open?'grid':'none';m.style.zIndex='2000';m.style.position='absolute';m.style.top='100%';m.style.right='15px';m.style.left='15px';m.style.width='auto';b.setAttribute('aria-expanded',String(open));}b.addEventListener('click',function(e){e.preventDefault();e.stopImmediatePropagation();show(m.hidden);},true);m.addEventListener('click',function(e){if(e.target&&e.target.closest('a'))show(false);},true);})();", null)
                 val callback = pendingOAuthCallback
