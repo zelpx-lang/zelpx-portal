@@ -139,10 +139,6 @@ class PortalActivity : ComponentActivity() {
             })
     }
 
-    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
-        super.onActivityResult(requestCode, resultCode, data)
-        callbackManager.onActivityResult(requestCode, resultCode, data)
-    }
 
     private fun exchangeProviderToken(provider: String, token: String, isAccessToken: Boolean) {
         // Exchange both Google ID tokens and Facebook access tokens through the
