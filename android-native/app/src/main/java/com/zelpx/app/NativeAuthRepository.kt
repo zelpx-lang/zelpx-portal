@@ -669,6 +669,16 @@ class NativeAuthRepository(context: Context) {
             JSONObject().put("p_type", "company_profile").put("p_changes", compliance), "POST", token)
     }
 
+    fun saveContractorServiceRadius(radiusMiles: Int) {
+        require(radiusMiles in listOf(10, 25, 50, 100, 150, 250)) { "Choose a valid service radius." }
+        val token = requireToken()
+        val userId = requireUserId()
+        val contractorId = currentContractorId()
+        request("/rest/v1/contractors?id=" + URLEncoder.encode("eq.$contractorId", "UTF-8") +
+            "&user_id=" + URLEncoder.encode("eq.$userId", "UTF-8"),
+            JSONObject().put("service_radius_miles", radiusMiles), "PATCH", token)
+    }
+
     fun submitProfessionQualifications(state: String, workRole: String, items: org.json.JSONArray) {
         request("/rest/v1/rpc/submit_contractor_change_request",
             JSONObject().put("p_type", "profession_qualifications")
