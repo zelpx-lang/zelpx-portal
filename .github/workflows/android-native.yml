@@ -5,6 +5,7 @@ on:
     paths:
       - "android-native/**"
       - "contractor.html"
+      - "contractor(3).html"
       - ".github/workflows/android-native.yml"
   pull_request:
     paths:
