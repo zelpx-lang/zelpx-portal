@@ -122,7 +122,17 @@ class PortalActivity : ComponentActivity() {
             object : CredentialManagerCallback<GetCredentialResponse, GetCredentialException> {
                 override fun onResult(result: GetCredentialResponse) = handle(result)
                 override fun onError(error: GetCredentialException) {
-                    if (error is NoCredentialException) fallback() else onToken(Result.failure(error))
+                    // Some Play Services builds report account re-authentication
+                    // as a provider error rather than NoCredentialException.
+                    // Retry once with the explicit Google sign-in option.
+                    val message = error.message.orEmpty()
+                    if (error is NoCredentialException ||
+                        message.contains("reauth", ignoreCase = true) ||
+                        message.contains("16")) {
+                        fallback()
+                    } else {
+                        onToken(Result.failure(error))
+                    }
                 }
             })
     }
