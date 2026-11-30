@@ -146,7 +146,7 @@ class MainActivity : ComponentActivity() {
         })
 
         if (savedInstanceState == null) {
-            webView.loadUrl("https://app.zelpx.com/contractor")
+            webView.loadUrl("https://app.zelpx.com/contractor?zelpx_android_app=contractor")
         } else {
             webView.restoreState(savedInstanceState)
         }
