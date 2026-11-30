@@ -1459,7 +1459,7 @@ private fun NativeContractorProfile(
                     for (i in 0 until changeRequests.length()) {
                         val request = changeRequests.optJSONObject(i) ?: continue
                         Text(request.optString("request_type").replace("_", " ") + " · " + request.optString("status").uppercase(), color = Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 6.dp))
-                        if (request.optString("admin_note").isNotBlank()) Text("Administrator note: " + request.optString("admin_notes"), color = Muted, fontSize = 11.sp)
+                        if (request.optString("admin_note").isNotBlank()) Text("Administrator note: " + request.optString("admin_note"), color = Muted, fontSize = 11.sp)
                         Text(request.optString("created_at"), color = Muted, fontSize = 10.sp)
                     }
                 }
