@@ -656,69 +656,47 @@ private fun NativeDashboard(
                             Text("Available funds for purchasing exclusive leads", color = Muted, fontSize = 12.sp)
                             Row(Modifier.fillMaxWidth().padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 listOf("25", "50", "100", "250").forEach { amount ->
-                                    OutlinedButton(onClick = { creditAmount = amount }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp)) { Text("$amount", color = Orange, fontSize = 12.sp, fontWeight = FontWeight.Bold) }
+                                    OutlinedButton(onClick = { creditAmount = amount }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp)) {
+                                        Text("$" + amount, color = Orange, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                    }
                                 }
                             }
                             OutlinedTextField(value = creditAmount, onValueChange = { creditAmount = it }, label = { Text("Add credits (USD)") }, modifier = Modifier.fillMaxWidth().padding(top = 12.dp), singleLine = true)
-                                                        Surface(color = White, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
-                                                    Column(Modifier.padding(14.dp)) {
-                                                        Text("ZELPX credit wallet", color = Ink, fontWeight = FontWeight.Bold)
-                                                        Text("Balance: $" + String.format("%.2f", walletCents / 100.0), color = Orange, fontSize = 21.sp, fontWeight = FontWeight.Bold)
-                                                        OutlinedTextField(value = creditAmount, onValueChange = { creditAmount = it }, label = { Text("Amount to add (USD)") }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp), singleLine = true)
-                                                        Button(enabled = !checkoutBusy, onClick = {
-                                                            val dollars = creditAmount.toBigDecimalOrNull()
-                                                            if (dollars == null || dollars < java.math.BigDecimal("10.00") || dollars > java.math.BigDecimal("10000.00") || dollars.scale().coerceAtLeast(0) > 2) {
-                                                                error = "Enter an amount from $10 to $10,000 with no more than 2 decimal places."
-                                                            } else {
-                                                                checkoutBusy = true
-                                                                setPaymentResultHandler { paymentResult ->
-                                                                    checkoutBusy = false
-                                                                    when (paymentResult) {
-                                                                        is PaymentSheetResult.Completed -> {
-                                                                            notice = "Payment received. Updating your ZELPX balance…"
-                                                                            refresh()
-                                                                        }
-                                                                        is PaymentSheetResult.Canceled -> {
-                                                                            notice = "Payment canceled. No credits were added."
-                                                                        }
-                                                                        is PaymentSheetResult.Failed -> {
-                                                                            error = paymentResult.error.localizedMessage ?: "Payment failed. Please try again."
-                                                                        }
-                                                                    }
-                                                                }
-                                                                io.execute {
-                                                                    val payment = runCatching { auth.createNativeCreditPaymentIntent(dollars.movePointRight(2).longValueExact()) }
-                                                                    postToUi {
-                                                                        payment.onSuccess { data ->
-                                                                            runCatching {
-                                                                                val clientSecret = data.optString("client_secret")
-                                                                                val stripeKey = data.optString("publishable_key")
-                                                                                require(clientSecret.startsWith("pi_") && clientSecret.contains("_secret_")) {
-                                                                                    "Stripe did not return a valid payment session."
-                                                                                }
-                                                                                require(stripeKey.startsWith("pk_")) {
-                                                                                    "Stripe publishable key is not configured on the payment server."
-                                                                                }
-                                                                                PaymentConfiguration.init(hostActivity.applicationContext, stripeKey)
-                                                                                paymentSheet.presentWithPaymentIntent(
-                                                                                    clientSecret,
-                                                                                    PaymentSheet.Configuration(merchantDisplayName = "ZELPX")
-                                                                                )
-                                                                            }.onFailure {
-                                                                                checkoutBusy = false
-                                                                                error = it.message ?: "Could not open secure in-app payment."
-                                                                            }
-                                                                        }.onFailure {
-                                                                            checkoutBusy = false
-                                                                            error = it.message ?: "Could not start in-app payment."
-                                                                        }
-                                                                    }
-                                                                }
-                                                            }
-                                                        }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text(if (checkoutBusy) "Preparing secure payment…" else "Add credits with Stripe") }
-                                                        Text("Pay securely inside ZELPX. Credits are added only after Stripe confirms payment.", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 5.dp))
-                                                    }
-                                                }
+                            Button(enabled = !checkoutBusy, onClick = {
+                                val dollars = creditAmount.toBigDecimalOrNull()
+                                if (dollars == null || dollars < java.math.BigDecimal("10.00") || dollars > java.math.BigDecimal("10000.00") || dollars.scale().coerceAtLeast(0) > 2) {
+                                    error = "Enter an amount from $10 to $10,000 with no more than 2 decimal places."
+                                } else {
+                                    checkoutBusy = true
+                                    setPaymentResultHandler { paymentResult ->
+                                        checkoutBusy = false
+                                        when (paymentResult) {
+                                            is PaymentSheetResult.Completed -> { notice = "Payment received. Updating your ZELPX balance…"; refresh() }
+                                            is PaymentSheetResult.Canceled -> { notice = "Payment canceled. No credits were added." }
+                                            is PaymentSheetResult.Failed -> { error = paymentResult.error.localizedMessage ?: "Payment failed. Please try again." }
+                                        }
+                                    }
+                                    io.execute {
+                                        val payment = runCatching { auth.createNativeCreditPaymentIntent(dollars.movePointRight(2).longValueExact()) }
+                                        postToUi {
+                                            payment.onSuccess { data ->
+                                                runCatching {
+                                                    val clientSecret = data.optString("client_secret")
+                                                    val stripeKey = data.optString("publishable_key")
+                                                    require(clientSecret.startsWith("pi_") && clientSecret.contains("_secret_")) { "Stripe did not return a valid payment session." }
+                                                    require(stripeKey.startsWith("pk_")) { "Stripe publishable key is not configured on the payment server." }
+                                                    PaymentConfiguration.init(hostActivity.applicationContext, stripeKey)
+                                                    paymentSheet.presentWithPaymentIntent(clientSecret, PaymentSheet.Configuration(merchantDisplayName = "ZELPX"))
+                                                }.onFailure { checkoutBusy = false; error = it.message ?: "Could not open secure in-app payment." }
+                                            }.onFailure { checkoutBusy = false; error = it.message ?: "Could not start in-app payment." }
+                                        }
+                                    }
+                                }
+                            }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
+                                Text(if (checkoutBusy) "Preparing secure payment…" else "Add Money")
+                            }
+                            Text("Minimum $10 · Maximum $10,000. Pay securely inside ZELPX. Credits are added after Stripe confirms payment.", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 8.dp))
+                            OutlinedButton(onClick = { refresh() }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("Refresh balance", color = Orange) }
                         }
                     }
                 }
