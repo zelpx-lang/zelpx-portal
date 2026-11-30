@@ -690,9 +690,9 @@ class NativeAuthRepository(context: Context) {
                 .put("city", city).put("state", state).put("zip", zip), "POST", token)
     }
 
-    fun createNativeCreditPaymentIntent(amountCents: Long): JSONObject {
+    fun createCreditCheckoutSession(amountCents: Long): JSONObject {
         require(amountCents in 1000L..1000000L) { "Enter an amount from $10 to $10,000." }
-        return request("/functions/v1/create-native-payment-intent",
+        return request("/functions/v1/create-checkout-session",
             JSONObject().put("amount_cents", amountCents), "POST", validAccessToken())
     }
 
