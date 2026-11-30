@@ -688,6 +688,33 @@ html.zelpx-maintenance-check body{visibility:hidden!important}
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",check,{once:true});else check();
 })();
 </script>
+
+  <style id="zelpx-android-hide-additional-state-licenses">
+    /* Android contractor app only: hide the additional-state-license UI. */
+    html.zelpx-android #signupAdditionalLicensesWrap,
+    html.zelpx-android #signupAdditionalLicenseEditor,
+    html.zelpx-android #additionalLicenseStatesWrap,
+    html.zelpx-android #additionalLicenseStateModal,
+    html.zelpx-android [id*="AdditionalLicenseState"],
+    html.zelpx-android [id*="additionalLicenseState"] {
+      display: none !important;
+    }
+  </style>
+  <script id="zelpx-android-app-detection">
+    (function () {
+      try {
+        var isAndroidApp =
+          navigator.userAgent.includes("ZELPX-Android/Contractor") ||
+          new URLSearchParams(window.location.search).get("zelpx_android_app") === "contractor" ||
+          sessionStorage.getItem("zelpx_twa_contractor_app") === "1" ||
+          window.matchMedia("(display-mode: standalone)").matches ||
+          window.matchMedia("(display-mode: fullscreen)").matches ||
+          navigator.standalone === true;
+        if (isAndroidApp) document.documentElement.classList.add("zelpx-android");
+      } catch (_) {}
+    })();
+  </script>
+
 </head>
 <body class="auth-pending">
 <header class="top">
