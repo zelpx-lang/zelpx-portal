@@ -1107,6 +1107,13 @@ html.zelpx-maintenance-check body{visibility:hidden!important}
       else button.append(document.createTextNode(" " + label));
     };
     try {
+      const isAndroidNative = navigator.userAgent.includes("ZELPX-Android/NativeShell");
+      if (isAndroidNative && window.ZELPXNativeSignIn && typeof window.ZELPXNativeSignIn.openNativeSignIn === "function") {
+        buttons.forEach(item => { item.disabled = true; });
+        setButtonLabel(provider === "google" ? "Opening secure Google sign-in..." : "Opening secure Facebook sign-in...");
+        window.ZELPXNativeSignIn.openNativeSignIn("contractor");
+        return;
+      }
       if (!db || !db.auth || !db.functions) initClient();
       if (!button || typeof db.auth.signInWithOAuth !== "function") {
         throw new Error("Google sign-in is temporarily unavailable. Please refresh and try again.");
