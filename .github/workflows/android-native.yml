@@ -40,9 +40,10 @@ jobs:
           APKSIGNER="$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n 1)"
           echo "APK signing certificate:"
           "$APKSIGNER" verify --print-certs "$APK"
-          SHA1="$( "$APKSIGNER" verify --print-certs "$APK" | sed -n 's/Signer #1 certificate SHA-1 digest: //p' | head -n 1 | tr -d ':')"
+          SHA1="$( "$APKSIGNER" verify --print-certs "$APK" | grep -Eo '[A-Fa-f0-9]{40}' | head -n 1)"
           echo "FACEBOOK_ANDROID_KEY_HASH:"
           echo "$SHA1" | xxd -r -p | openssl base64 -A
+          echo
       - uses: actions/upload-artifact@v4
         with:
           name: zelpx-unified-debug
