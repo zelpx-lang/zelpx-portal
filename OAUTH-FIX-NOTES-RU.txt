@@ -1,0 +1,23 @@
+ZELPX — OAuth diagnosis and source patch (2026-11-30)
+
+Что подтверждено по проекту и production-логам Supabase:
+1. В production auth-логах 2026-11-30 в 20:03:15Z и 20:15:33Z запросы POST /auth/v1/token с grant_type=id_token завершились HTTP 400:
+   oidc: malformed jwt: compact JWS format must have three parts.
+2. Android PortalActivity использовал Facebook Android SDK и передавал его обычный access token в поле id_token. Такой access token не является трёхчастным OIDC JWT; это и вызывает ошибку malformed jwt / Bad ID token.
+3. Исправление: Facebook в PortalActivity переведён на Supabase OAuth + PKCE. Authorization code возвращается в com.zelpx.mobile://auth/callback, обменивается нативно с сохранённым PKCE verifier, а Supabase session устанавливается в существующий WebView. Дизайн страниц не менялся.
+4. Добавлена обработка callback и при возврате в уже открытое приложение, и при холодном запуске приложения.
+
+Google:
+- В Android Gradle config applicationId = com.zelpx.mobile.
+- GOOGLE_WEB_CLIENT_ID = 1015177858550-pck7mfupdjkkmqm5ht3ag9p382ej4d5h.apps.googleusercontent.com.
+- Из включённого в архив google-services.json видны package names com.zelpx.app и com.zelpx.customer; записи Android OAuth client для com.zelpx.mobile в этом файле нет.
+- SHA-1 debug-сертификата из android-native/ci/debug.keystore.b64:
+  8C:BB:B6:D2:07:27:9A:3E:81:EF:40:0B:96:8F:1C:96:36:1F:CE:A0
+
+В Google Cloud Console нужно проверить/создать OAuth Client ID типа Android с package name com.zelpx.mobile и указанным SHA-1. Web Client ID выше должен оставаться serverClientId в Android-коде и быть разрешённым Client ID в настройке Google provider проекта Supabase.
+Для релизной сборки также потребуется SHA-1 сертификата, которым будет подписан релиз / Play App Signing.
+
+Ограничение проверки:
+- Исходники пропатчены, но Gradle/Android SDK build в этой среде не запускался; сборка APK не подтверждена.
+- Настройки Google Cloud Console и Supabase Auth Providers не менялись.
+- ZIP содержит исходный проект с исправлением Facebook PKCE, но не APK.
