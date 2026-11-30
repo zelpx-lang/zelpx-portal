@@ -7,6 +7,7 @@ import android.os.Bundle
 import android.view.View
 import android.webkit.CookieManager
 import android.webkit.WebChromeClient
+import android.webkit.JavascriptInterface
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceError
 import android.webkit.WebSettings
@@ -20,6 +21,18 @@ private const val ANDROID_PORTAL_HOST = "app.zelpx.com"
 private const val ANDROID_PORTAL_BASE = "https://$ANDROID_PORTAL_HOST"
 
 class PortalActivity : ComponentActivity() {
+    private inner class NativeSignInBridge {
+        @JavascriptInterface
+        fun openNativeSignIn(role: String) {
+            if (role != "customer" && role != "contractor") return
+            runOnUiThread {
+                startActivity(Intent(this@PortalActivity, MainActivity::class.java)
+                    .putExtra("native_auth_role", role)
+                    .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
+            }
+        }
+    }
+
     private var web: WebView? = null
     private var progress: ProgressBar? = null
 
@@ -70,6 +83,7 @@ class PortalActivity : ComponentActivity() {
         root.addView(bar, FrameLayout.LayoutParams(-1, 4))
         val view = WebView(this)
         web = view
+        view.addJavascriptInterface(NativeSignInBridge(), "ZELPXNativeSignIn")
         CookieManager.getInstance().setAcceptCookie(true)
         CookieManager.getInstance().setAcceptThirdPartyCookies(view, true)
         view.settings.apply {
