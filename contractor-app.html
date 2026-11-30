@@ -744,6 +744,14 @@ html.zelpx-maintenance-check body{visibility:hidden!important}
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",check,{once:true});else check();
 })();
 </script>
+<style id="android-hide-additional-state-licenses">
+/* Android contractor app: hide additional state-license UI while preserving primary license fields. */
+#signupAdditionalLicensesWrap,
+#additionalLicenseStatesWrap,
+#additionalLicenseStateModal {
+  display: none !important;
+}
+</style>
 </head>
 <body class="auth-pending">
 <header class="top">
