@@ -823,14 +823,16 @@ private fun NativeDashboard(
                             .firstOrNull { it.optString("id") == purchasedId }
                         val contact = purchaseContacts[purchasedId]
                         NativePurchasedLeadCard(
-                            title = leadSummary?.optString("service_category").orEmpty().ifBlank { "Purchased lead" },
-                            zipCode = leadSummary?.optString("zip_code").orEmpty(),
-                            serviceState = leadSummary?.optString("service_state").orEmpty(),
+                            title = if (item.optString("lead_type") == "lead_package") "Multi-Service Home Project" else item.optString("service_category").ifBlank { leadSummary?.optString("service_category").orEmpty().ifBlank { "Purchased lead" } },
+                            zipCode = item.optString("zip_code").ifBlank { leadSummary?.optString("zip_code").orEmpty() },
+                            serviceState = item.optString("service_state").ifBlank { leadSummary?.optString("service_state").orEmpty() },
                             price = "$" + String.format("%.2f", item.optLong("price_cents") / 100.0),
-                            urgency = leadSummary?.optString("urgency").orEmpty(),
+                            urgency = item.optString("urgency").ifBlank { leadSummary?.optString("urgency").orEmpty() },
                             postedDate = item.optString("purchased_at"),
-                            details = leadSummary?.optString("description").orEmpty(),
-                            packageServices = leadSummary?.optJSONArray("package_services")?.let { services ->
+                            details = item.optString("description").ifBlank { leadSummary?.optString("description").orEmpty() },
+                            packageServices = item.optJSONArray("package_services")?.let { services ->
+                                (0 until services.length()).map { services.optString(it) }.filter { it.isNotBlank() }
+                            } ?: leadSummary?.optJSONArray("package_services")?.let { services ->
                                 (0 until services.length()).map { services.optString(it) }.filter { it.isNotBlank() }
                             } ?: emptyList(),
                             unreadCount = purchaseUnread,
