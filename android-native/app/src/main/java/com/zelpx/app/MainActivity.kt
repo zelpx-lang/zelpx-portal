@@ -141,6 +141,24 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
+                LaunchedEffect(loggedInRole) {
+                    if (loggedInRole == "contractor") {
+                        val accessToken = auth.currentAccessToken()
+                        val refreshToken = auth.currentRefreshToken()
+                        if (!accessToken.isNullOrBlank() && !refreshToken.isNullOrBlank()) {
+                            startActivity(Intent(this@MainActivity, PortalActivity::class.java)
+                                .putExtra("path", "/contractor")
+                                .putExtra("access_token", accessToken)
+                                .putExtra("refresh_token", refreshToken))
+                            finish()
+                        } else {
+                            loggedInRole = null
+                            message = "Your session is missing. Please sign in again."
+                            success = false
+                        }
+                    }
+                }
+
                 fun runTask(action: () -> String) {
                     busy = true; message = ""; success = false
                     io.execute {
