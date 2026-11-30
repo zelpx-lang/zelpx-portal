@@ -204,15 +204,24 @@ class PortalActivity : ComponentActivity() {
                     val provider = uri.getQueryParameter("provider")?.lowercase()
                     val currentPath = runCatching { Uri.parse(v.url).path.orEmpty() }.getOrDefault("")
                     val role = if (currentPath.startsWith("/contractor")) "contractor" else "customer"
-                    if (provider == "google") launchGoogleSignIn(role)
-                    else if (provider == "facebook") {
-                        startActivity(Intent(this@PortalActivity, MainActivity::class.java)
-                            .putExtra("native_auth_role", role)
-                            .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
+                    if (provider == "google") {
+                        launchGoogleSignIn(role)
+                        return true
+                    }
+                    if (provider == "facebook") {
+                        // Keep Facebook OAuth in the existing WebView session; never open
+                        // the second native Compose login screen.
+                        getSharedPreferences("zelpx_native_auth", MODE_PRIVATE)
+                            .edit().putString("web_oauth_role", role).apply()
+                        return false
                     }
                     return true
                 }
                 if (uri.scheme == "https" && isZelpxPortalHost(uri.host)) return false
+                if (uri.scheme == "com.zelpx.mobile" && uri.host == "auth") {
+                    runCatching { startActivity(Intent(Intent.ACTION_VIEW, uri)) }
+                    return true
+                }
                 if (uri.scheme in listOf("https", "http", "mailto", "tel")) {
                     runCatching { startActivity(Intent(Intent.ACTION_VIEW, uri)) }
                     return true
@@ -253,7 +262,7 @@ class PortalActivity : ComponentActivity() {
                 CookieManager.getInstance().flush()
                 // Keep the existing website login page visible. Google opens one
                 // native account chooser, then returns its session to this same page.
-                v?.evaluateJavascript("(function(){if(window.__zelpxNativeSocialBound)return;window.__zelpxNativeSocialBound=true;document.addEventListener('click',function(e){var b=e.target&&e.target.closest('#contractorGoogleSignInButton,#googleSignInButton');if(!b)return;var role=(b.id.indexOf('contractor')===0)?'contractor':'customer';if(window.ZELPXNativeSignIn&&window.ZELPXNativeSignIn.signInWithGoogle){e.preventDefault();e.stopImmediatePropagation();window.ZELPXNativeSignIn.signInWithGoogle(role);}},true);document.addEventListener('click',function(e){var b=e.target&&e.target.closest('#contractorFacebookSignInButton,#facebookSignInButton');if(!b)return;var role=(b.id.indexOf('contractor')===0)?'contractor':'customer';if(window.ZELPXNativeSignIn&&window.ZELPXNativeSignIn.openNativeSignIn){e.preventDefault();e.stopImmediatePropagation();window.ZELPXNativeSignIn.openNativeSignIn(role);}},true);})();", null)
+                v?.evaluateJavascript("(function(){if(window.__zelpxNativeSocialBound)return;window.__zelpxNativeSocialBound=true;document.addEventListener('click',function(e){var b=e.target&&e.target.closest('#contractorGoogleSignInButton,#googleSignInButton');if(!b)return;var role=(b.id.indexOf('contractor')===0)?'contractor':'customer';if(window.ZELPXNativeSignIn&&window.ZELPXNativeSignIn.signInWithGoogle){e.preventDefault();e.stopImmediatePropagation();window.ZELPXNativeSignIn.signInWithGoogle(role);}},true);})();", null)
                 // Reinforce mobile hamburger navigation inside Android WebView.
                 v?.evaluateJavascript("(function(){var b=document.getElementById('burger'),m=document.getElementById('menu');if(!b||!m||b.dataset.zelpxNativeMenu==='1')return;b.dataset.zelpxNativeMenu='1';function show(open){m.hidden=!open;m.style.display=open?'grid':'none';m.style.zIndex='2000';m.style.position='absolute';m.style.top='100%';m.style.right='15px';m.style.left='15px';m.style.width='auto';b.setAttribute('aria-expanded',String(open));}b.addEventListener('click',function(e){e.preventDefault();e.stopImmediatePropagation();show(m.hidden);},true);m.addEventListener('click',function(e){if(e.target&&e.target.closest('a'))show(false);},true);})();", null)
                 val host = runCatching { Uri.parse(url).host?.lowercase() }.getOrNull()
