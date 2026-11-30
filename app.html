@@ -37,5 +37,11 @@ window.addEventListener("beforeinstallprompt",event=>{event.preventDefault();ins
 installButton.addEventListener("click",async()=>{if(!installPrompt)return;installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;installButton.classList.remove("show")});
 window.addEventListener("appinstalled",()=>{installButton.classList.remove("show")});
 if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}))}
+// Mark this tab only when launched by the installed ZELPX Android TWA.
+try {
+  if (document.referrer.startsWith("android-app://com.zelpx.app")) {
+    sessionStorage.setItem("zelpx_twa_contractor_app", "1");
+  }
+} catch (_) {}
 </script>
 </body></html>
