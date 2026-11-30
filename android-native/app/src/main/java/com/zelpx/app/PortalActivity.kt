@@ -69,6 +69,7 @@ class PortalActivity : ComponentActivity() {
                     (path.isBlank() || path == "/" || path == "/index.html")
             }
             private fun returnToNativeHome() {
+                getSharedPreferences("zelpx_native_auth", MODE_PRIVATE).edit().clear().apply()
                 startActivity(Intent(this@PortalActivity, MainActivity::class.java)
                     .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
                 finish()
@@ -110,7 +111,15 @@ class PortalActivity : ComponentActivity() {
                 CookieManager.getInstance().flush()
                 val host = runCatching { Uri.parse(url).host?.lowercase() }.getOrNull()
                 if (host == ANDROID_PORTAL_HOST) {
-                    val js = "(function(){var n=0;function bind(){if(window.zelpxDb&&window.zelpxDb.auth){window.zelpxDb.auth.getSession().then(function(r){if(r.data&&r.data.session&&window.ZELPXNative)window.ZELPXNative.onAuthenticated(r.data.session.access_token)});window.zelpxDb.auth.onAuthStateChange(function(e,s){if(s&&window.ZELPXNative)window.ZELPXNative.onAuthenticated(s.access_token)});}else if(n++<30)setTimeout(bind,500)}bind()})();"
+                    val accessToken = intent.getStringExtra("access_token")
+                    val refreshToken = intent.getStringExtra("refresh_token")
+                    val js = if (!accessToken.isNullOrBlank() && !refreshToken.isNullOrBlank()) {
+                        val accessJson = org.json.JSONObject.quote(accessToken)
+                        val refreshJson = org.json.JSONObject.quote(refreshToken)
+                        "(function(){var n=0;function bind(){if(window.zelpxDb&&window.zelpxDb.auth){window.zelpxDb.auth.setSession({access_token:$accessJson,refresh_token:$refreshJson}).catch(function(e){console.error('ZELPX Android session handoff failed',e)});}else if(n++<60)setTimeout(bind,500)}bind()})();"
+                    } else {
+                        "(function(){var n=0;function bind(){if(window.zelpxDb&&window.zelpxDb.auth){window.zelpxDb.auth.getSession().then(function(r){if(r.data&&r.data.session&&window.ZELPXNative)window.ZELPXNative.onAuthenticated(r.data.session.access_token)});}else if(n++<60)setTimeout(bind,500)}bind()})();"
+                    }
                     v?.evaluateJavascript(js, null)
                 }
             }
