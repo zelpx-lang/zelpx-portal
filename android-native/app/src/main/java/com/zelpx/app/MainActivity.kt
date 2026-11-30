@@ -17,6 +17,7 @@ import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.compose.BackHandler
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.compose.foundation.background
@@ -84,6 +85,7 @@ class MainActivity : ComponentActivity() {
                 var fullName by remember { mutableStateOf("") }
                 var phone by remember { mutableStateOf("") }
                 var loggedInRole by remember { mutableStateOf<String?>(null) }
+                BackHandler(enabled = loggedInRole != null) { /* Prevent Android back-edge gestures from closing the dashboard. */ }
                 oauthCallbackHandler = { callbackUri ->
                     val oauthError = callbackUri.getQueryParameter("error_description") ?: callbackUri.getQueryParameter("error")
                     val code = callbackUri.getQueryParameter("code")
@@ -554,28 +556,27 @@ private fun NativeDashboard(
     }
 
     val swipePages = if (role == "contractor") listOf("leads", "purchases", "profile") else listOf("requests", "new_request")
-    Column(
-        Modifier.fillMaxSize().background(Paper).pointerInput(role, tab) {
-            var horizontalTravel = 0f
-            detectHorizontalDragGestures(
-                onDragStart = { horizontalTravel = 0f },
-                onHorizontalDrag = { change, dragAmount ->
-                    horizontalTravel += dragAmount
-                    change.consume()
-                },
-                onDragEnd = {
-                    // Use a shorter threshold so normal finger swipes register on phones.
-                    if (kotlin.math.abs(horizontalTravel) > 48f && tab in swipePages) {
-                        val currentIndex = swipePages.indexOf(tab)
-                        val nextIndex = (currentIndex + if (horizontalTravel < 0f) 1 else -1)
-                            .coerceIn(0, swipePages.lastIndex)
-                        if (nextIndex != currentIndex) tab = swipePages[nextIndex]
+    Column(Modifier.fillMaxSize().background(Paper)) {
+        Column(
+            Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).pointerInput(role, tab) {
+                var horizontalTravel = 0f
+                detectHorizontalDragGestures(
+                    onDragStart = { horizontalTravel = 0f },
+                    onHorizontalDrag = { change, dragAmount ->
+                        horizontalTravel += dragAmount
+                        change.consume()
+                    },
+                    onDragEnd = {
+                        if (kotlin.math.abs(horizontalTravel) > 56f && tab in swipePages) {
+                            val currentIndex = swipePages.indexOf(tab)
+                            val nextIndex = (currentIndex + if (horizontalTravel < 0f) 1 else -1)
+                                .coerceIn(0, swipePages.lastIndex)
+                            if (nextIndex != currentIndex) tab = swipePages[nextIndex]
+                        }
                     }
-                }
-            )
-        }
-    ) {
-        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
+                )
+            }
+        ) {
         Row(Modifier.fillMaxWidth().background(White).padding(horizontal = 22.dp, vertical = 18.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("Z E L P X", color = Ink, fontSize = 19.sp, fontWeight = FontWeight.Black, letterSpacing = 3.sp)
             Text("●", color = Orange, fontSize = 14.sp, modifier = Modifier.padding(start = 6.dp))
