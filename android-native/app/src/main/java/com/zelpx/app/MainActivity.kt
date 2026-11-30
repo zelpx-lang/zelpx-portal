@@ -541,11 +541,30 @@ private fun NativeDashboard(
             }
             TextButton(onClick = onSignOut) { Text("Sign out", color = Muted) }
         }
-        Surface(color = Ink, shape = RoundedCornerShape(22.dp), modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-            Column(Modifier.padding(18.dp)) {
-                Text(if (role == "customer") "Your home projects" else "Your business workspace", color = White, fontSize = 23.sp, fontWeight = FontWeight.Bold)
-                Text(email, color = Color(0xFFC9C5BE), fontSize = 12.sp, modifier = Modifier.padding(top = 5.dp))
-                if (role == "contractor") Text("Available balance: $" + String.format("%.2f", walletCents / 100.0), color = Color(0xFFFFB18C), fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 12.dp))
+        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+            Surface(color = Ink, shape = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp), modifier = Modifier.fillMaxWidth()) {
+                Row(Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(if (role == "customer") "YOUR HOME PROJECTS" else "YOUR BUSINESS. YOUR NEXT JOB.", color = Orange, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.6.sp)
+                        Text(if (role == "customer") "Your home projects" else "Contractor dashboard", color = White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                        Text(email, color = Color(0xFFC9C5BE), fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
+                    }
+                    Surface(color = Color(0xFF2B2926), shape = RoundedCornerShape(16.dp)) {
+                        Text("▂▅▃", color = Orange, fontSize = 20.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(12.dp))
+                    }
+                }
+            }
+            if (role == "contractor") {
+                Row(Modifier.fillMaxWidth().background(Color(0xFFECE6DC), RoundedCornerShape(bottomStart = 18.dp, bottomEnd = 18.dp)).padding(8.dp), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                    listOf(Triple("Credit balance", "$" + String.format("%.2f", walletCents / 100.0), true), Triple("Available leads", leads.length().toString(), false), Triple("Purchased leads", purchases.length().toString(), false)).forEach { stat ->
+                        Surface(color = if (stat.third) Ink else White, shape = RoundedCornerShape(12.dp), modifier = Modifier.weight(1f)) {
+                            Column(Modifier.padding(vertical = 10.dp, horizontal = 8.dp)) {
+                                Text(stat.first.uppercase(), color = if (stat.third) Color(0xFFAAA49B) else Muted, fontSize = 8.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                                Text(stat.second, color = if (stat.third) White else Ink, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+                            }
+                        }
+                    }
+                }
             }
         }
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -571,7 +590,8 @@ private fun NativeDashboard(
                 }
                 FilterChip(selected = tab == "messages", onClick = { tab = "messages" }, label = { Text(if (unread > 0) "Messages ($unread)" else "Messages") })
             }
-            if (role == "contractor") FilterChip(selected = tab == "profile", onClick = { tab = "profile" }, label = { Text("Company profile") })
+            if (role == "contractor") FilterChip(selected = tab == "wallet", onClick = { tab = "wallet" }, label = { Text("Wallet") })
+            if (role == "contractor") FilterChip(selected = tab == "profile", onClick = { tab = "profile" }, label = { Text("My Company") })
             IconButton(onClick = { refresh() }) { Text("↻", color = Orange, fontSize = 22.sp) }
         }
         if (notice.isNotBlank()) Text(notice, color = Color(0xFF16734B), fontSize = 13.sp, modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp))
@@ -627,67 +647,84 @@ private fun NativeDashboard(
                     }
                 }
             }
-            role == "contractor" && tab == "leads" -> {
+            role == "contractor" && tab == "wallet" -> {
                 Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
-                    Surface(color = White, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
-                        Column(Modifier.padding(14.dp)) {
-                            Text("ZELPX credit wallet", color = Ink, fontWeight = FontWeight.Bold)
-                            Text("Balance: $" + String.format("%.2f", walletCents / 100.0), color = Orange, fontSize = 21.sp, fontWeight = FontWeight.Bold)
-                            OutlinedTextField(value = creditAmount, onValueChange = { creditAmount = it }, label = { Text("Amount to add (USD)") }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp), singleLine = true)
-                            Button(enabled = !checkoutBusy, onClick = {
-                                val dollars = creditAmount.toBigDecimalOrNull()
-                                if (dollars == null || dollars < java.math.BigDecimal("10.00") || dollars > java.math.BigDecimal("10000.00") || dollars.scale().coerceAtLeast(0) > 2) {
-                                    error = "Enter an amount from $10 to $10,000 with no more than 2 decimal places."
-                                } else {
-                                    checkoutBusy = true
-                                    setPaymentResultHandler { paymentResult ->
-                                        checkoutBusy = false
-                                        when (paymentResult) {
-                                            is PaymentSheetResult.Completed -> {
-                                                notice = "Payment received. Updating your ZELPX balance…"
-                                                refresh()
-                                            }
-                                            is PaymentSheetResult.Canceled -> {
-                                                notice = "Payment canceled. No credits were added."
-                                            }
-                                            is PaymentSheetResult.Failed -> {
-                                                error = paymentResult.error.localizedMessage ?: "Payment failed. Please try again."
-                                            }
-                                        }
-                                    }
-                                    io.execute {
-                                        val payment = runCatching { auth.createNativeCreditPaymentIntent(dollars.movePointRight(2).longValueExact()) }
-                                        postToUi {
-                                            payment.onSuccess { data ->
-                                                runCatching {
-                                                    val clientSecret = data.optString("client_secret")
-                                                    val stripeKey = data.optString("publishable_key")
-                                                    require(clientSecret.startsWith("pi_") && clientSecret.contains("_secret_")) {
-                                                        "Stripe did not return a valid payment session."
-                                                    }
-                                                    require(stripeKey.startsWith("pk_")) {
-                                                        "Stripe publishable key is not configured on the payment server."
-                                                    }
-                                                    PaymentConfiguration.init(hostActivity.applicationContext, stripeKey)
-                                                    paymentSheet.presentWithPaymentIntent(
-                                                        clientSecret,
-                                                        PaymentSheet.Configuration(merchantDisplayName = "ZELPX")
-                                                    )
-                                                }.onFailure {
-                                                    checkoutBusy = false
-                                                    error = it.message ?: "Could not open secure in-app payment."
-                                                }
-                                            }.onFailure {
-                                                checkoutBusy = false
-                                                error = it.message ?: "Could not start in-app payment."
-                                            }
-                                        }
-                                    }
+                    Surface(color = White, shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
+                        Column(Modifier.padding(18.dp)) {
+                            Text("CREDIT BALANCE", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
+                            Text("$" + String.format("%.2f", walletCents / 100.0), color = Ink, fontSize = 34.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(top = 3.dp))
+                            Text("Available funds for purchasing exclusive leads", color = Muted, fontSize = 12.sp)
+                            Row(Modifier.fillMaxWidth().padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                listOf("25", "50", "100", "250").forEach { amount ->
+                                    OutlinedButton(onClick = { creditAmount = amount }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp)) { Text("$amount", color = Orange, fontSize = 12.sp, fontWeight = FontWeight.Bold) }
                                 }
-                            }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text(if (checkoutBusy) "Preparing secure payment…" else "Add credits with Stripe") }
-                            Text("Pay securely inside ZELPX. Credits are added only after Stripe confirms payment.", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 5.dp))
+                            }
+                            OutlinedTextField(value = creditAmount, onValueChange = { creditAmount = it }, label = { Text("Add credits (USD)") }, modifier = Modifier.fillMaxWidth().padding(top = 12.dp), singleLine = true)
+                                                        Surface(color = White, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
+                                                    Column(Modifier.padding(14.dp)) {
+                                                        Text("ZELPX credit wallet", color = Ink, fontWeight = FontWeight.Bold)
+                                                        Text("Balance: $" + String.format("%.2f", walletCents / 100.0), color = Orange, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+                                                        OutlinedTextField(value = creditAmount, onValueChange = { creditAmount = it }, label = { Text("Amount to add (USD)") }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp), singleLine = true)
+                                                        Button(enabled = !checkoutBusy, onClick = {
+                                                            val dollars = creditAmount.toBigDecimalOrNull()
+                                                            if (dollars == null || dollars < java.math.BigDecimal("10.00") || dollars > java.math.BigDecimal("10000.00") || dollars.scale().coerceAtLeast(0) > 2) {
+                                                                error = "Enter an amount from $10 to $10,000 with no more than 2 decimal places."
+                                                            } else {
+                                                                checkoutBusy = true
+                                                                setPaymentResultHandler { paymentResult ->
+                                                                    checkoutBusy = false
+                                                                    when (paymentResult) {
+                                                                        is PaymentSheetResult.Completed -> {
+                                                                            notice = "Payment received. Updating your ZELPX balance…"
+                                                                            refresh()
+                                                                        }
+                                                                        is PaymentSheetResult.Canceled -> {
+                                                                            notice = "Payment canceled. No credits were added."
+                                                                        }
+                                                                        is PaymentSheetResult.Failed -> {
+                                                                            error = paymentResult.error.localizedMessage ?: "Payment failed. Please try again."
+                                                                        }
+                                                                    }
+                                                                }
+                                                                io.execute {
+                                                                    val payment = runCatching { auth.createNativeCreditPaymentIntent(dollars.movePointRight(2).longValueExact()) }
+                                                                    postToUi {
+                                                                        payment.onSuccess { data ->
+                                                                            runCatching {
+                                                                                val clientSecret = data.optString("client_secret")
+                                                                                val stripeKey = data.optString("publishable_key")
+                                                                                require(clientSecret.startsWith("pi_") && clientSecret.contains("_secret_")) {
+                                                                                    "Stripe did not return a valid payment session."
+                                                                                }
+                                                                                require(stripeKey.startsWith("pk_")) {
+                                                                                    "Stripe publishable key is not configured on the payment server."
+                                                                                }
+                                                                                PaymentConfiguration.init(hostActivity.applicationContext, stripeKey)
+                                                                                paymentSheet.presentWithPaymentIntent(
+                                                                                    clientSecret,
+                                                                                    PaymentSheet.Configuration(merchantDisplayName = "ZELPX")
+                                                                                )
+                                                                            }.onFailure {
+                                                                                checkoutBusy = false
+                                                                                error = it.message ?: "Could not open secure in-app payment."
+                                                                            }
+                                                                        }.onFailure {
+                                                                            checkoutBusy = false
+                                                                            error = it.message ?: "Could not start in-app payment."
+                                                                        }
+                                                                    }
+                                                                }
+                                                            }
+                                                        }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text(if (checkoutBusy) "Preparing secure payment…" else "Add credits with Stripe") }
+                                                        Text("Pay securely inside ZELPX. Credits are added only after Stripe confirms payment.", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 5.dp))
+                                                    }
+                                                }
                         }
                     }
+                }
+            }
+            role == "contractor" && tab == "leads" -> {
+                Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
                     OutlinedTextField(value = leadSearch, onValueChange = { leadSearch = it }, label = { Text("Search service, ZIP or details") }, modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp), singleLine = true)
                     if (!purchaseAllowed) Text(purchaseReason, color = Color(0xFF9A4D16), fontSize = 13.sp, modifier = Modifier.padding(vertical = 8.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
