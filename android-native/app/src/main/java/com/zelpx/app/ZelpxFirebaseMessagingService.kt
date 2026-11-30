@@ -40,7 +40,7 @@ class ZelpxFirebaseMessagingService : FirebaseMessagingService() {
             )
         }
         val notification = NotificationCompat.Builder(this, channelId)
-            .setSmallIcon(applicationInfo.icon)
+            .setSmallIcon(android.R.drawable.ic_dialog_email)
             .setContentTitle(title)
             .setContentText(body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))
