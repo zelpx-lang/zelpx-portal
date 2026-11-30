@@ -337,7 +337,64 @@
     [id*="AdditionalLicense"], [class*="AdditionalLicense"] {
       display: none !important;
     }
-</style>
+
+    /* ===== Android-only compact orange contractor app skin ===== */
+    :root { --navy:#24201d; --ink:#24201d; --blue:#f47721; --bg:#f5f5f4; --line:#e9e4df; --muted:#77716b; --accent-soft:#fff0e6; }
+    body { background:#f5f5f4; color:#24201d; }
+    .top {
+      min-height:0 !important; padding:10px 16px !important;
+      background:linear-gradient(115deg,#f47721 0%,#ed6818 100%) !important;
+      color:#fff !important; border-radius:0 0 16px 16px !important;
+      align-items:center !important; gap:10px !important;
+      box-shadow:0 4px 14px #b84e171c;
+    }
+    .brand { color:#fff !important; font-size:19px !important; letter-spacing:.19em !important; line-height:1.1 !important; }
+    .brand::after { background:#fff !important; width:6px !important; height:6px !important; margin-left:5px !important; }
+    .top small { color:#fff2e8 !important; font-size:10px !important; }
+    #topUser { gap:7px !important; max-width:68% !important; }
+    #userEmail { color:#fff !important; font-size:11px !important; }
+    #logoutBtn { min-height:34px !important; padding:6px 11px !important; background:#ffffff24 !important; border:1px solid #ffffff70 !important; color:#fff !important; font-size:11px !important; box-shadow:none !important; }
+    main { width:calc(100% - 24px) !important; margin:12px auto !important; }
+    .card { padding:14px !important; margin-bottom:10px !important; border-radius:14px !important; }
+    h1 { font-size:21px !important; }
+    h2 { font-size:18px !important; }
+    h3 { font-size:15px !important; }
+    button:not(.secondary):not(.danger) { background:#f47721; box-shadow:0 3px 9px #f4772128; }
+    button:not(.secondary):not(.danger):hover:not(:disabled) { background:#df6415; }
+    input,select,textarea { border-radius:10px !important; }
+    .tabs { width:100%; }
+    .lead { padding:14px 13px 14px 16px !important; border-radius:15px !important; }
+    .lead h3 { font-size:16px !important; }
+    .price { font-size:17px !important; padding:5px 11px !important; }
+    @media(max-width:700px) {
+      .top { flex-direction:row !important; padding:9px 13px !important; min-height:58px !important; }
+      #topUser { width:auto !important; max-width:65% !important; justify-content:flex-end !important; flex-wrap:nowrap !important; }
+      #userEmail { max-width:115px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+      main { width:calc(100% - 20px) !important; margin:10px auto !important; }
+      .card { padding:13px !important; margin-bottom:9px !important; }
+      .statrow { grid-template-columns:repeat(3,minmax(0,1fr)) !important; gap:6px !important; }
+      .stat { display:block !important; padding:9px 7px !important; }
+      .stat span,.stat .muted { font-size:10px !important; line-height:1.2 !important; }
+      .stat strong { font-size:19px !important; margin-top:3px !important; }
+      .tabs { display:grid !important; grid-template-columns:repeat(2,minmax(0,1fr)) !important; border-radius:14px !important; }
+      .tabs button { min-height:39px !important; padding:8px 5px !important; font-size:12px !important; }
+      .lead-controls { padding:9px !important; gap:7px !important; }
+      .lead-footer { margin-top:11px !important; padding-top:10px !important; }
+    }
+    @media(max-width:380px) {
+      .top { flex-direction:row !important; }
+      #topUser { max-width:65% !important; width:auto !important; }
+      .statrow { grid-template-columns:repeat(3,minmax(0,1fr)) !important; }
+      .stat { display:block !important; }
+    }
+    /* Hide optional additional license fields in the Android contractor signup UI only. */
+    #licenseState2, #licenseNumber2, #licenseType2,
+    div:has(> #licenseState2), div:has(> #licenseNumber2), div:has(> #licenseType2),
+    h3:has(+ div #licenseState2),
+    [id*="additionalLicense"], [class*="additional-license"],
+    [id*="AdditionalLicense"], [class*="AdditionalLicense"] { display:none !important; }
+
+  </style>
 </head>
 <body>
 <header class="top">
