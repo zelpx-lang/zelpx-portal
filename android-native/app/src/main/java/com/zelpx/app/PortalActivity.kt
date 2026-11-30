@@ -1,14 +1,11 @@
 package com.zelpx.app
 
 import android.annotation.SuppressLint
-import android.app.Activity
 import android.content.Intent
-import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
 import android.view.View
 import android.webkit.CookieManager
-import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
@@ -18,14 +15,26 @@ import android.widget.FrameLayout
 import android.widget.ProgressBar
 import androidx.activity.ComponentActivity
 
+private const val ANDROID_PORTAL_HOST = "zelpx-portal-git-android-voice-background-alerts-zelpx.vercel.app"
+private const val ANDROID_PORTAL_BASE = "https://$ANDROID_PORTAL_HOST"
+
 class PortalActivity : ComponentActivity() {
     private var web: WebView? = null
     private var progress: ProgressBar? = null
+
+    private fun androidPortalUrl(uri: Uri): Uri {
+        val host = uri.host?.lowercase()
+        return if (host in setOf("app.zelpx.com", "zelpx.com", "www.zelpx.com")) {
+            uri.buildUpon().scheme("https").authority(ANDROID_PORTAL_HOST).build()
+        } else uri
+    }
+
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val path = intent.getStringExtra("path") ?: "/"
-        val initialUrl = intent.data?.toString() ?: ("https://app.zelpx.com" + path)
+        val requestedUri = intent.data ?: Uri.parse(ANDROID_PORTAL_BASE + path)
+        val initialUrl = androidPortalUrl(requestedUri).toString()
         val root = FrameLayout(this)
         val bar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply { max = 100 }
         progress = bar
@@ -56,7 +65,7 @@ class PortalActivity : ComponentActivity() {
                 val host = uri.host?.lowercase()
                 val path = uri.path?.lowercase().orEmpty()
                 return uri.scheme == "https" &&
-                    host in setOf("app.zelpx.com", "zelpx.com", "www.zelpx.com") &&
+                    host in setOf(ANDROID_PORTAL_HOST, "app.zelpx.com", "zelpx.com", "www.zelpx.com") &&
                     (path.isBlank() || path == "/" || path == "/index.html")
             }
             private fun returnToNativeHome() {
@@ -66,12 +75,16 @@ class PortalActivity : ComponentActivity() {
             }
             override fun shouldOverrideUrlLoading(v: WebView, request: WebResourceRequest): Boolean {
                 val uri = request.url
-                val host = uri.host?.lowercase()
                 if (isNativeHome(uri)) {
                     returnToNativeHome()
                     return true
                 }
-                if (uri.scheme in listOf("https", "http") && host in setOf("app.zelpx.com", "zelpx.com", "www.zelpx.com")) return false
+                val normalized = androidPortalUrl(uri)
+                if (normalized != uri) {
+                    v.loadUrl(normalized.toString())
+                    return true
+                }
+                if (uri.scheme == "https" && uri.host?.lowercase() == ANDROID_PORTAL_HOST) return false
                 if (uri.scheme in listOf("https", "http", "mailto", "tel")) {
                     runCatching { startActivity(Intent(Intent.ACTION_VIEW, uri)) }
                     return true
@@ -85,13 +98,18 @@ class PortalActivity : ComponentActivity() {
                     v?.stopLoading()
                     return
                 }
+                if (uri != null && androidPortalUrl(uri) != uri) {
+                    v?.stopLoading()
+                    v?.loadUrl(androidPortalUrl(uri).toString())
+                    return
+                }
                 super.onPageStarted(v, url, favicon)
             }
             override fun onPageFinished(v: WebView?, url: String?) {
                 progress?.visibility = View.GONE
                 CookieManager.getInstance().flush()
                 val host = runCatching { Uri.parse(url).host?.lowercase() }.getOrNull()
-                if (host == "app.zelpx.com" || host == "zelpx.com" || host == "www.zelpx.com") {
+                if (host == ANDROID_PORTAL_HOST) {
                     val js = "(function(){var n=0;function bind(){if(window.zelpxDb&&window.zelpxDb.auth){window.zelpxDb.auth.getSession().then(function(r){if(r.data&&r.data.session&&window.ZELPXNative)window.ZELPXNative.onAuthenticated(r.data.session.access_token)});window.zelpxDb.auth.onAuthStateChange(function(e,s){if(s&&window.ZELPXNative)window.ZELPXNative.onAuthenticated(s.access_token)});}else if(n++<30)setTimeout(bind,500)}bind()})();"
                     v?.evaluateJavascript(js, null)
                 }
@@ -104,6 +122,7 @@ class PortalActivity : ComponentActivity() {
         setContentView(root)
         view.loadUrl(initialUrl)
     }
+
     override fun onNewIntent(newIntent: Intent) {
         super.onNewIntent(newIntent)
         setIntent(newIntent)
@@ -111,19 +130,23 @@ class PortalActivity : ComponentActivity() {
         if (callback != null && callback.scheme == "com.zelpx.mobile" && callback.host == "auth") {
             val resumeUrl = Uri.Builder()
                 .scheme("https")
-                .authority("app.zelpx.com")
+                .authority(ANDROID_PORTAL_HOST)
                 .path("/contractor")
                 .encodedQuery(callback.encodedQuery)
                 .encodedFragment(callback.encodedFragment)
                 .build()
             web?.loadUrl(resumeUrl.toString())
-        } else if (callback != null && callback.scheme == "https" && callback.host == "app.zelpx.com" && callback.path?.startsWith("/contractor") == true) {
-            web?.loadUrl(callback.toString())
+        } else if (callback != null && callback.scheme == "https" &&
+            callback.host in setOf("app.zelpx.com", ANDROID_PORTAL_HOST) &&
+            callback.path?.startsWith("/contractor") == true) {
+            web?.loadUrl(androidPortalUrl(callback).toString())
         }
     }
+
     override fun onBackPressed() {
         val current = web
         if (current?.canGoBack() == true) current.goBack() else super.onBackPressed()
     }
+
     override fun onDestroy() { web?.stopLoading(); web?.destroy(); web = null; super.onDestroy() }
 }
