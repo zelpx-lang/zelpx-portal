@@ -1221,6 +1221,13 @@ html.zelpx-maintenance-check body{visibility:hidden!important}
     async function signInCustomerWithProvider(provider, buttonId) {
       const button = $(buttonId);
       const buttons = ["googleSignInButton", "facebookSignInButton"].map(id => $(id)).filter(Boolean);
+      const isAndroidNative = navigator.userAgent.includes("ZELPX-Android/NativeShell");
+      if (isAndroidNative && window.ZELPXNativeSignIn && typeof window.ZELPXNativeSignIn.openNativeSignIn === "function") {
+        buttons.forEach(item => { item.disabled = true; });
+        setButtonLabel(provider === "google" ? "Opening secure Google sign-in..." : "Opening secure Facebook sign-in...");
+        window.ZELPXNativeSignIn.openNativeSignIn("customer");
+        return;
+      }
       if (!button || !db || !db.auth || typeof db.auth.signInWithOAuth !== "function") {
         showMessage("message", "Sign-in is temporarily unavailable. Please refresh the page and try again.", "error");
         return;
