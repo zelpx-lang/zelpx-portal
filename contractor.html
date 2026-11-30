@@ -262,26 +262,35 @@
       #leadsList .lead-date:last-child:not(:first-child) { grid-column:2; grid-row:4; }
     }
   
-    /* Compact expandable lead rows */
-    /* My purchases uses the same compact expandable list as customer requests. */
-    #purchasesList > .purchase-row { display:block; margin:0; padding:0; border:0; border-bottom:1px solid var(--line); border-radius:0; background:transparent; box-shadow:none; }
-    #purchasesList > .purchase-row:last-child { border-bottom:0; }
-    #purchasesList .purchase-summary { width:100%; min-height:48px; display:flex; align-items:center; gap:9px; padding:8px 10px; border:0; border-radius:0; background:transparent; color:var(--ink); box-shadow:none; text-align:left; }
-    #purchasesList .purchase-summary:hover { background:#faf4ed; box-shadow:none; transform:none; }
-    #purchasesList .purchase-summary-text { min-width:0; flex:1; display:flex; flex-direction:column; gap:2px; }
-    #purchasesList .purchase-summary-title { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:14px; }
+    /* My purchases — match the orange expandable cards used in All leads. */
+    #purchasesList > .purchase-row { display:block; position:relative; overflow:hidden; margin:10px 0; padding:0; border:1px solid #eee2d8; border-radius:17px; background:#fff; box-shadow:0 5px 18px -15px #6b3b1e80; }
+    #purchasesList > .purchase-row::before { content:""; position:absolute; z-index:1; top:0; bottom:0; left:0; width:4px; background:#f36b2b; }
+    #purchasesList > .purchase-row:last-child { border-bottom:1px solid #eee2d8; }
+    #purchasesList .purchase-summary { width:100%; min-height:78px; display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 16px 12px 20px; border:0; border-radius:16px; background:transparent; color:#29251f; box-shadow:none; text-align:left; }
+    #purchasesList .purchase-summary:hover { background:#fff8f3; box-shadow:none; transform:none; }
+    #purchasesList .purchase-summary-text { min-width:0; flex:1; display:flex; flex-direction:column; gap:4px; }
+    #purchasesList .purchase-summary-title { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:normal; color:#29251f; font-size:16px; font-weight:800; letter-spacing:-.01em; }
+    #purchasesList .purchase-summary-zip { color:#81766d; font-size:12px; font-weight:600; }
     #purchasesList .purchase-summary-date { color:#82776d; font-size:11px; font-weight:500; line-height:1.3; }
-    #purchasesList .purchase-chevron { flex:0 0 auto; color:var(--muted); font-size:16px; }
+    #purchasesList .purchase-summary-side { flex:0 0 auto; display:flex; flex-direction:column; align-items:flex-end; gap:5px; }
+    #purchasesList .purchase-summary-price { color:#c44d16; background:#fff0e7; border:1px solid #ffdfcc; border-radius:10px; padding:7px 11px; font-size:15px; font-weight:850; white-space:nowrap; }
+    #purchasesList .purchase-summary-budget { color:#287b62; font-size:12px; font-weight:750; text-align:right; }
+    #purchasesList .purchase-chevron { color:#b65a2a; font-size:19px; line-height:1; }
     #purchasesList .purchase-unread { flex:0 0 auto; color:#c2410c; font-size:13px; font-weight:800; }
     #purchasesList .purchase-unread.has-unread { padding:4px 7px; border-radius:999px; background:#fff0e8; }
-    #purchasesList .purchase-details { padding:10px; border-top:1px solid var(--line); }
+    #purchasesList .purchase-details { padding:10px 17px 15px 20px; border-top:1px solid #f2e9e2; background:linear-gradient(180deg,#fff 0%,#fffdfa 100%); }
     #purchasesList .purchase-details > p { margin:7px 0; font-size:13px; line-height:1.5; color:var(--muted); overflow-wrap:anywhere; }
     #purchasesList .purchase-chat-button { min-height:40px; padding:8px 14px; font-size:13px; }
     #purchasesList .purchase-retention-actions { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin:12px 0; }
     #purchasesList .purchase-retention-actions small { color:var(--muted); font-size:12px; }
-
     #purchasesList .contactbox { margin-top:10px; }
-    @media(max-width:700px) { #purchasesList .purchase-summary { min-height:46px; padding:8px; } #purchasesList .purchase-details { padding:9px 8px 12px; } }
+    @media(max-width:700px) {
+      #purchasesList .purchase-summary { min-height:74px; gap:8px; padding:11px 12px 11px 17px; }
+      #purchasesList .purchase-summary-title { font-size:15px; }
+      #purchasesList .purchase-summary-price { padding:6px 9px; font-size:13px; }
+      #purchasesList .purchase-summary-budget { font-size:11px; }
+      #purchasesList .purchase-details { padding:9px 12px 12px 17px; }
+    }
     /* ZELPX available jobs — refreshed orange marketplace cards */
     #availablePanel { background:#fff; border:1px solid #f0e5dc; border-radius:20px; }
     #availablePanel > h2 { font-size:21px; font-weight:800; letter-spacing:-.02em; }
@@ -2896,6 +2905,14 @@ panel.innerHTML = '<h2 style="margin:0 0 8px;font-size:26px;line-height:1.2;colo
     $("purchaseCount").textContent = String(purchases.length); list.replaceChildren();
     const unreadByLead = new Map();
     const purchaseLeadIds = purchases.map(item => item.lead_id).filter(Boolean);
+    const leadDetailsById = new Map();
+    if (purchaseLeadIds.length) {
+      const { data: purchasedLeadDetails, error: purchasedLeadDetailsError } = await db.from("leads")
+        .select("id,service_category,service_state,zip_code,lead_type,project_value_cents,customer_budget_choice,package_services")
+        .in("id", purchaseLeadIds);
+      if (purchasedLeadDetailsError) console.warn("Purchased lead summaries unavailable:", purchasedLeadDetailsError.message);
+      else (purchasedLeadDetails || []).forEach(lead => leadDetailsById.set(lead.id, lead));
+    }
     if (purchaseLeadIds.length) {
       const { data: conversations, error: conversationsError } = await db.from("lead_conversations").select("id,lead_id").in("lead_id", purchaseLeadIds);
       if (conversationsError) { console.warn("Unread chat status unavailable:", conversationsError.message); }
@@ -2924,17 +2941,33 @@ panel.innerHTML = '<h2 style="margin:0 0 8px;font-size:26px;line-height:1.2;colo
       card.dataset.leadId = item.lead_id;
       const summary = document.createElement("button"); summary.type = "button"; summary.className = "purchase-summary";
       summary.setAttribute("aria-expanded", "false");
+      const leadSummary = leadDetailsById.get(item.lead_id) || {};
       const summaryText = document.createElement("span"); summaryText.className = "purchase-summary-text";
       const heading = document.createElement("strong"); heading.className = "purchase-summary-title";
-      heading.textContent = "Purchased service";
-      const purchasedAt = document.createElement("small"); purchasedAt.className = "purchase-summary-date";
-      purchasedAt.textContent = item.purchased_at ? "Purchased " + new Date(item.purchased_at).toLocaleString([], { dateStyle:"medium", timeStyle:"short" }) : "Purchase date unavailable";
-      summaryText.append(heading, purchasedAt);
+      heading.textContent = leadSummary.lead_type === "lead_package" ? "Multi-Service Home Project" : (leadSummary.service_category || "Purchased lead");
+      const zip = document.createElement("small"); zip.className = "purchase-summary-zip";
+      zip.textContent = "ZIP " + (leadSummary.zip_code || "Area not specified");
+      summaryText.append(heading, zip);
+      const summarySide = document.createElement("span"); summarySide.className = "purchase-summary-side";
+      const price = document.createElement("strong"); price.className = "purchase-summary-price";
+      price.textContent = "Lead price: " + money(item.price_cents);
+      summarySide.append(price);
+      let budgetLabel = "";
+      if (leadSummary.customer_budget_choice === "customer_entered" && Number(leadSummary.project_value_cents) > 0) {
+        budgetLabel = "Project budget: " + money(leadSummary.project_value_cents);
+      } else if (leadSummary.customer_budget_choice === "pricing_guidance") {
+        budgetLabel = "Would like to discuss pricing";
+      } else if (leadSummary.customer_budget_choice === "not_decided") {
+        budgetLabel = "We can agree on a price";
+      }
+      if (budgetLabel) {
+        const budget = document.createElement("small"); budget.className = "purchase-summary-budget"; budget.textContent = budgetLabel; summarySide.append(budget);
+      }
       const unreadCount = unreadByLead.get(item.lead_id) || 0;
       const unreadBadge = document.createElement("span"); unreadBadge.className = "purchase-unread";
       if (unreadCount) { unreadBadge.classList.add("has-unread"); unreadBadge.textContent = "🔔 " + unreadCount; unreadBadge.title = unreadCount + " unread customer messages"; }
       const chevron = document.createElement("span"); chevron.className = "purchase-chevron"; chevron.textContent = "＋";
-      summary.append(summaryText, unreadBadge, chevron); card.append(summary);
+      summary.append(summaryText, summarySide, unreadBadge, chevron); card.append(summary);
       const details = document.createElement("div"); details.className = "purchase-details hidden";
       const info = document.createElement("p"); info.className = "purchase-meta"; info.textContent = "Lead ID: " + item.lead_id + " · Price: " + money(item.price_cents) + " · Purchased: " + new Date(item.purchased_at).toLocaleString(); details.append(info);
       const retention = document.createElement("div");
