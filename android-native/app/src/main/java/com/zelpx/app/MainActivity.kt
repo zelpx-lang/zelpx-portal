@@ -742,6 +742,12 @@ private fun NativeDashboard(
                             zipCode = item.optString("zip_code").ifBlank { leadSummary?.optString("zip_code").orEmpty() },
                             serviceState = item.optString("service_state").ifBlank { leadSummary?.optString("service_state").orEmpty() },
                             price = "$" + String.format("%.2f", item.optLong("price_cents") / 100.0),
+                            projectBudgetLabel = when (item.optString("customer_budget_choice")) {
+                                "customer_entered" -> item.optLong("project_value_cents").takeIf { it > 0L }?.let { "Project budget: $" + String.format("%.2f", it / 100.0) }.orEmpty()
+                                "pricing_guidance" -> "Would like to discuss pricing"
+                                "not_decided" -> "We can agree on a price"
+                                else -> ""
+                            },
                             urgency = item.optString("urgency").ifBlank { leadSummary?.optString("urgency").orEmpty() },
                             postedDate = item.optString("purchased_at"),
                             details = item.optString("description").ifBlank { leadSummary?.optString("description").orEmpty() },
@@ -1102,9 +1108,13 @@ private fun NativeLeadCard(
                         Text("ZIP " + zipCode.ifBlank { "Area not specified" }, color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
                     }
                     Column(horizontalAlignment = Alignment.End) {
-                        Text(price, color = Color(0xFFC2410C), fontSize = 17.sp, fontWeight = FontWeight.ExtraBold,
-                            modifier = Modifier.background(Color(0xFFFFF0E8), RoundedCornerShape(50.dp)).padding(horizontal = 12.dp, vertical = 6.dp))
-                        Text(if (expanded) "−" else "＋", color = Muted, fontSize = 18.sp, modifier = Modifier.padding(top = 2.dp))
+                        Text("Lead price: $price", color = Color(0xFFC2410C), fontSize = 14.sp, fontWeight = FontWeight.ExtraBold,
+                            modifier = Modifier.background(Color(0xFFFFF0E8), RoundedCornerShape(16.dp)).padding(horizontal = 10.dp, vertical = 7.dp))
+                        if (projectBudgetLabel.isNotBlank()) {
+                            Text(projectBudgetLabel, color = if (projectBudgetLabel.startsWith("Project budget:")) Color(0xFF287B62) else Muted,
+                                fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 5.dp))
+                        }
+                        Text(if (expanded) "−" else "＋", color = Color(0xFFB65A2A), fontSize = 22.sp, modifier = Modifier.padding(top = 2.dp))
                     }
                 }
             }
@@ -1212,6 +1222,7 @@ private fun NativePurchasedLeadCard(
     zipCode: String,
     serviceState: String,
     price: String,
+    projectBudgetLabel: String,
     urgency: String,
     postedDate: String,
     details: String,
