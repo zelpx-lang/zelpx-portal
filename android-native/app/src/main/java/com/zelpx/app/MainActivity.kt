@@ -1,6 +1,7 @@
 package com.zelpx.app
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color as AndroidColor
 import android.os.Build
@@ -1409,7 +1410,6 @@ private fun EmptyNativeState(title: String, description: String) {
     }
 }
 
-@Composable
 @Composable
 private fun ZELPXHome(onCustomer: () -> Unit, onContractor: () -> Unit, onBrowse: () -> Unit) {
     var serviceQuery by remember { mutableStateOf("") }
