@@ -59,6 +59,7 @@ class MainActivity : ComponentActivity() {
     private val io = Executors.newSingleThreadExecutor()
     private lateinit var auth: NativeAuthRepository
     private var oauthCallbackHandler: ((android.net.Uri) -> Unit)? = null
+    private var pendingOAuthCallback: android.net.Uri? = null
     private var paymentReturnHandler: ((Boolean) -> Unit)? = null
     private var pendingPaymentReturn: Boolean? = null
 
@@ -70,6 +71,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         auth = NativeAuthRepository(this)
+        pendingOAuthCallback = intent.data?.takeIf { it.scheme == "com.zelpx.mobile" && it.host == "auth" }
         // The Android app opens the exact website homepage in WebView.
         // Native Compose screens are not used as substitutes for the browser UI.
         if (savedInstanceState == null && intent.data == null && intent.getStringExtra("native_auth_role") == null) {
@@ -131,10 +133,12 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                 }
-
+                pendingOAuthCallback?.let { callback ->
+                    pendingOAuthCallback = null
+                    oauthCallbackHandler?.invoke(callback)
+                }
 
                 LaunchedEffect(Unit) {
-                    intent.data?.takeIf { it.scheme == "com.zelpx.mobile" && it.host == "auth" }?.let { oauthCallbackHandler?.invoke(it) }
                     io.execute {
                         val restoredProfileRole = runCatching { auth.currentProfileRole() }.getOrNull()
                         val savedActiveRole = getSharedPreferences("zelpx_native_auth", MODE_PRIVATE).getString("active_role", null)
@@ -313,8 +317,10 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(newIntent)
         setIntent(newIntent)
         newIntent.data?.let { uri ->
-            if (uri.scheme == "com.zelpx.mobile" && uri.host == "auth") oauthCallbackHandler?.invoke(uri)
-            else if (uri.scheme == "com.zelpx.mobile" && uri.host == "payment") dispatchPaymentReturn(uri.path == "/success")
+            if (uri.scheme == "com.zelpx.mobile" && uri.host == "auth") {
+                val handler = oauthCallbackHandler
+                if (handler != null) handler(uri) else pendingOAuthCallback = uri
+            } else if (uri.scheme == "com.zelpx.mobile" && uri.host == "payment") dispatchPaymentReturn(uri.path == "/success")
         }
     }
 
