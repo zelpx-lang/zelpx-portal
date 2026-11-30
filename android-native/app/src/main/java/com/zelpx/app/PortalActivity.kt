@@ -34,6 +34,20 @@ class PortalActivity : ComponentActivity() {
         )
     }
 
+    private fun oauthResumeUrl(callback: Uri): Uri {
+        // Keep the OAuth authorization code inside the same WebView origin so
+        // Supabase JS can read its PKCE verifier from WebView localStorage.
+        val portal = callback.getQueryParameter("portal")
+        val returnPath = if (portal == "customer") "/" else "/contractor"
+        return Uri.Builder()
+            .scheme("https")
+            .authority(ANDROID_PORTAL_HOST)
+            .path(returnPath)
+            .encodedQuery(callback.encodedQuery)
+            .encodedFragment(callback.encodedFragment)
+            .build()
+    }
+
     private fun androidPortalUrl(uri: Uri): Uri {
         val host = uri.host?.lowercase()
         return if (isZelpxPortalHost(host) && host != ANDROID_PORTAL_HOST) {
@@ -45,7 +59,10 @@ class PortalActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val path = intent.getStringExtra("path") ?: "/"
-        val requestedUri = intent.data ?: Uri.parse(ANDROID_PORTAL_BASE + path)
+        val incomingUri = intent.data
+        val requestedUri = if (incomingUri?.scheme == "com.zelpx.mobile" && incomingUri.host == "auth") {
+            oauthResumeUrl(incomingUri)
+        } else incomingUri ?: Uri.parse(ANDROID_PORTAL_BASE + path)
         val initialUrl = androidPortalUrl(requestedUri).toString()
         val root = FrameLayout(this)
         val bar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply { max = 100 }
@@ -149,14 +166,7 @@ class PortalActivity : ComponentActivity() {
         setIntent(newIntent)
         val callback = newIntent.data
         if (callback != null && callback.scheme == "com.zelpx.mobile" && callback.host == "auth") {
-            val resumeUrl = Uri.Builder()
-                .scheme("https")
-                .authority(ANDROID_PORTAL_HOST)
-                .path("/contractor")
-                .encodedQuery(callback.encodedQuery)
-                .encodedFragment(callback.encodedFragment)
-                .build()
-            web?.loadUrl(resumeUrl.toString())
+            web?.loadUrl(oauthResumeUrl(callback).toString())
         } else if (callback != null && callback.scheme == "https" &&
             callback.host in setOf("app.zelpx.com", ANDROID_PORTAL_HOST) &&
             callback.path?.startsWith("/contractor") == true) {
