@@ -257,12 +257,12 @@ class PortalActivity : ComponentActivity() {
                         val accessJson = org.json.JSONObject.quote(accessToken)
                         val refreshJson = org.json.JSONObject.quote(refreshToken)
                         val js = "(function(){var n=0;function bind(){if(window.zelpxDb&&window.zelpxDb.auth){window.zelpxDb.auth.setSession({access_token:$accessJson,refresh_token:$refreshJson}).then(function(r){if(r.error)throw r.error;return 'installed';}).catch(function(e){return 'error:'+String(e&&e.message||e);});}else if(n++<40){setTimeout(bind,250);}else{return 'timeout';}}bind();return 'pending';})();"
-                        v?.evaluateJavascript(js) { result ->
-                            if (result != null && result != "\"pending\"") {
-                                val cleanedIntent = Intent(intent).removeExtra("access_token").removeExtra("refresh_token")
-                                setIntent(cleanedIntent)
-                                CookieManager.getInstance().flush()
-                            }
+                        v?.evaluateJavascript(js) {
+                            val cleanedIntent = Intent(intent)
+                            cleanedIntent.removeExtra("access_token")
+                            cleanedIntent.removeExtra("refresh_token")
+                            setIntent(cleanedIntent)
+                            CookieManager.getInstance().flush()
                         }
                     }
 
