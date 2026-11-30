@@ -1634,53 +1634,6 @@ private fun NativeContractorProfile(
                     }
                 }
                 Divider(color = Line, modifier = Modifier.padding(vertical = 14.dp))
-                Text("Services you offer", color = Ink, fontSize = 19.sp, fontWeight = FontWeight.Bold)
-                Text("Select the service categories that should match leads shown in your contractor account.", color = Muted, fontSize = 12.sp, modifier = Modifier.padding(vertical = 5.dp))
-                OutlinedTextField(
-                    value = serviceSearch,
-                    onValueChange = { serviceSearch = it },
-                    label = { Text("Search all services") },
-                    placeholder = { Text("Search by service name…") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp)
-                )
-                val allServices = (0 until serviceCatalog.length()).mapNotNull { serviceCatalog.optJSONObject(it) }
-                val filteredServices = allServices.filter { it.optString("name").contains(serviceSearch.trim(), ignoreCase = true) }
-                val selectedServices = allServices.filter { it.optString("id") in selectedServiceIds }
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
-                    Text("Selected services", color = Ink, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                    Text("${selectedServiceIds.size} selected", color = Orange, fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                }
-                if (selectedServices.isEmpty()) {
-                    Text("No services selected yet. Choose work types from the list below.", color = Muted, fontSize = 12.sp, modifier = Modifier.padding(bottom = 8.dp))
-                } else {
-                    Column(modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp)) {
-                        Text(selectedServices.joinToString("  •  ") { it.optString("name") }, color = Ink, fontSize = 12.sp)
-                        TextButton(onClick = { selectedServiceIds = emptySet() }) { Text("Clear selected services", color = Orange) }
-                    }
-                }
-                if (filteredServices.isEmpty()) {
-                    Text("No services match your search.", color = Muted, fontSize = 13.sp, modifier = Modifier.padding(vertical = 10.dp))
-                } else {
-                    Surface(color = White, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
-                        Column(Modifier.fillMaxWidth().heightIn(max = 260.dp).verticalScroll(rememberScrollState()).padding(10.dp)) {
-                        val groupedServices = filteredServices.groupBy { it.optString("category_group").ifBlank { "Home Services" } }.toSortedMap()
-                        groupedServices.forEach { (groupName, services) ->
-                            Text(groupName.uppercase(), color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp, modifier = Modifier.padding(top = 10.dp, bottom = 4.dp))
-                            services.forEach { service ->
-                                val id = service.optString("id")
-                                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                                    Checkbox(checked = id in selectedServiceIds, onCheckedChange = { checked ->
-                                        selectedServiceIds = if (checked) selectedServiceIds + id else selectedServiceIds - id
-                                    })
-                                    Text(service.optString("name"), color = Ink, fontSize = 13.sp)
-                                }
-                            }
-                        }
-                        }
-                    }
-                }
-                Divider(color = Line, modifier = Modifier.padding(vertical = 14.dp))
                 Text("Work types & license requirements", color = Ink, fontSize = 19.sp, fontWeight = FontWeight.Bold)
                 Text("Choose the state where you perform the work, select your work status and the professions you offer. Changes are reviewed by ZELPX.", color = Muted, fontSize = 12.sp, modifier = Modifier.padding(vertical = 6.dp))
                 NativeField("Profession state (two-letter code)", professionState, { next ->
