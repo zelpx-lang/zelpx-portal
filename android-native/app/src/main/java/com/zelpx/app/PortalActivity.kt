@@ -16,7 +16,7 @@ import android.widget.FrameLayout
 import android.widget.ProgressBar
 import androidx.activity.ComponentActivity
 
-private const val ANDROID_PORTAL_HOST = "zelpx-portal-git-android-voice-background-alerts-zelpx.vercel.app"
+private const val ANDROID_PORTAL_HOST = "app.zelpx.com"
 private const val ANDROID_PORTAL_BASE = "https://$ANDROID_PORTAL_HOST"
 
 class PortalActivity : ComponentActivity() {
@@ -29,7 +29,8 @@ class PortalActivity : ComponentActivity() {
             "app.zelpx.com",
             "zelpx.com",
             "www.zelpx.com",
-            "zelpx-portal.vercel.app"
+            "zelpx-portal.vercel.app",
+            "zelpx-portal-git-android-voice-background-alerts-zelpx.vercel.app"
         )
     }
 
