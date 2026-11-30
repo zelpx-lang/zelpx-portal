@@ -69,9 +69,9 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         auth = NativeAuthRepository(this)
-        window.statusBarColor = AndroidColor.rgb(245,242,236)
+        window.statusBarColor = AndroidColor.rgb(91,40,25)
         window.navigationBarColor = AndroidColor.rgb(245,242,236)
-        window.decorView.systemUiVisibility = android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or android.view.View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+        window.decorView.systemUiVisibility = android.view.View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
         if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
         setContent {
             MaterialTheme(colorScheme = lightColorScheme(primary = Orange, background = Paper, surface = White, onSurface = Ink)) {
@@ -577,10 +577,6 @@ private fun NativeDashboard(
                 )
             }
         ) {
-        Row(Modifier.fillMaxWidth().background(White).padding(horizontal = 22.dp, vertical = 18.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("Z E L P X", color = Ink, fontSize = 19.sp, fontWeight = FontWeight.Black, letterSpacing = 3.sp)
-            Text("●", color = Orange, fontSize = 14.sp, modifier = Modifier.padding(start = 6.dp))
-        }
         Column(Modifier.fillMaxWidth()) {
             Surface(color = Ink, shape = RoundedCornerShape(bottomStart = 22.dp, bottomEnd = 22.dp), modifier = Modifier.fillMaxWidth()) {
                 Row(Modifier.background(androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(Color(0xFF5B2819), Color(0xFFE66A35)))).padding(horizontal = 18.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
