@@ -101,7 +101,7 @@ class PortalActivity : ComponentActivity() {
                 val (session, role) = authRepository.exchangeOAuthCode(code)
                 runOnUiThread {
                     oauthInProgress = false
-                    val target = Uri.parse(ANDROID_PORTAL_BASE + if (role == "contractor") "/contractor" else "/")
+                    val target = Uri.parse(ANDROID_PORTAL_BASE + if (role == "contractor") "/contractor" else "/customer")
                     pendingAuthenticatedTarget = target
                     val accessJson = org.json.JSONObject.quote(session.accessToken)
                     val refreshJson = org.json.JSONObject.quote(session.refreshToken)
@@ -145,7 +145,7 @@ class PortalActivity : ComponentActivity() {
         // Supabase JS can read its PKCE verifier from WebView localStorage.
         val portal = callback.getQueryParameter("portal")
             ?: getSharedPreferences("zelpx_native_auth", MODE_PRIVATE).getString("web_oauth_role", "contractor")
-        val returnPath = if (portal == "customer") "/" else "/contractor"
+        val returnPath = if (portal == "customer") "/customer" else "/contractor"
         getSharedPreferences("zelpx_native_auth", MODE_PRIVATE).edit().remove("web_oauth_role").apply()
         return Uri.Builder()
             .scheme("https")
@@ -171,7 +171,7 @@ class PortalActivity : ComponentActivity() {
         val requestedUri = if (incomingUri?.scheme == "com.zelpx.mobile" && incomingUri.host == "auth") {
             pendingOAuthCallback = incomingUri
             val role = getSharedPreferences("zelpx_native_auth", MODE_PRIVATE).getString("oauth_pending_role", "customer")
-            Uri.parse(ANDROID_PORTAL_BASE + if (role == "contractor") "/contractor" else "/")
+            Uri.parse(ANDROID_PORTAL_BASE + if (role == "contractor") "/contractor" else "/customer")
         } else incomingUri ?: Uri.parse(ANDROID_PORTAL_BASE + path)
         val initialUrl = androidPortalUrl(requestedUri).toString()
         val root = FrameLayout(this)
