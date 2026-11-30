@@ -1434,17 +1434,21 @@ private fun NativeContractorProfile(
                 if (filteredServices.isEmpty()) {
                     Text("No services match your search.", color = Muted, fontSize = 13.sp, modifier = Modifier.padding(vertical = 10.dp))
                 } else {
-                    val groupedServices = filteredServices.groupBy { it.optString("category_group").ifBlank { "Home Services" } }.toSortedMap()
-                    groupedServices.forEach { (groupName, services) ->
-                        Text(groupName.uppercase(), color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp, modifier = Modifier.padding(top = 10.dp, bottom = 4.dp))
-                        services.forEach { service ->
-                            val id = service.optString("id")
-                            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                                Checkbox(checked = id in selectedServiceIds, onCheckedChange = { checked ->
-                                    selectedServiceIds = if (checked) selectedServiceIds + id else selectedServiceIds - id
-                                })
-                                Text(service.optString("name"), color = Ink, fontSize = 13.sp)
+                    Surface(color = White, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.fillMaxWidth().heightIn(max = 260.dp).verticalScroll(rememberScrollState()).padding(10.dp)) {
+                        val groupedServices = filteredServices.groupBy { it.optString("category_group").ifBlank { "Home Services" } }.toSortedMap()
+                        groupedServices.forEach { (groupName, services) ->
+                            Text(groupName.uppercase(), color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp, modifier = Modifier.padding(top = 10.dp, bottom = 4.dp))
+                            services.forEach { service ->
+                                val id = service.optString("id")
+                                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                                    Checkbox(checked = id in selectedServiceIds, onCheckedChange = { checked ->
+                                        selectedServiceIds = if (checked) selectedServiceIds + id else selectedServiceIds - id
+                                    })
+                                    Text(service.optString("name"), color = Ink, fontSize = 13.sp)
+                                }
                             }
+                        }
                         }
                     }
                 }
@@ -1492,26 +1496,30 @@ private fun NativeContractorProfile(
                 val visibleProfessions = (0 until professionCatalog.length()).mapNotNull { professionCatalog.optJSONObject(it) }
                     .filter { (it.optString("profession_name") + " " + it.optString("category_name")).contains(professionSearch, true) }
                 if (visibleProfessions.isEmpty()) Text("No professions found.", color = Muted, fontSize = 13.sp)
-                visibleProfessions.forEach { profession ->
-                    val id = profession.optString("id")
-                    val rule = (0 until professionRules.length()).mapNotNull { professionRules.optJSONObject(it) }.firstOrNull { it.optString("profession_id") == id }
-                    val status = when (rule?.optString("requirement_status")) {
-                        "not_required" -> "No individual license identified for this limited scope"
-                        "required" -> "License / credential required"
-                        "conditional" -> "Conditional / employer supervision"
-                        "local_only" -> "Local review required"
-                        else -> "Not yet verified"
-                    }
-                    val saved = (0 until qualifications.length()).mapNotNull { qualifications.optJSONObject(it) }.firstOrNull { it.optString("profession_id") == id }
-                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
-                        Checkbox(checked = id in selectedProfessionIds, onCheckedChange = { checked ->
-                            selectedProfessionIds = if (checked) selectedProfessionIds + id else selectedProfessionIds - id
-                        })
-                        Column(Modifier.weight(1f)) {
-                            Text(profession.optString("profession_name"), color = Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                            Text(status + (saved?.optString("verification_status")?.takeIf { it.isNotBlank() }?.let { " · $it" } ?: ""), color = Muted, fontSize = 10.sp)
-                            if (rule != null && rule.optString("scope_summary").isNotBlank()) Text(rule.optString("scope_summary"), color = Muted, fontSize = 10.sp)
+                Surface(color = White, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
+                    Column(Modifier.fillMaxWidth().heightIn(max = 280.dp).verticalScroll(rememberScrollState()).padding(10.dp)) {
+                    visibleProfessions.forEach { profession ->
+                        val id = profession.optString("id")
+                        val rule = (0 until professionRules.length()).mapNotNull { professionRules.optJSONObject(it) }.firstOrNull { it.optString("profession_id") == id }
+                        val status = when (rule?.optString("requirement_status")) {
+                            "not_required" -> "No individual license identified for this limited scope"
+                            "required" -> "License / credential required"
+                            "conditional" -> "Conditional / employer supervision"
+                            "local_only" -> "Local review required"
+                            else -> "Not yet verified"
                         }
+                        val saved = (0 until qualifications.length()).mapNotNull { qualifications.optJSONObject(it) }.firstOrNull { it.optString("profession_id") == id }
+                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
+                            Checkbox(checked = id in selectedProfessionIds, onCheckedChange = { checked ->
+                                selectedProfessionIds = if (checked) selectedProfessionIds + id else selectedProfessionIds - id
+                            })
+                            Column(Modifier.weight(1f)) {
+                                Text(profession.optString("profession_name"), color = Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                                Text(status + (saved?.optString("verification_status")?.takeIf { it.isNotBlank() }?.let { " · $it" } ?: ""), color = Muted, fontSize = 10.sp)
+                                if (rule != null && rule.optString("scope_summary").isNotBlank()) Text(rule.optString("scope_summary"), color = Muted, fontSize = 10.sp)
+                            }
+                        }
+                    }
                     }
                 }
                 Button(enabled = !saving, onClick = {
