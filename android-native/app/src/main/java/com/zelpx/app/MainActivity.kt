@@ -20,6 +20,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -502,6 +503,28 @@ private fun NativeDashboard(
                 }.onFailure { error = it.message ?: "Unable to load your ZELPX account." }
             }
         }
+        if (role == "contractor") {
+            Surface(color = Color(0xFFFFFDFA), shadowElevation = 10.dp, shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp), modifier = Modifier.fillMaxWidth()) {
+                Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 12.dp, vertical = 9.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf(Triple("leads", "⌕", "All leads"), Triple("purchases", "▤", "My purchases"), Triple("profile", "♙", "My company")).forEach { item ->
+                        val active = tab == item.first
+                        Column(Modifier.weight(1f).background(if (active) Color(0xFFFFF0E7) else Color.Transparent, RoundedCornerShape(18.dp)).clickable { tab = item.first }.padding(vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(item.second, color = if (active) Color(0xFFB65A2A) else Muted, fontSize = 22.sp)
+                            Text(item.third, color = if (active) Color(0xFFB65A2A) else Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                        }
+                    }
+                }
+            }
+        } else {
+            Row(Modifier.fillMaxWidth().background(White).navigationBarsPadding().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(Triple("requests", "My Requests", "⌂"), Triple("new_request", "New Request", "+"), Triple("messages", "Messages", "✉")).forEach { item ->
+                    Column(Modifier.weight(1f).clickable { tab = item.first }.padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(item.third, color = Orange, fontSize = 20.sp)
+                        Text(item.second, color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+        }
     }
 
     LaunchedEffect(role) { refresh() }
@@ -534,24 +557,19 @@ private fun NativeDashboard(
     }
 
     Column(Modifier.fillMaxSize().background(Paper)) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text("ZELPX", color = Ink, fontSize = 22.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
-                Text(if (role == "customer") "CUSTOMER ACCOUNT" else "CONTRACTOR ACCOUNT", color = Orange, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp)
-            }
-            TextButton(onClick = onSignOut) { Text("Sign out", color = Muted) }
+        Row(Modifier.fillMaxWidth().background(White).padding(horizontal = 22.dp, vertical = 18.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("Z E L P X", color = Ink, fontSize = 23.sp, fontWeight = FontWeight.Black, letterSpacing = 3.sp)
+            Text("●", color = Orange, fontSize = 17.sp, modifier = Modifier.padding(start = 8.dp))
         }
-        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-            Surface(color = Ink, shape = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp), modifier = Modifier.fillMaxWidth()) {
-                Row(Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 0.dp)) {
+            Surface(color = Ink, shape = RoundedCornerShape(bottomStart = 30.dp, bottomEnd = 30.dp), modifier = Modifier.fillMaxWidth()) {
+                Row(Modifier.background(androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(Color(0xFF5B2819), Color(0xFFE66A35)))).padding(horizontal = 22.dp, vertical = 30.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text(if (role == "customer") "YOUR HOME PROJECTS" else "YOUR BUSINESS. YOUR NEXT JOB.", color = Orange, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.6.sp)
-                        Text(if (role == "customer") "Your home projects" else "Contractor dashboard", color = White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                        Text(email, color = Color(0xFFC9C5BE), fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
+                        Text(if (role == "customer") "YOUR HOME PROJECTS" else "YOUR BUSINESS. YOUR NEXT JOB.", color = Color(0xFFFFD8C4), fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.7.sp)
+                        Text(if (role == "customer") "Your home projects" else "Contractor dashboard", color = White, fontSize = 23.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 12.dp))
+                        Text(email, color = White, fontSize = 14.sp, modifier = Modifier.padding(top = 5.dp))
                     }
-                    Surface(color = Color(0xFF2B2926), shape = RoundedCornerShape(16.dp)) {
-                        Text("▂▅▃", color = Orange, fontSize = 20.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(12.dp))
-                    }
+                    Button(onClick = onSignOut, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFFFAF4), contentColor = Color(0xFF6A625A)), shape = RoundedCornerShape(50), contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp)) { Text("Log Out", fontWeight = FontWeight.Bold) }
                 }
             }
             if (role == "contractor") {
@@ -566,33 +584,6 @@ private fun NativeDashboard(
                     }
                 }
             }
-        }
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            val first = if (role == "customer") "requests" else "leads"
-            val second = if (role == "customer") "messages" else "purchases"
-            FilterChip(selected = tab == first, onClick = { tab = first }, label = { Text(if (role == "customer") "My Requests" else "Available Leads") })
-            val unreadPurchaseMessages = if (role == "contractor") (0 until conversations.length()).sumOf { i ->
-                val msgs = conversations.optJSONObject(i)?.optJSONArray("messages") ?: org.json.JSONArray()
-                (0 until msgs.length()).count { j ->
-                    val msg = msgs.optJSONObject(j) ?: return@count false
-                    msg.optString("sender_type") == "customer" && msg.isNull("contractor_read_at")
-                }
-            } else 0
-            FilterChip(selected = tab == second, onClick = { tab = second }, label = { Text(if (role == "customer") "Messages" else if (unreadPurchaseMessages > 0) "My Purchases ($unreadPurchaseMessages)" else "My Purchases") })
-            if (role == "customer") FilterChip(selected = tab == "new_request", onClick = { tab = "new_request" }, label = { Text("New Request") })
-            if (role == "contractor") {
-                val unread = (0 until conversations.length()).sumOf { i ->
-                    val msgs = conversations.optJSONObject(i)?.optJSONArray("messages") ?: org.json.JSONArray()
-                    (0 until msgs.length()).count { j ->
-                        val msg = msgs.optJSONObject(j) ?: return@count false
-                        msg.optString("sender_type") != role && msg.isNull("contractor_read_at")
-                    }
-                }
-                FilterChip(selected = tab == "messages", onClick = { tab = "messages" }, label = { Text(if (unread > 0) "Messages ($unread)" else "Messages") })
-            }
-            if (role == "contractor") FilterChip(selected = tab == "wallet", onClick = { tab = "wallet" }, label = { Text("Wallet") })
-            if (role == "contractor") FilterChip(selected = tab == "profile", onClick = { tab = "profile" }, label = { Text("My Company") })
-            IconButton(onClick = { refresh() }) { Text("↻", color = Orange, fontSize = 22.sp) }
         }
         if (notice.isNotBlank()) Text(notice, color = Color(0xFF16734B), fontSize = 13.sp, modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp))
         if (error.isNotBlank()) Text(error, color = Color(0xFFB42318), fontSize = 13.sp, modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp))
