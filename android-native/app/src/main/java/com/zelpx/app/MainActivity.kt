@@ -21,6 +21,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -534,7 +536,27 @@ private fun NativeDashboard(
         }
     }
 
-    Column(Modifier.fillMaxSize().background(Paper)) {
+    val swipePages = if (role == "contractor") listOf("leads", "purchases", "profile") else listOf("requests", "new_request")
+    Column(
+        Modifier.fillMaxSize().background(Paper).pointerInput(role, tab) {
+            var horizontalTravel = 0f
+            detectHorizontalDragGestures(
+                onDragStart = { horizontalTravel = 0f },
+                onHorizontalDrag = { change, dragAmount ->
+                    horizontalTravel += dragAmount
+                    change.consume()
+                },
+                onDragEnd = {
+                    if (kotlin.math.abs(horizontalTravel) > 90f && tab in swipePages) {
+                        val currentIndex = swipePages.indexOf(tab)
+                        val nextIndex = (currentIndex + if (horizontalTravel < 0f) 1 else -1)
+                            .coerceIn(0, swipePages.lastIndex)
+                        if (nextIndex != currentIndex) tab = swipePages[nextIndex]
+                    }
+                }
+            )
+        }
+    ) {
         Row(Modifier.fillMaxWidth().background(White).padding(horizontal = 22.dp, vertical = 18.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("Z E L P X", color = Ink, fontSize = 23.sp, fontWeight = FontWeight.Black, letterSpacing = 3.sp)
             Text("●", color = Orange, fontSize = 17.sp, modifier = Modifier.padding(start = 8.dp))
