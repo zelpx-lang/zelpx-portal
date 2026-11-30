@@ -277,7 +277,24 @@ class NativeAuthRepository(context: Context) {
         val contractorId = currentContractorId()
         val query = "select=id,lead_id,price_cents,purchased_at,retention_kept_at&contractor_id=" +
             URLEncoder.encode("eq.$contractorId", "UTF-8") + "&order=purchased_at.desc&limit=100"
-        return request("/rest/v1/lead_purchases?$query", null, "GET", token).optJSONArray("data") ?: org.json.JSONArray()
+        val purchases = request("/rest/v1/lead_purchases?$query", null, "GET", token).optJSONArray("data") ?: org.json.JSONArray()
+        // Purchased leads may no longer be visible in the available-leads query.
+        // Use the purchase-authorized RPC to retrieve their service labels and safe summary fields.
+        for (i in 0 until purchases.length()) {
+            val purchase = purchases.optJSONObject(i) ?: continue
+            val leadId = purchase.optString("lead_id")
+            if (leadId.isBlank()) continue
+            runCatching { getPurchasedLeadContact(leadId) }.onSuccess { lead ->
+                purchase.put("service_category", lead.optString("service_category"))
+                purchase.put("lead_type", lead.optString("lead_type"))
+                purchase.put("zip_code", lead.optString("zip_code"))
+                purchase.put("service_state", lead.optString("service_state"))
+                purchase.put("urgency", lead.optString("urgency"))
+                purchase.put("description", lead.optString("description").ifBlank { lead.optString("work_details") })
+                purchase.put("package_services", lead.optJSONArray("package_services") ?: org.json.JSONArray())
+            }
+        }
+        return purchases
     }
 
     fun currentContractorId(): String {
