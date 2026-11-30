@@ -135,7 +135,9 @@ class PortalActivity : ComponentActivity() {
         // Keep the OAuth authorization code inside the same WebView origin so
         // Supabase JS can read its PKCE verifier from WebView localStorage.
         val portal = callback.getQueryParameter("portal")
+            ?: getSharedPreferences("zelpx_native_auth", MODE_PRIVATE).getString("web_oauth_role", "contractor")
         val returnPath = if (portal == "customer") "/" else "/contractor"
+        getSharedPreferences("zelpx_native_auth", MODE_PRIVATE).edit().remove("web_oauth_role").apply()
         return Uri.Builder()
             .scheme("https")
             .authority(ANDROID_PORTAL_HOST)
