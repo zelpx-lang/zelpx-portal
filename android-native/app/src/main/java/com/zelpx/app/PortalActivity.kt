@@ -111,6 +111,23 @@ class PortalActivity : ComponentActivity() {
                     v.loadUrl(normalized.toString())
                     return true
                 }
+                // OAuth must never fall through to the generic external-browser handler.
+                // If a production page starts Supabase OAuth before the native click bridge
+                // catches the button, bring up the native sign-in screen instead.
+                val isSupabaseOAuth = uri.scheme == "https" &&
+                    uri.host?.equals("zsrnjkndgbchfxibxiyd.supabase.co", ignoreCase = true) == true &&
+                    uri.path?.startsWith("/auth/v1/authorize") == true
+                if (isSupabaseOAuth) {
+                    val provider = uri.getQueryParameter("provider")?.lowercase()
+                    if (provider == "google" || provider == "facebook") {
+                        val currentPath = runCatching { Uri.parse(v.url).path.orEmpty() }.getOrDefault("")
+                        val role = if (currentPath.startsWith("/contractor")) "contractor" else "customer"
+                        startActivity(Intent(this@PortalActivity, MainActivity::class.java)
+                            .putExtra("native_auth_role", role)
+                            .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
+                    }
+                    return true
+                }
                 if (uri.scheme == "https" && isZelpxPortalHost(uri.host)) return false
                 if (uri.scheme in listOf("https", "http", "mailto", "tel")) {
                     runCatching { startActivity(Intent(Intent.ACTION_VIEW, uri)) }
