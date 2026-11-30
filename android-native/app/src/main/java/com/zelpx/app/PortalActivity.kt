@@ -351,6 +351,43 @@ class PortalActivity : ComponentActivity() {
                 v?.evaluateJavascript("(function(){if(window.__zelpxFcmSessionBridge)return;window.__zelpxFcmSessionBridge=true;var tries=0;function bind(){var db=window.zelpxDb;if(!db||!db.auth){if(++tries<80)setTimeout(bind,250);return;}function send(session){if(!session||!session.access_token||!window.ZELPXNativeSignIn)return;var role=/customer/i.test(location.pathname)?'customer':'contractor';window.ZELPXNativeSignIn.registerPushSession(session.access_token,role);}db.auth.getSession().then(function(r){send(r&&r.data&&r.data.session);}).catch(function(){});db.auth.onAuthStateChange(function(event,session){if(session)send(session);});}bind();})();", null)
                 v?.evaluateJavascript("(function(){window.ZELPXAppSettings={openAppSettings:function(){if(window.ZELPXNativeSignIn)window.ZELPXNativeSignIn.openAppSettings();},isSoundEnabled:function(){return !window.ZELPXNativeSignIn||window.ZELPXNativeSignIn.isSoundEnabled();}};})();", null)
                 v?.let { bindNativeSettingsButton(it) }
+                // Android home: horizontal swipe advances between main page sections.
+                if (runCatching { Uri.parse(url).path in listOf("/", "/index.html") }.getOrDefault(false)) {
+                    v?.evaluateJavascript("""
+                        (function(){
+                          if(window.__zelpxNativeHomeSwipeBound)return;
+                          window.__zelpxNativeHomeSwipeBound=true;
+                          var ids=['services','how','why','who','faq'];
+                          var sx=0,sy=0;
+                          function current(){
+                            var best=0,dist=Infinity;
+                            var marker=window.innerHeight*.35;
+                            ids.forEach(function(id,i){
+                              var el=document.getElementById(id);if(!el)return;
+                              var d=Math.abs(el.getBoundingClientRect().top-marker);
+                              if(d<dist){dist=d;best=i;}
+                            });
+                            return best;
+                          }
+                          document.addEventListener('touchstart',function(e){
+                            if(!e.touches||e.touches.length!==1)return;
+                            var t=e.target;
+                            if(t&&t.closest&&t.closest('input,textarea,select,button,a,[contenteditable="true"],.service-grid,.service-cards')){sx=0;return;}
+                            sx=e.touches[0].clientX;sy=e.touches[0].clientY;
+                          },{passive:true,capture:true});
+                          document.addEventListener('touchend',function(e){
+                            if(!sx||!e.changedTouches||!e.changedTouches.length)return;
+                            var dx=e.changedTouches[0].clientX-sx;
+                            var dy=e.changedTouches[0].clientY-sy;sx=0;
+                            if(Math.abs(dx)<75||Math.abs(dx)<Math.abs(dy)*1.3)return;
+                            var next=current()+(dx<0?1:-1);
+                            if(next<0||next>=ids.length)return;
+                            var target=document.getElementById(ids[next]);
+                            if(target)target.scrollIntoView({behavior:'smooth',block:'start'});
+                          },{passive:true,capture:true});
+                        })();
+                    """.trimIndent(), null)
+                }
                 // Native Android only: allow horizontal swipes between the contractor's
                 // three bottom sections without interfering with vertical page scrolling.
                 if (runCatching { Uri.parse(url).path?.startsWith("/contractor") == true }.getOrDefault(false)) {
