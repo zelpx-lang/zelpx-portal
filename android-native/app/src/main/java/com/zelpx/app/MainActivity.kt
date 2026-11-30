@@ -65,7 +65,7 @@ class MainActivity : ComponentActivity() {
         // The Android app opens the exact website homepage in WebView.
         // Native Compose screens are not used as substitutes for the browser UI.
         if (savedInstanceState == null && intent.data == null && intent.getStringExtra("native_auth_role") == null) {
-            startActivity(Intent(this, PortalActivity::class.java).putExtra("path", "/"))
+            startActivity(Intent(this, PortalActivity::class.java).putExtra("path", intent.getStringExtra("zelpx_notification_path") ?: "/"))
             finish()
             return
         }
@@ -2130,4 +2130,13 @@ private fun NativeContractorRegistration(
             }
         }
     }
+    override fun onNewIntent(newIntent: Intent) {
+        super.onNewIntent(newIntent)
+        setIntent(newIntent)
+        val notificationPath = newIntent.getStringExtra("zelpx_notification_path") ?: return
+        startActivity(Intent(this, PortalActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            .putExtra("path", notificationPath))
+    }
+
 }
