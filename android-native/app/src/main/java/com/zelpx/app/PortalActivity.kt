@@ -331,6 +331,10 @@ class PortalActivity : ComponentActivity() {
                 super.onReceivedError(v, request, error)
                 if (request?.isForMainFrame == true) {
                     progress?.visibility = View.GONE
+                // Android-only: hide the unfinished legal-draft warning on the Legal & Policies page.
+                if (runCatching { Uri.parse(url).path?.trimEnd('/') in listOf("/legal", "/legal.html") }.getOrDefault(false)) {
+                    v?.evaluateJavascript("(function(){document.querySelectorAll('.notice').forEach(function(el){if((el.innerText||el.textContent||'').includes('Policy drafts'))el.remove();});})();", null)
+                }
                     val message = error?.description?.toString()?.take(180) ?: "Unknown connection error"
                     val safeMessage = message.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
                     v?.loadDataWithBaseURL(
