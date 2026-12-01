@@ -2,10 +2,7 @@ package com.zelpx.app
 
 import android.annotation.SuppressLint
 import android.Manifest
-import android.app.AlertDialog
 import android.content.pm.PackageManager
-import android.media.AudioManager
-import android.media.ToneGenerator
 import android.os.Build
 import android.content.Intent
 import android.net.Uri
@@ -22,8 +19,6 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
 import android.widget.ProgressBar
-import android.widget.Button
-import android.view.Gravity
 import androidx.activity.ComponentActivity
 import androidx.browser.customtabs.CustomTabsIntent
 import java.util.concurrent.Executors
@@ -34,20 +29,11 @@ private const val ANDROID_PORTAL_BASE = "https://$ANDROID_PORTAL_HOST"
 class PortalActivity : ComponentActivity() {
     private inner class NativeSignInBridge {
         @JavascriptInterface
-        fun openAppSettings() {
-            runOnUiThread { showAppSettings() }
-        }
-
-        @JavascriptInterface
         fun registerPushSession(accessToken: String, role: String) {
             if (role !in setOf("customer", "contractor")) return
             registerZelpxFcmToken(this@PortalActivity, accessToken, role)
         }
 
-        @JavascriptInterface
-        fun isSoundEnabled(): Boolean {
-            return getSharedPreferences("zelpx_app_settings", MODE_PRIVATE).getBoolean("sound_alerts", true)
-        }
         @JavascriptInterface
         fun startOAuth(provider: String, role: String) {
             if (provider !in setOf("google", "facebook") || role !in setOf("customer", "contractor")) return
@@ -95,68 +81,6 @@ class PortalActivity : ComponentActivity() {
 
     private val authIo = Executors.newSingleThreadExecutor()
     private val authRepository by lazy { NativeAuthRepository(this) }
-
-    private fun showAppSettings() {
-        val prefs = getSharedPreferences("zelpx_app_settings", MODE_PRIVATE)
-        val options = arrayOf("Sound alerts", "Background notifications")
-        val checked = booleanArrayOf(
-            prefs.getBoolean("sound_alerts", true),
-            prefs.getBoolean("background_notifications", true)
-        )
-        val dialog = AlertDialog.Builder(this)
-            .setTitle("ZELPX Settings")
-            .setMultiChoiceItems(options, checked) { _, which, enabled ->
-                if (which == 0) {
-                    prefs.edit().putBoolean("sound_alerts", enabled).apply()
-                } else {
-                    prefs.edit().putBoolean("background_notifications", enabled).apply()
-                    if (enabled && Build.VERSION.SDK_INT >= 33 &&
-                        checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-                        requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 7301)
-                    }
-                }
-            }
-            .setNeutralButton("Test sound") { _, _ ->
-                runCatching {
-                    val tone = ToneGenerator(AudioManager.STREAM_NOTIFICATION, 80)
-                    tone.startTone(ToneGenerator.TONE_PROP_BEEP, 250)
-                    tone.release()
-                }
-            }
-            .setPositiveButton("Done", null)
-            .create()
-        dialog.setOnShowListener {
-            dialog.getButton(AlertDialog.BUTTON_POSITIVE)?.setTextColor(android.graphics.Color.rgb(201, 91, 43))
-            dialog.getButton(AlertDialog.BUTTON_NEUTRAL)?.setTextColor(android.graphics.Color.rgb(201, 91, 43))
-        }
-        dialog.show()
-    }
-
-    private fun bindNativeSettingsButton(view: WebView) {
-        val script = """
-            (function(){
-              if(window.__zelpxNativeSettingsBound)return;
-              window.__zelpxNativeSettingsBound=true;
-              document.addEventListener('click',function(event){
-                var button=event.target&&event.target.closest('#settingsBtn,[data-native-settings]');
-                if(!button)return;
-                if(window.ZELPXAppSettings&&window.ZELPXAppSettings.openAppSettings){
-                  event.preventDefault();event.stopImmediatePropagation();
-                  window.ZELPXAppSettings.openAppSettings();
-                }
-              },true);
-              var oldSound=window.playIncomingChatSound;
-              if(typeof oldSound==='function'&&!oldSound.__zelpxWrapped){
-                var wrapped=function(){
-                  try{if(window.ZELPXAppSettings&&!window.ZELPXAppSettings.isSoundEnabled())return;}catch(e){}
-                  return oldSound.apply(this,arguments);
-                };
-                wrapped.__zelpxWrapped=true;window.playIncomingChatSound=wrapped;
-              }
-            })();
-        """.trimIndent()
-        view.evaluateJavascript(script, null)
-    }
 
     private fun startNativeOAuth(provider: String, role: String) {
         if (oauthInProgress) return
@@ -271,36 +195,32 @@ class PortalActivity : ComponentActivity() {
         root.addView(bar, FrameLayout.LayoutParams(-1, 4))
         val view = WebView(this)
         web = view
-        // Android-only history gestures: swipe right = Back, swipe left = Forward.
-        // Keep vertical scrolling and normal taps untouched.
+        // Android-only navigation: swipe right from a dashboard to Home;
+        // swipe left from Home to the last-used customer/contractor dashboard.
         var swipeDownX = 0f
         var swipeDownY = 0f
-        var historySwipeHandled = false
-        val swipeThreshold = 88f * resources.displayMetrics.density
-        view.setOnTouchListener { touchedView, event ->
+        val swipeThreshold = 72f * resources.displayMetrics.density
+        view.setOnTouchListener { _, event ->
             when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
                     swipeDownX = event.x
                     swipeDownY = event.y
-                    historySwipeHandled = false
                 }
                 MotionEvent.ACTION_UP -> {
-                    if (!historySwipeHandled) {
-                        val dx = event.x - swipeDownX
-                        val dy = event.y - swipeDownY
-                        if (kotlin.math.abs(dx) >= swipeThreshold && kotlin.math.abs(dx) > kotlin.math.abs(dy) * 1.35f) {
-                            val browser = web
-                            if (dx > 0 && browser?.canGoBack() == true) {
-                                browser.goBack()
-                                historySwipeHandled = true
-                            } else if (dx < 0 && browser?.canGoForward() == true) {
-                                browser.goForward()
-                                historySwipeHandled = true
-                            }
+                    val dx = event.x - swipeDownX
+                    val dy = event.y - swipeDownY
+                    if (kotlin.math.abs(dx) >= swipeThreshold &&
+                        kotlin.math.abs(dx) > kotlin.math.abs(dy) * 1.25f) {
+                        val current = runCatching { Uri.parse(web?.url).path.orEmpty() }.getOrDefault("")
+                        val prefs = getSharedPreferences("zelpx_navigation", MODE_PRIVATE)
+                        val lastPortal = prefs.getString("last_portal_path", "/customer") ?: "/customer"
+                        if (dx > 0 && (current.startsWith("/customer") || current.startsWith("/contractor"))) {
+                            web?.loadUrl(ANDROID_PORTAL_BASE + "/")
+                        } else if (dx < 0 && (current.isBlank() || current == "/")) {
+                            web?.loadUrl(ANDROID_PORTAL_BASE + lastPortal)
                         }
                     }
                 }
-                MotionEvent.ACTION_CANCEL -> historySwipeHandled = false
             }
             false
         }
@@ -389,8 +309,6 @@ class PortalActivity : ComponentActivity() {
                 // form. Both social buttons now start the same Supabase PKCE flow.
                 v?.evaluateJavascript("(function(){if(window.__zelpxNativeSocialBound)return;window.__zelpxNativeSocialBound=true;window.ZELPXNativeOAuthResult=function(m){if(!m){var e=document.getElementById('zelpxNativeAuthError');if(e)e.remove();window.__zelpxNativeAuthReloadPending=true;setTimeout(function(){if(window.__zelpxNativeAuthReloadPending){window.__zelpxNativeAuthReloadPending=false;window.location.reload();}},750);return;}if(window.ZELPXNativeSignIn)window.ZELPXNativeSignIn.onOAuthError();var e=document.getElementById('zelpxNativeAuthError');if(!e){e=document.createElement('div');e.id='zelpxNativeAuthError';e.style.cssText='margin:12px 0;padding:10px;border-radius:8px;background:#fff0e9;color:#8b3218;font:14px Arial';(document.querySelector('form')||document.body).prepend(e);}e.textContent=m;};document.addEventListener('click',function(e){var b=e.target&&e.target.closest('#contractorGoogleSignInButton,#contractorFacebookSignInButton,#googleSignInButton,#facebookSignInButton');if(!b)return;var id=b.id;var provider=id.toLowerCase().indexOf('facebook')>=0?'facebook':'google';var role=id.indexOf('contractor')===0?'contractor':'customer';if(window.ZELPXNativeSignIn&&window.ZELPXNativeSignIn.startOAuth){e.preventDefault();e.stopImmediatePropagation();window.ZELPXNativeSignIn.startOAuth(provider,role);}},true);})();", null)
                 v?.evaluateJavascript("(function(){if(window.__zelpxFcmSessionBridge)return;window.__zelpxFcmSessionBridge=true;var tries=0;function bind(){var db=window.zelpxDb;if(!db||!db.auth){if(++tries<80)setTimeout(bind,250);return;}function send(session){if(!session||!session.access_token||!window.ZELPXNativeSignIn)return;var role=/customer/i.test(location.pathname)?'customer':'contractor';window.ZELPXNativeSignIn.registerPushSession(session.access_token,role);}db.auth.getSession().then(function(r){send(r&&r.data&&r.data.session);}).catch(function(){});db.auth.onAuthStateChange(function(event,session){if(session)send(session);});}bind();})();", null)
-                v?.evaluateJavascript("(function(){window.ZELPXAppSettings={openAppSettings:function(){if(window.ZELPXNativeSignIn)window.ZELPXNativeSignIn.openAppSettings();},isSoundEnabled:function(){return !window.ZELPXNativeSignIn||window.ZELPXNativeSignIn.isSoundEnabled();}};})();", null)
-                v?.let { bindNativeSettingsButton(it) }
                 // Reinforce mobile hamburger navigation inside Android WebView.
                 v?.evaluateJavascript("(function(){var b=document.getElementById('burger'),m=document.getElementById('menu');if(!b||!m||b.dataset.zelpxNativeMenu==='1')return;b.dataset.zelpxNativeMenu='1';function show(open){m.hidden=!open;m.style.display=open?'grid':'none';m.style.zIndex='2000';m.style.position='absolute';m.style.top='100%';m.style.right='15px';m.style.left='15px';m.style.width='auto';b.setAttribute('aria-expanded',String(open));}b.addEventListener('click',function(e){e.preventDefault();e.stopImmediatePropagation();show(m.hidden);},true);m.addEventListener('click',function(e){if(e.target&&e.target.closest('a'))show(false);},true);})();", null)
                 val callback = pendingOAuthCallback
@@ -398,8 +316,14 @@ class PortalActivity : ComponentActivity() {
                     pendingOAuthCallback = null
                     completeOAuthCallback(callback)
                 }
-                val host = runCatching { Uri.parse(url).host?.lowercase() }.getOrNull()
+                val finishedUri = runCatching { Uri.parse(url) }.getOrNull()
+                val host = finishedUri?.host?.lowercase()
                 if (host == ANDROID_PORTAL_HOST) {
+                    val finishedPath = finishedUri.path.orEmpty()
+                    if (finishedPath.startsWith("/customer") || finishedPath.startsWith("/contractor")) {
+                        getSharedPreferences("zelpx_navigation", MODE_PRIVATE).edit()
+                            .putString("last_portal_path", finishedPath).apply()
+                    }
                     val accessToken = intent.getStringExtra("access_token")
                     val refreshToken = intent.getStringExtra("refresh_token")
                     // Session installation is completed before navigation in onSessionInstalled().
@@ -412,26 +336,6 @@ class PortalActivity : ComponentActivity() {
             override fun onProgressChanged(v: WebView?, value: Int) { bar.progress = value; bar.visibility = if (value >= 100) View.GONE else View.VISIBLE }
         }
         root.addView(view, FrameLayout.LayoutParams(-1, -1))
-        // Native-only Settings shortcut stays available on every app screen.
-        val settingsButton = Button(this).apply {
-            text = "Settings"
-            isAllCaps = false
-            textSize = 13f
-            setTextColor(android.graphics.Color.WHITE)
-            backgroundTintList = android.content.res.ColorStateList.valueOf(android.graphics.Color.rgb(243, 107, 56))
-            setPadding((14 * resources.displayMetrics.density).toInt(), 0, (14 * resources.displayMetrics.density).toInt(), 0)
-            elevation = 8f * resources.displayMetrics.density
-            setOnClickListener { showAppSettings() }
-        }
-        val settingsParams = FrameLayout.LayoutParams(
-            FrameLayout.LayoutParams.WRAP_CONTENT,
-            (44 * resources.displayMetrics.density).toInt(),
-            Gravity.TOP or Gravity.END
-        ).apply {
-            topMargin = (10 * resources.displayMetrics.density).toInt()
-            marginEnd = (12 * resources.displayMetrics.density).toInt()
-        }
-        root.addView(settingsButton, settingsParams)
         setContentView(root)
         view.loadUrl(initialUrl)
     }
