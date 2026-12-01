@@ -2008,27 +2008,27 @@ html.zelpx-maintenance-check body{visibility:hidden!important}
               const title=document.createElement("h3"); title.textContent=labelText; title.style.marginTop="0";
               const choices=document.createElement("div"); choices.style.cssText="display:grid;gap:9px;";
               const current=wrap.dataset.selectedValue || "";
-              // All options in this question must share one radio-group name.
-              // Clicking the currently selected option again clears it.
-              const radioGroupName="choice_"+(window.crypto?.randomUUID?.() || Math.random().toString(36).slice(2));
+              // Use a square, tappable checkbox. This question remains single-choice:
+              // choosing a new answer clears the previous one; tapping it again unchecks it.
               values.forEach(value=>{
                 const row=document.createElement("label");
-                row.style.cssText="display:flex;align-items:center;gap:12px;padding:12px;border:1px solid var(--customer-line);border-radius:12px;";
-                const radio=document.createElement("input");
-                radio.type="radio"; radio.name=radioGroupName; radio.value=value; radio.checked=current===value;
-                radio.style.cssText="width:21px;height:21px;min-width:21px;accent-color:var(--customer-orange);";
-                radio.addEventListener("click",event=>{
-                  if(radio.checked){
-                    event.preventDefault();
-                    radio.checked=false;
+                row.style.cssText="display:flex;align-items:center;gap:12px;padding:12px;border:1px solid var(--customer-line);border-radius:12px;cursor:pointer;";
+                const checkbox=document.createElement("input");
+                checkbox.type="checkbox"; checkbox.value=value; checkbox.checked=current===value;
+                checkbox.style.cssText="width:22px;height:22px;min-width:22px;accent-color:var(--customer-orange);cursor:pointer;";
+                checkbox.addEventListener("change",()=>{
+                  if(checkbox.checked){
+                    choices.querySelectorAll('input[type="checkbox"]').forEach(other=>{
+                      if(other!==checkbox) other.checked=false;
+                    });
                   }
                 });
-                row.append(radio,document.createTextNode(value)); choices.append(row);
+                row.append(checkbox,document.createTextNode(value)); choices.append(row);
               });
               const actions=document.createElement("div"); actions.style.cssText="display:flex;gap:10px;margin-top:18px;";
               const done=document.createElement("button"); done.type="button"; done.textContent="Done"; done.style.flex="1";
               done.addEventListener("click",()=>{
-                const picked=choices.querySelector('input[type="radio"]:checked');
+                const picked=choices.querySelector('input[type="checkbox"]:checked');
                 wrap.dataset.selectedValue=picked?picked.value:"";
                 trigger.textContent=wrap.dataset.selectedValue || "Select / not sure";
                 overlay.remove();
