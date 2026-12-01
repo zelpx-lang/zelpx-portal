@@ -3,6 +3,13 @@ plugins {
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
 }
+
+val productionKeystorePath = System.getenv("ANDROID_KEYSTORE_PATH")
+val productionSigningAvailable = !productionKeystorePath.isNullOrBlank() &&
+    !System.getenv("ANDROID_KEYSTORE_PASSWORD").isNullOrBlank() &&
+    !System.getenv("ANDROID_KEY_ALIAS").isNullOrBlank() &&
+    !System.getenv("ANDROID_KEY_PASSWORD").isNullOrBlank()
+
 android {
     namespace = "com.zelpx.app"
     compileSdk = 36
@@ -10,12 +17,12 @@ android {
         applicationId = "com.zelpx.mobile"
         minSdk = 24
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0.0"
+        // Existing Play/TWA package has versionCode 4. The native replacement
+        // must be a higher version to install as an update over that app.
+        versionCode = 5
+        versionName = "1.0.4"
     }
 
-    // Pin the CI debug APK to the same keystore on every run. This prevents
-    // Facebook Android Key Hash from changing between debug builds.
     signingConfigs {
         getByName("debug") {
             storeFile = file(System.getProperty("user.home") + "/.android/debug.keystore")
@@ -23,12 +30,26 @@ android {
             keyAlias = "androiddebugkey"
             keyPassword = "android"
         }
+        create("production") {
+            if (productionSigningAvailable) {
+                storeFile = file(productionKeystorePath!!)
+                storePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("ANDROID_KEY_ALIAS")
+                keyPassword = System.getenv("ANDROID_KEY_PASSWORD")
+            }
+        }
     }
     buildTypes {
         getByName("release") {
             isMinifyEnabled = true
             isShrinkResources = true
-            signingConfig = signingConfigs.getByName("debug")
+            // PR validation can still build with the fixed debug key. Push builds
+            // with the existing Play upload keystore produce installable updates.
+            signingConfig = if (productionSigningAvailable) {
+                signingConfigs.getByName("production")
+            } else {
+                signingConfigs.getByName("debug")
+            }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
