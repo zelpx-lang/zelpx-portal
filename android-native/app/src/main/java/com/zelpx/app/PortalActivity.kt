@@ -22,6 +22,8 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
 import android.widget.ProgressBar
+import android.widget.Button
+import android.view.Gravity
 import androidx.activity.ComponentActivity
 import androidx.browser.customtabs.CustomTabsIntent
 import java.util.concurrent.Executors
@@ -410,6 +412,26 @@ class PortalActivity : ComponentActivity() {
             override fun onProgressChanged(v: WebView?, value: Int) { bar.progress = value; bar.visibility = if (value >= 100) View.GONE else View.VISIBLE }
         }
         root.addView(view, FrameLayout.LayoutParams(-1, -1))
+        // Native-only Settings shortcut stays available on every app screen.
+        val settingsButton = Button(this).apply {
+            text = "Settings"
+            isAllCaps = false
+            textSize = 13f
+            setTextColor(android.graphics.Color.WHITE)
+            backgroundTintList = android.content.res.ColorStateList.valueOf(android.graphics.Color.rgb(243, 107, 56))
+            setPadding((14 * resources.displayMetrics.density).toInt(), 0, (14 * resources.displayMetrics.density).toInt(), 0)
+            elevation = 8f * resources.displayMetrics.density
+            setOnClickListener { showAppSettings() }
+        }
+        val settingsParams = FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.WRAP_CONTENT,
+            (44 * resources.displayMetrics.density).toInt(),
+            Gravity.TOP or Gravity.END
+        ).apply {
+            topMargin = (10 * resources.displayMetrics.density).toInt()
+            marginEnd = (12 * resources.displayMetrics.density).toInt()
+        }
+        root.addView(settingsButton, settingsParams)
         setContentView(root)
         view.loadUrl(initialUrl)
     }
