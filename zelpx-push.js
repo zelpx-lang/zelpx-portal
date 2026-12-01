@@ -1,6 +1,6 @@
 (() => {
   "use strict";
-  const VAPID_PUBLIC_KEY = "BClS3p1rqgYSceDWth12YNbU-ptxCU_nw-ZWX_zLaZv-2cr8Y7Mn7B97j5szad49e1unuvIvbl_F_E-DE3fG8J4";
+  const VAPID_PUBLIC_KEY = "BDg8nl8YDU3tiBIVpdTBWYmRR4XDz_2t09FREFgkMzEPXJ9xalUg84ndy5vyNqKQ3xLmn9NR8jOZRV4ZEKymui0";
   const PUSH_STATE_KEY = "zelpx_push_enabled_v1";
   function rememberPushEnabled(kind, id) {
     try {
