@@ -19,8 +19,8 @@ android {
         targetSdk = 36
         // Existing Play/TWA package has versionCode 4. The native replacement
         // must be a higher version to install as an update over that app.
-        versionCode = 8
-        versionName = "1.0.7"
+        versionCode = 9
+        versionName = "1.0.8"
     }
 
     signingConfigs {
