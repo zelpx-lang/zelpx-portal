@@ -1017,4 +1017,13 @@ m.addEventListener("click",e=>{if(e.target.closest("a"))set(false);});
 document.addEventListener("click",e=>{if(!m.hidden&&!e.target.closest("#menu"))set(false);});
 addEventListener("keydown",e=>{if(e.key==="Escape"&&!m.hidden){set(false);b.focus();}});})();
 </script>
+<!-- Android app only: keep the clearer "Two sides. One clear process" cards and avoid repeating the same homeowner/pro lists below. Browser website remains unchanged. -->
+<script>
+if (navigator.userAgent.includes("ZELPX-Android/NativeShell")) {
+  document.documentElement.classList.add("zelpx-native-shell");
+}
+</script>
+<style>
+.zelpx-native-shell #who > .wrap > .two { display: none !important; }
+</style>
 </body></html>
