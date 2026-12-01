@@ -5,6 +5,8 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Intent
 import android.os.Build
+import android.media.AudioAttributes
+import android.provider.Settings
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.google.firebase.messaging.FirebaseMessagingService
@@ -32,12 +34,22 @@ class ZelpxFirebaseMessagingService : FirebaseMessagingService() {
             this, (message.data["message_id"] ?: System.currentTimeMillis().toString()).hashCode(),
             openApp, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        val channelId = "zelpx_messages"
+        val soundEnabled = getSharedPreferences("zelpx_app_settings", MODE_PRIVATE)
+            .getBoolean("sound_alerts", true)
+        val channelId = if (soundEnabled) "zelpx_messages_sound" else "zelpx_messages_silent"
         val manager = getSystemService(NotificationManager::class.java)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            manager.createNotificationChannel(
-                NotificationChannel(channelId, "Chat messages", NotificationManager.IMPORTANCE_HIGH)
-            )
+            val channel = NotificationChannel(channelId, "Chat messages", NotificationManager.IMPORTANCE_HIGH)
+            val audioAttributes = AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                .build()
+            if (soundEnabled) {
+                channel.setSound(Settings.System.DEFAULT_NOTIFICATION_URI, audioAttributes)
+            } else {
+                channel.setSound(null, null)
+            }
+            manager.createNotificationChannel(channel)
         }
         val notification = NotificationCompat.Builder(this, channelId)
             .setSmallIcon(android.R.drawable.ic_dialog_email)
@@ -45,6 +57,7 @@ class ZelpxFirebaseMessagingService : FirebaseMessagingService() {
             .setContentText(body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setSilent(!soundEnabled)
             .setCategory(NotificationCompat.CATEGORY_MESSAGE)
             .setAutoCancel(true)
             .setContentIntent(pendingIntent)
