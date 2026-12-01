@@ -2900,8 +2900,8 @@ panel.innerHTML = '<h2 style="margin:0 0 8px;font-size:26px;line-height:1.2;colo
       // Quietly initialize sound and push while the contractor opens the chat.
       try { const AudioCtx = window.AudioContext || window.webkitAudioContext; if (AudioCtx) { chatSoundContext ||= new AudioCtx(); chatSoundContext.resume().catch(() => {}); } } catch (_) {}
       // Refresh an already-authorized subscription on every chat open; never prompt without a user tap.
-      try { if (Notification.permission === "granted" && typeof window.ZELPXRefreshPushForConversation === "function") await window.ZELPXRefreshPushForConversation(db, conversationId, "contractor"); }
-      catch (e) { pushStatus.textContent = "Notifications need attention: " + (e.message || "subscription refresh failed"); pushStatus.style.color = "#b42318"; }
+      try { if ("Notification" in window && Notification.permission === "granted" && typeof window.ZELPXRefreshPushForConversation === "function") await window.ZELPXRefreshPushForConversation(db, conversationId, "contractor"); }
+      catch (e) { status.textContent = "Chat is open. Notifications need attention: " + (e.message || "subscription refresh failed"); status.style.color = "#b42318"; }
       await refreshMessages();
       const chatActions = document.createElement("div");
       chatActions.style.display = "flex"; chatActions.style.flexWrap = "wrap"; chatActions.style.gap = "8px"; chatActions.style.alignItems = "center"; chatActions.style.marginTop = "10px";
