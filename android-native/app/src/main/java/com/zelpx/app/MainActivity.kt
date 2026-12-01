@@ -58,6 +58,15 @@ class MainActivity : ComponentActivity() {
         if (handler != null) handler(paid) else pendingPaymentReturn = paid
     }
 
+    private fun notificationPathFrom(source: Intent): String? {
+        source.getStringExtra("zelpx_notification_path")?.takeIf { it.startsWith("/") }?.let { return it }
+        if (source.getStringExtra("type") != "new_message") return null
+        val role = getSharedPreferences("zelpx_fcm", MODE_PRIVATE).getString("role", "contractor")
+        val route = if (role == "customer") "/customer" else "/contractor.html"
+        val leadId = source.getStringExtra("lead_id")
+        return if (!leadId.isNullOrBlank()) "$route?open_lead=$leadId" else route
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         auth = NativeAuthRepository(this)
@@ -65,7 +74,7 @@ class MainActivity : ComponentActivity() {
         // The Android app opens the exact website homepage in WebView.
         // Native Compose screens are not used as substitutes for the browser UI.
         if (savedInstanceState == null && intent.data == null && intent.getStringExtra("native_auth_role") == null) {
-            startActivity(Intent(this, PortalActivity::class.java).putExtra("path", "/"))
+            startActivity(Intent(this, PortalActivity::class.java).putExtra("path", notificationPathFrom(intent) ?: "/"))
             finish()
             return
         }
@@ -265,6 +274,12 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(newIntent: android.content.Intent) {
         super.onNewIntent(newIntent)
         setIntent(newIntent)
+        notificationPathFrom(newIntent)?.let { path ->
+            startActivity(Intent(this, PortalActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                .putExtra("path", path))
+            return
+        }
         newIntent.data?.let { uri ->
             if (uri.scheme == "com.zelpx.mobile" && uri.host == "auth") {
                 val handler = oauthCallbackHandler

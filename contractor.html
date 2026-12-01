@@ -1497,8 +1497,12 @@ html.zelpx-maintenance-check body{visibility:hidden!important}
     // rather than waiting for every profile/settings query to finish.
     $("welcomeTitle").textContent = "Contractor dashboard";
     $("accountLine").textContent = user.email || "";
-    hide($("authView")); hide($("oauthReturnLoading")); show($("appView")); show($("topUser"));
+    const isAndroidNative = navigator.userAgent.includes("ZELPX-Android/NativeShell");
+    hide($("authView"));
+    if (isAndroidNative) { show($("oauthReturnLoading")); hide($("appView")); hide($("topUser")); }
+    else { hide($("oauthReturnLoading")); show($("appView")); show($("topUser")); }
     await loadAccount(roleProfile);
+    if (isAndroidNative) { hide($("oauthReturnLoading")); show($("appView")); show($("topUser")); }
     if (!isAdmin && currentContractor) {
       try {
         await syncSignupContractorDocuments(user);

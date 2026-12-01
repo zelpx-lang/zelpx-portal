@@ -3,6 +3,13 @@ plugins {
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
 }
+
+val productionKeystorePath = System.getenv("ANDROID_KEYSTORE_PATH")
+val productionSigningAvailable = !productionKeystorePath.isNullOrBlank() &&
+    !System.getenv("ANDROID_KEYSTORE_PASSWORD").isNullOrBlank() &&
+    !System.getenv("ANDROID_KEY_ALIAS").isNullOrBlank() &&
+    !System.getenv("ANDROID_KEY_PASSWORD").isNullOrBlank()
+
 android {
     namespace = "com.zelpx.app"
     compileSdk = 36
@@ -10,12 +17,10 @@ android {
         applicationId = "com.zelpx.mobile"
         minSdk = 24
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 10
+        versionName = "1.0.9"
     }
 
-    // Pin the CI debug APK to the same keystore on every run. This prevents
-    // Facebook Android Key Hash from changing between debug builds.
     signingConfigs {
         getByName("debug") {
             storeFile = file(System.getProperty("user.home") + "/.android/debug.keystore")
@@ -23,12 +28,24 @@ android {
             keyAlias = "androiddebugkey"
             keyPassword = "android"
         }
+        create("production") {
+            if (productionSigningAvailable) {
+                storeFile = file(productionKeystorePath!!)
+                storePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("ANDROID_KEY_ALIAS")
+                keyPassword = System.getenv("ANDROID_KEY_PASSWORD")
+            }
+        }
     }
     buildTypes {
         getByName("release") {
             isMinifyEnabled = true
             isShrinkResources = true
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = if (productionSigningAvailable) {
+                signingConfigs.getByName("production")
+            } else {
+                signingConfigs.getByName("debug")
+            }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -59,4 +76,6 @@ dependencies {
     implementation("com.facebook.android:facebook-login:19.0.1")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("com.stripe:stripe-android:22.8.1")
+    implementation(platform("com.google.firebase:firebase-bom:35.2.0"))
+    implementation("com.google.firebase:firebase-messaging")
 }

@@ -1,7 +1,7 @@
 name: ZELPX Android release build
 on:
   push:
-    branches: [main, native-android-foundation, android-single-app, android-native-full-app, android/voice-background-alerts, fix/android-oauth-webview-return, fix/android-google-supabase-pkce]
+    branches: [main, native-android-foundation, android-single-app, android-native-full-app, android/voice-background-alerts, android/messenger-chat-push, fix/android-oauth-webview-return, fix/android-google-supabase-pkce]
     paths:
       - "android-native/**"
       - "contractor.html"
@@ -31,30 +31,48 @@ jobs:
           mkdir -p "$HOME/.android"
           base64 --decode android-native/ci/debug.keystore.b64 > "$HOME/.android/debug.keystore"
           chmod 600 "$HOME/.android/debug.keystore"
-      - name: Assemble optimized ZELPX release APK and Android App Bundle
+      - name: Restore production signing key when configured
+        shell: bash
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: android
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [[ -n "$KEYSTORE_B64" && -n "$KEYSTORE_PASSWORD" && -n "$KEY_PASSWORD" ]]; then
+            printf '%s' "$KEYSTORE_B64" | base64 --decode > "$GITHUB_WORKSPACE/android-native/ci/production.keystore"
+            chmod 600 "$GITHUB_WORKSPACE/android-native/ci/production.keystore"
+            keytool -list -keystore "$GITHUB_WORKSPACE/android-native/ci/production.keystore" -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" >/dev/null
+            {
+              echo "ANDROID_KEYSTORE_PATH=$GITHUB_WORKSPACE/android-native/ci/production.keystore"
+              echo "ANDROID_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD"
+              echo "ANDROID_KEY_ALIAS=$KEY_ALIAS"
+              echo "ANDROID_KEY_PASSWORD=$KEY_PASSWORD"
+            } >> "$GITHUB_ENV"
+            echo "Production signing key is configured."
+          else
+            echo "Production signing secrets are not configured; this run will use the CI debug key."
+          fi
+      - name: Assemble ZELPX release APK and Android App Bundle
         working-directory: android-native
         run: gradle :app:assembleRelease :app:bundleRelease
-      - name: Print Facebook Android key hash from the actual APK
+      - name: Verify APK signature and print Facebook Android key hash
         working-directory: android-native
         run: |
           APK="app/build/outputs/apk/release/app-release.apk"
           APKSIGNER="$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n 1)"
-          echo "APK signing certificate:"
           "$APKSIGNER" verify --print-certs "$APK"
           CERT_OUTPUT="$( "$APKSIGNER" verify --print-certs "$APK" )"
-          SHA1="$(printf '%s\n' "$CERT_OUTPUT" | sed -n 's/.*certificate SHA-1 digest: //p' | head -n 1 | tr -d ':')"
-          if [ -z "$SHA1" ]; then
-            echo "Could not extract SHA-1 certificate digest from APK."
-            printf '%s\n' "$CERT_OUTPUT"
-            exit 1
-          fi
-          echo "APK SHA-1 certificate digest: $SHA1"
+          SHA1="$(printf '%s\\n' "$CERT_OUTPUT" | sed -n 's/.*certificate SHA-1 digest: //p' | head -n 1 | tr -d ':')"
+          test -n "$SHA1"
           echo "FACEBOOK_ANDROID_KEY_HASH:"
           printf '%s' "$SHA1" | xxd -r -p | openssl base64 -A
           echo
       - uses: actions/upload-artifact@v4
         with:
-          name: zelpx-release-test
+          name: zelpx-release-${{ github.run_number }}
           path: |
             android-native/app/build/outputs/apk/release/*.apk
             android-native/app/build/outputs/bundle/release/*.aab
+          if-no-files-found: error
+          retention-days: 30

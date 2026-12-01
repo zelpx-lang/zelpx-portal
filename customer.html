@@ -503,6 +503,19 @@ button:focus-visible,a:focus-visible,[role="button"]:focus-visible{outline:2px s
       .dashboard-home-button { min-width:78px; padding:9px 11px; font-size:13px; }
       .top-logout-button { min-width:78px; padding:9px 10px; font-size:13px; }
     }
+
+    .customer-service-catalog{margin:24px 0 8px;padding:20px;border:1px solid var(--customer-line);border-radius:20px;background:linear-gradient(145deg,#fff8f2,#fffdfa)}
+    .customer-catalog-heading h2{margin:0 0 4px;text-align:left;font-size:22px}
+    .customer-catalog-heading .subtitle{margin:0 0 16px;text-align:left;font-size:14px}
+    .customer-catalog-grid{display:grid;grid-template-columns:1fr;gap:14px}
+    .customer-catalog-group{min-width:0;padding:14px;border:1px solid #eee2d8;border-radius:15px;background:#fff}
+    .customer-catalog-group h3{margin:0 0 10px;color:#8e3b1b;font-size:15px}
+    .customer-catalog-items{display:flex;flex-wrap:wrap;gap:8px}
+    .customer-catalog-items button{width:auto;min-height:38px;margin:0;padding:8px 12px;border:1px solid #f0cdbb;border-radius:999px;background:#fff8f3;color:#4a3024;box-shadow:none;font-size:13px;font-weight:650}
+    .customer-catalog-items button:hover{background:#ffeadf;border-color:#f28b5b;color:#9f3e16;box-shadow:none;transform:none}
+    @media(min-width:700px){.customer-catalog-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    @media(max-width:600px){.customer-service-catalog{padding:15px;margin-top:18px}.customer-catalog-group{padding:12px}.customer-catalog-items{gap:7px}.customer-catalog-items button{font-size:12px;padding:8px 10px}}
+
     .requests-heading h2 { text-align:left; margin:26px 0 4px; }
     .requests-heading .subtitle { text-align:left; margin:0 0 14px; }
     .request-tools {
@@ -869,6 +882,28 @@ html.zelpx-maintenance-check body{visibility:hidden!important}
             <span>View your submitted requests and messages</span>
           </button>
         </div>
+        <section class="customer-service-catalog" aria-labelledby="customerCatalogHeading">
+          <div class="customer-catalog-heading">
+            <div><h2 id="customerCatalogHeading">Explore Our Services</h2><p class="subtitle">Browse services and tap any service to start your request.</p></div>
+          </div>
+          <div class="customer-catalog-grid">
+            <section class="customer-catalog-group"><h3>Remodeling &amp; Construction</h3><div class="customer-catalog-items">
+              <button type="button" data-catalog-service="Bathroom Remodeling">Bathroom Remodeling</button><button type="button" data-catalog-service="Kitchen Remodeling">Kitchen Remodeling</button><button type="button" data-catalog-service="Tile Installation">Tile Installation</button><button type="button" data-catalog-service="Flooring Installation">Flooring Installation</button><button type="button" data-catalog-service="Carpet Installation">Carpet Installation</button><button type="button" data-catalog-service="Drywall &amp; Framing">Drywall &amp; Framing</button><button type="button" data-catalog-service="Concrete &amp; Foundation">Concrete &amp; Foundation</button><button type="button" data-catalog-service="Roofing">Roofing</button><button type="button" data-catalog-service="Gutters">Gutters</button><button type="button" data-catalog-service="Painting">Painting</button><button type="button" data-catalog-service="Doors &amp; Windows">Doors &amp; Windows</button><button type="button" data-catalog-service="Decks &amp; Fences">Decks &amp; Fences</button>
+            </div></section>
+            <section class="customer-catalog-group"><h3>Home Systems</h3><div class="customer-catalog-items">
+              <button type="button" data-catalog-service="Plumbing">Plumbing</button><button type="button" data-catalog-service="Electrical">Electrical</button><button type="button" data-catalog-service="HVAC">HVAC</button><button type="button" data-catalog-service="Water Heater">Water Heater</button><button type="button" data-catalog-service="Appliance Installation">Appliance Installation</button><button type="button" data-catalog-service="Appliance Maintenance">Appliance Maintenance</button><button type="button" data-catalog-service="Carpentry">Carpentry</button><button type="button" data-catalog-service="Garage Door">Garage Door</button><button type="button" data-catalog-service="Insulation">Insulation</button>
+            </div></section>
+            <section class="customer-catalog-group"><h3>Cleaning &amp; Maintenance</h3><div class="customer-catalog-items">
+              <button type="button" data-catalog-service="House Cleaning">House Cleaning</button><button type="button" data-catalog-service="Office Cleaning">Office Cleaning</button><button type="button" data-catalog-service="Basement Cleaning">Basement Cleaning</button><button type="button" data-catalog-service="Deep Cleaning">Deep Cleaning</button><button type="button" data-catalog-service="Move-in / Move-out Cleaning">Move-in / Move-out Cleaning</button><button type="button" data-catalog-service="Post-Construction Cleaning">Post-Construction Cleaning</button><button type="button" data-catalog-service="Window Cleaning">Window Cleaning</button><button type="button" data-catalog-service="Carpet &amp; Upholstery Cleaning">Carpet &amp; Upholstery Cleaning</button><button type="button" data-catalog-service="Pressure Washing">Pressure Washing</button><button type="button" data-catalog-service="Handyman">Handyman</button><button type="button" data-catalog-service="Junk Removal">Junk Removal</button>
+            </div></section>
+            <section class="customer-catalog-group"><h3>Outdoor &amp; Landscaping</h3><div class="customer-catalog-items">
+              <button type="button" data-catalog-service="Landscaping">Landscaping</button><button type="button" data-catalog-service="Artificial Turf Installation">Artificial Turf Installation</button><button type="button" data-catalog-service="Lawn Care">Lawn Care</button><button type="button" data-catalog-service="Tree Service">Tree Service</button><button type="button" data-catalog-service="Irrigation">Irrigation</button><button type="button" data-catalog-service="Snow Removal">Snow Removal</button><button type="button" data-catalog-service="Pool Service">Pool Service</button>
+            </div></section>
+            <section class="customer-catalog-group"><h3>Other Services</h3><div class="customer-catalog-items">
+              <button type="button" data-catalog-service="Moving">Moving</button><button type="button" data-catalog-service="Pest Control">Pest Control</button><button type="button" data-catalog-service="Other">Other</button>
+            </div></section>
+          </div>
+        </section>
       </div>
       
 
@@ -1592,9 +1627,10 @@ html.zelpx-maintenance-check body{visibility:hidden!important}
     async function checkSession(sessionOverride = undefined) {
       const openingScreen = $("zelpxAccountOpening");
       document.documentElement.classList.remove("zelpx-session-check");
+      const isAndroidNative = navigator.userAgent.includes("ZELPX-Android/NativeShell");
       if (openingScreen) {
         openingScreen.classList.add("is-visible");
-        window.setTimeout(() => openingScreen.classList.remove("is-visible"), 2000);
+        if (!isAndroidNative) window.setTimeout(() => openingScreen.classList.remove("is-visible"), 2000);
       }
       let session = sessionOverride;
       if (sessionOverride === undefined) {
@@ -1631,8 +1667,10 @@ html.zelpx-maintenance-check body{visibility:hidden!important}
 
         // Customers and contractors may use the customer portal; their roles are not changed.
         $("accountEmail").textContent = "Email: " + (session.user.email || "");
-            $("authView").classList.add("hidden");
-        $("dashboardView").classList.remove("hidden");
+        if (!isAndroidNative) {
+          $("authView").classList.add("hidden");
+          $("dashboardView").classList.remove("hidden");
+        }
 
         try {
           await loadCustomerProfile(session.user);
@@ -1640,6 +1678,10 @@ html.zelpx-maintenance-check body{visibility:hidden!important}
           showMessage("profileMessage", profileError.message || "Your profile could not be loaded. You can still access your customer dashboard.", "error");
         }
         await loadRequests(session);
+        if (isAndroidNative) {
+          $("authView").classList.add("hidden");
+          $("dashboardView").classList.remove("hidden");
+        }
         startCustomerUnreadPolling();
         if (openingScreen) openingScreen.classList.remove("is-visible");
         // Keep an unsubmitted sphere package draft through login and page refresh.
@@ -3302,6 +3344,19 @@ html.zelpx-maintenance-check body{visibility:hidden!important}
 
       // Return customers directly to the public ZELPX homepage after logout.
       window.location.replace("/");
+    });
+
+    document.querySelectorAll("[data-catalog-service]").forEach(button => {
+      button.addEventListener("click", () => {
+        const service = button.dataset.catalogService;
+        const select = $("serviceType");
+        const option = Array.from(select.options).find(item => item.value === service || item.textContent.trim() === service);
+        if (!option) return;
+        select.value = option.value;
+        select.dispatchEvent(new Event("change", { bubbles: true }));
+        document.querySelector('[data-dashboard-page="service"]')?.click();
+        $("serviceType").scrollIntoView({ behavior: "smooth", block: "center" });
+      });
     });
 
     document.querySelectorAll("[data-dashboard-page]").forEach(button => {
