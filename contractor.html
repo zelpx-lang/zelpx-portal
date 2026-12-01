@@ -761,10 +761,17 @@ html.zelpx-maintenance-check body{visibility:hidden!important}
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",check,{once:true});else check();
 })();
 </script>
+<style>
+  .top{position:relative}
+  .top .zelpx-auth-home{position:absolute;top:50%;right:20px;transform:translateY(-50%);z-index:5;display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:40px;padding:0 15px;border:1px solid #ead8c9;border-radius:999px;background:#fffaf5;color:#a94d20;text-decoration:none;font-size:15px;font-weight:800;box-shadow:0 3px 12px rgba(40,25,15,.08)}
+  .top .zelpx-auth-home:active{transform:translateY(-50%) scale(.97)}
+  @media(max-width:600px){.top{padding-right:105px!important}.top .zelpx-auth-home{right:12px;min-height:36px;padding:0 11px;font-size:14px}}
+</style>
 </head>
 <body class="auth-pending">
 <header class="top">
   <div><div class="brand">ZELPX</div><small>Contractor Lead Portal</small></div>
+  <a class="zelpx-auth-home" href="/" aria-label="Return to ZELPX home">⌂ <span>Home</span></a>
 </header>
 <main>
   <section id="oauthReturnLoading" class="hidden" role="status" aria-live="polite">
