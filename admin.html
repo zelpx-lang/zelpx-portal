@@ -625,7 +625,33 @@
         <button type="button" data-admin-page="adminIncomingLeadsPage">New leads <span id="incomingLeadBadge" class="incoming-lead-badge hidden" aria-label="New new leads">0</span></button>
         <button type="button" data-admin-page="adminVerifyLeadPage">Verified leads <span id="verifyLeadBadge" class="incoming-lead-badge hidden" aria-label="Published leads available for sale">0</span></button>
         <button type="button" data-admin-page="adminRefundRequestsPage">💬 Refund requests <span id="refundRequestBadge" class="badge hidden">0</span></button>
+        <button type="button" data-admin-page="adminLeadPurchaseLimitPage">Daily lead limit</button>
       </nav>
+      <section id="adminLeadPurchaseLimitPage" class="admin-page hidden">
+        <button type="button" class="secondary" data-admin-home>← Admin menu</button>
+        <section class="lead">
+          <h2>Daily lead purchase limit</h2>
+          <p>One shared rule applies to every contractor account. The limit is counted separately for each contractor per calendar day (Pacific Time).</p>
+          <label for="dailyLeadLimitEnabled" style="display:flex;align-items:center;gap:10px;text-transform:none;letter-spacing:0">
+            <input id="dailyLeadLimitEnabled" type="checkbox" checked style="width:22px;min-height:22px;margin:0">
+            <span>Enable daily purchase limit</span>
+          </label>
+          <label for="dailyLeadLimitValue">Maximum purchased leads per contractor per day</label>
+          <select id="dailyLeadLimitValue">
+            <option value="1">1 lead per day</option>
+            <option value="2">2 leads per day</option>
+            <option value="3">3 leads per day</option>
+            <option value="4">4 leads per day</option>
+            <option value="5">5 leads per day</option>
+          </select>
+          <p class="muted" id="dailyLeadLimitExplanation">When the limit is reached, the contractor can buy again the next day.</p>
+          <div class="actions">
+            <button id="saveDailyLeadLimit" type="button">Save limit</button>
+            <span id="dailyLeadLimitCurrent" class="muted" aria-live="polite"></span>
+          </div>
+          <div id="dailyLeadLimitMessage" class="message hidden" role="status" aria-live="polite"></div>
+        </section>
+      </section>
       <section id="adminFindContractorsPage" class="admin-page hidden">
         <button type="button" class="secondary" data-admin-home>← Admin menu</button>
         <section class="lead">
@@ -3169,6 +3195,46 @@
     } catch(e){list.textContent="Could not load refund requests: "+(e.message||"Unknown error");message("refundRequestsMessage",e.message||"Could not load refund requests.","error");}
   }
 
+  async function loadDailyLeadPurchaseLimit() {
+    clearMessage("dailyLeadLimitMessage");
+    $("dailyLeadLimitCurrent").textContent = "Loading current rule…";
+    const { data, error } = await db.rpc("admin_get_lead_purchase_limit");
+    if (error) {
+      $("dailyLeadLimitCurrent").textContent = "";
+      message("dailyLeadLimitMessage", "Could not load daily limit: " + error.message, "error");
+      return;
+    }
+    $("dailyLeadLimitEnabled").checked = data?.enabled !== false;
+    $("dailyLeadLimitValue").value = String(Math.min(5, Math.max(1, Number(data?.max_leads_per_day || 1))));
+    $("dailyLeadLimitValue").disabled = !$("dailyLeadLimitEnabled").checked;
+    $("dailyLeadLimitExplanation").textContent = $("dailyLeadLimitEnabled").checked
+      ? "Each contractor can purchase up to " + $("dailyLeadLimitValue").value + " lead(s) per day. The counter resets at midnight Pacific Time."
+      : "The daily purchase restriction is disabled. Contractors may purchase any number of available leads, subject to the normal account and wallet rules.";
+    $("dailyLeadLimitCurrent").textContent = "Current setting loaded.";
+  }
+  async function saveDailyLeadPurchaseLimit() {
+    const button = $("saveDailyLeadLimit");
+    setBusy(button, true);
+    clearMessage("dailyLeadLimitMessage");
+    try {
+      const enabled = $("dailyLeadLimitEnabled").checked;
+      const max = Number($("dailyLeadLimitValue").value);
+      const { data, error } = await db.rpc("admin_set_lead_purchase_limit", {
+        p_enabled: enabled, p_max_leads_per_day: max
+      });
+      if (error) throw error;
+      $("dailyLeadLimitCurrent").textContent = "Saved successfully.";
+      $("dailyLeadLimitExplanation").textContent = enabled
+        ? "Each contractor can purchase up to " + data.max_leads_per_day + " lead(s) per day. The counter resets at midnight Pacific Time."
+        : "The daily purchase restriction is disabled for all contractors.";
+      message("dailyLeadLimitMessage", enabled
+        ? "Saved. The same limit of " + data.max_leads_per_day + " lead(s) per day now applies to every contractor."
+        : "Saved. The daily purchase limit is now disabled for all contractors.", "success");
+    } catch (e) {
+      message("dailyLeadLimitMessage", "Could not save daily limit: " + (e.message || "Unknown error"), "error");
+    } finally { setBusy(button, false); }
+  }
+
   function showAdminPage(pageId) {
     if (!isAdmin) return;
     document.querySelectorAll("#adminPanel .admin-page").forEach(page => page.classList.toggle("hidden", page.id !== pageId));
@@ -3179,6 +3245,7 @@
     if (pageId === "adminIncomingLeadsPage") loadServiceRequests();
     if (pageId === "adminVerifyLeadPage") loadVerifyLeadQueue();
     if (pageId === "adminRefundRequestsPage") loadRefundRequests();
+    if (pageId === "adminLeadPurchaseLimitPage") loadDailyLeadPurchaseLimit();
   }
   function switchTab(tabId) {
     ["availablePanel","purchasesPanel","companyPanel","adminPanel"].forEach(id => $(id).classList.toggle("hidden", id !== tabId));
@@ -3231,6 +3298,8 @@
           event.target.closest("#serviceRequestsList")) serviceRequestsEditing = true;
     });
     $("refreshRequestsBtn")?.addEventListener("click", () => { serviceRequestsEditing = false; loadServiceRequests(); });
+    $("dailyLeadLimitEnabled")?.addEventListener("change", () => { $("dailyLeadLimitValue").disabled = !$("dailyLeadLimitEnabled").checked; });
+    $("saveDailyLeadLimit")?.addEventListener("click", saveDailyLeadPurchaseLimit);
     $("refreshVerifyLeadBtn")?.addEventListener("click", loadVerifyLeadQueue);
     $("requestSearch")?.addEventListener("input", () => {
       const term = ($("requestSearch").value || "").trim().toLowerCase();
