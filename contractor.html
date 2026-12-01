@@ -1497,8 +1497,9 @@ html.zelpx-maintenance-check body{visibility:hidden!important}
     // rather than waiting for every profile/settings query to finish.
     $("welcomeTitle").textContent = "Contractor dashboard";
     $("accountLine").textContent = user.email || "";
-    hide($("authView")); hide($("oauthReturnLoading")); show($("appView")); show($("topUser"));
+    hide($("authView")); show($("oauthReturnLoading")); hide($("appView")); hide($("topUser"));
     await loadAccount(roleProfile);
+    hide($("oauthReturnLoading")); show($("appView")); show($("topUser"));
     if (!isAdmin && currentContractor) {
       try {
         await syncSignupContractorDocuments(user);
