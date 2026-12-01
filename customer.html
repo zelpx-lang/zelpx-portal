@@ -1594,7 +1594,6 @@ html.zelpx-maintenance-check body{visibility:hidden!important}
       document.documentElement.classList.remove("zelpx-session-check");
       if (openingScreen) {
         openingScreen.classList.add("is-visible");
-        window.setTimeout(() => openingScreen.classList.remove("is-visible"), 2000);
       }
       let session = sessionOverride;
       if (sessionOverride === undefined) {
@@ -1631,8 +1630,6 @@ html.zelpx-maintenance-check body{visibility:hidden!important}
 
         // Customers and contractors may use the customer portal; their roles are not changed.
         $("accountEmail").textContent = "Email: " + (session.user.email || "");
-            $("authView").classList.add("hidden");
-        $("dashboardView").classList.remove("hidden");
 
         try {
           await loadCustomerProfile(session.user);
@@ -1640,6 +1637,8 @@ html.zelpx-maintenance-check body{visibility:hidden!important}
           showMessage("profileMessage", profileError.message || "Your profile could not be loaded. You can still access your customer dashboard.", "error");
         }
         await loadRequests(session);
+        $("authView").classList.add("hidden");
+        $("dashboardView").classList.remove("hidden");
         startCustomerUnreadPolling();
         if (openingScreen) openingScreen.classList.remove("is-visible");
         // Keep an unsubmitted sphere package draft through login and page refresh.
