@@ -17,10 +17,8 @@ android {
         applicationId = "com.zelpx.mobile"
         minSdk = 24
         targetSdk = 36
-        // Existing Play/TWA package has versionCode 4. The native replacement
-        // must be a higher version to install as an update over that app.
-        versionCode = 9
-        versionName = "1.0.8"
+        versionCode = 10
+        versionName = "1.0.9"
     }
 
     signingConfigs {
@@ -43,8 +41,6 @@ android {
         getByName("release") {
             isMinifyEnabled = true
             isShrinkResources = true
-            // PR validation can still build with the fixed debug key. Push builds
-            // with the existing Play upload keystore produce installable updates.
             signingConfig = if (productionSigningAvailable) {
                 signingConfigs.getByName("production")
             } else {
