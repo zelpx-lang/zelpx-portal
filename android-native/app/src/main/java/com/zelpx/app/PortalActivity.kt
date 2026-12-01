@@ -331,10 +331,6 @@ class PortalActivity : ComponentActivity() {
                 super.onReceivedError(v, request, error)
                 if (request?.isForMainFrame == true) {
                     progress?.visibility = View.GONE
-                // Android-only: hide the unfinished legal-draft warning on the Legal & Policies page.
-                if (runCatching { Uri.parse(url).path?.trimEnd('/') in listOf("/legal", "/legal.html") }.getOrDefault(false)) {
-                    v?.evaluateJavascript("(function(){document.querySelectorAll('.notice').forEach(function(el){if((el.innerText||el.textContent||'').includes('Policy drafts'))el.remove();});})();", null)
-                }
                     val message = error?.description?.toString()?.take(180) ?: "Unknown connection error"
                     val safeMessage = message.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
                     v?.loadDataWithBaseURL(
@@ -349,6 +345,10 @@ class PortalActivity : ComponentActivity() {
 
             override fun onPageFinished(v: WebView?, url: String?) {
                 progress?.visibility = View.GONE
+                // Android-only: hide the unfinished legal-draft warning on the Legal & Policies page.
+                if (runCatching { Uri.parse(url).path?.trimEnd('/') in listOf("/legal", "/legal.html") }.getOrDefault(false)) {
+                    v?.evaluateJavascript("(function(){document.querySelectorAll('.notice').forEach(function(el){if((el.innerText||el.textContent||'').includes('Policy drafts'))el.remove();});})();", null)
+                }
                 // Override the old website behavior that opened a second native login
                 // form. Both social buttons now start the same Supabase PKCE flow.
                 v?.evaluateJavascript("(function(){if(window.__zelpxNativeSocialBound)return;window.__zelpxNativeSocialBound=true;window.ZELPXNativeOAuthResult=function(m){if(!m){var e=document.getElementById('zelpxNativeAuthError');if(e)e.remove();window.__zelpxNativeAuthReloadPending=true;setTimeout(function(){if(window.__zelpxNativeAuthReloadPending){window.__zelpxNativeAuthReloadPending=false;window.location.reload();}},750);return;}if(window.ZELPXNativeSignIn)window.ZELPXNativeSignIn.onOAuthError();var e=document.getElementById('zelpxNativeAuthError');if(!e){e=document.createElement('div');e.id='zelpxNativeAuthError';e.style.cssText='margin:12px 0;padding:10px;border-radius:8px;background:#fff0e9;color:#8b3218;font:14px Arial';(document.querySelector('form')||document.body).prepend(e);}e.textContent=m;};document.addEventListener('click',function(e){var b=e.target&&e.target.closest('#contractorGoogleSignInButton,#contractorFacebookSignInButton,#googleSignInButton,#facebookSignInButton');if(!b)return;var id=b.id;var provider=id.toLowerCase().indexOf('facebook')>=0?'facebook':'google';var role=id.indexOf('contractor')===0?'contractor':'customer';if(window.ZELPXNativeSignIn&&window.ZELPXNativeSignIn.startOAuth){e.preventDefault();e.stopImmediatePropagation();window.ZELPXNativeSignIn.startOAuth(provider,role);}},true);})();", null)
