@@ -2275,7 +2275,7 @@
   }
 
   // Admin workflow: requests are reviewed and published only after explicit admin confirmation.
-  async function loadServiceRequests() {
+  async function loadServiceRequests(includePublishedRequestId = null) {
     if (!isAdmin) return;
     const list = $("serviceRequestsList");
     list.textContent = "Loading customer requests…";
@@ -2336,15 +2336,19 @@
           .filter(Boolean).join(" ").toLowerCase();
         return statusMatch && (!searchTerm || searchable.includes(searchTerm));
       });
+      const publishedDetailRequest = includePublishedRequestId
+        ? (requests || []).find(request => String(request.id) === String(includePublishedRequestId) && (request.lead_id || String(request.status || "").toLowerCase() === "published"))
+        : null;
+      const requestsToBuild = publishedDetailRequest ? [...filteredRequests, publishedDetailRequest] : filteredRequests;
       $("requestCount").textContent = filteredRequests.length + " of " + newRequests.length + " new leads";
       list.replaceChildren();
-      if (!filteredRequests.length) {
+      if (!requestsToBuild.length) {
         const empty = document.createElement("p"); empty.className = "muted";
         empty.textContent = newRequests.length ? "No new leads match these filters." : "No unpublished customer requests. Published leads are listed under Verified leads.";
         list.append(empty); return;
       }
 
-      filteredRequests.forEach(request => {
+      requestsToBuild.forEach(request => {
         const requestDescriptionLines = String(request.description || "").split(/\r?\n/);
         const selectedServicesStart = requestDescriptionLines.findIndex(line => line.trim().toUpperCase() === "SELECTED SERVICES");
         const selectedServicesEnd = requestDescriptionLines.findIndex((line, index) => index > selectedServicesStart && line.trim().toUpperCase() === "JOB DETAILS");
@@ -2814,7 +2818,7 @@
         modal.addEventListener("focusin", () => { serviceRequestsEditing = true; });
         modal.addEventListener("focusout", event => { if (!modal.contains(event.relatedTarget)) serviceRequestsEditing = false; });
         document.body.append(backdrop);
-        list.append(summary);
+        if (!publishedDetailRequest || String(request.id) !== String(publishedDetailRequest.id)) list.append(summary);
       });
     } catch (e) {
       list.textContent = "Could not load customer requests: " + (e.message || "Unknown error");
@@ -2882,7 +2886,9 @@
         action.textContent = "Open";
         action.addEventListener("click", async () => {
           try {
-            await loadServiceRequests();
+            // Build the same full detail modal for a published request without
+            // putting it back into the New leads queue.
+            await loadServiceRequests(request.id);
             const backdrop = [...document.querySelectorAll(".request-modal-backdrop")]
               .find(node => node.dataset.requestId === String(request.id));
             if (!backdrop) throw new Error("Request details could not be opened. Refresh Incoming Leads and try again.");
