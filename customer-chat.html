@@ -3,6 +3,21 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<script>
+/* Chat enhancements are enabled only inside the signed ZELPX Android TWA. */
+(() => {
+  let androidTwa = false;
+  try {
+    const referrer = document.referrer || "";
+    androidTwa = referrer.startsWith("android-app://com.zelpx.mobile") ||
+      referrer.startsWith("android-app://com.zelpx.customer") ||
+      navigator.userAgent.includes("ZELPX-Android") ||
+      sessionStorage.getItem("zelpx_twa_android_app") === "1";
+    if (androidTwa) sessionStorage.setItem("zelpx_twa_android_app", "1");
+  } catch (_) {}
+  window.ZELPX_IS_ANDROID_APP = androidTwa;
+})();
+</script>
   <meta name="theme-color" content="#f6f2ec">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='50' fill='%23fff3eb'/%3E%3Ccircle cx='50' cy='38' r='17' fill='%23f46b2b'/%3E%3Cpath d='M18 91c3-22 15-33 32-33s29 11 32 33' fill='%23f46b2b'/%3E%3C/svg%3E" type="image/svg+xml">
@@ -1636,7 +1651,7 @@
             if (typeof window.ZELPXEnableCustomerPurchasePush === "function") {
               await window.ZELPXEnableCustomerPurchasePush(db, null);
             }
-            if (typeof window.ZELPXRefreshPushForConversation === "function") {
+            if (window.ZELPX_IS_ANDROID_APP && typeof window.ZELPXRefreshPushForConversation === "function") {
               await window.ZELPXRefreshPushForConversation(db, conversation.id, "customer");
             }
             status.textContent = "Background notifications are enabled for chat messages and when a contractor purchases your request.";
@@ -1652,15 +1667,18 @@
           if (alertStatus) alertStatus.textContent = "Allow notifications in your browser when prompted while opening this chat.";
         }
         await refreshMessages();
-        const chatRealtime = db.channel("zelpx-chat-customer-" + conversation.id)
-          .on("postgres_changes", { event: "INSERT", schema: "public", table: "lead_messages", filter: "conversation_id=eq." + conversation.id }, payload => {
-            if (payload.new && payload.new.sender_type !== "customer") refreshMessages().catch(() => {});
-          })
-          .subscribe(status => { if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") console.warn("ZELPX chat realtime unavailable; polling fallback remains active."); });
+        let chatRealtime = null;
+        if (window.ZELPX_IS_ANDROID_APP) {
+          chatRealtime = db.channel("zelpx-chat-customer-" + conversation.id)
+            .on("postgres_changes", { event: "INSERT", schema: "public", table: "lead_messages", filter: "conversation_id=eq." + conversation.id }, payload => {
+              if (payload.new && payload.new.sender_type !== "customer") refreshMessages().catch(() => {});
+            })
+            .subscribe(status => { if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") console.warn("ZELPX Android chat realtime unavailable; polling fallback remains active."); });
+        }
         const chatPoll = window.setInterval(() => {
-          if (!panel.isConnected || panel.offsetParent === null) { window.clearInterval(chatPoll); db.removeChannel(chatRealtime); return; }
+          if (!panel.isConnected || panel.offsetParent === null) { window.clearInterval(chatPoll); if (chatRealtime) db.removeChannel(chatRealtime); return; }
           refreshMessages().catch(() => {});
-        }, 20000);
+        }, window.ZELPX_IS_ANDROID_APP ? 20000 : 4000);
       } catch (error) {
         status.textContent = "Could not open conversation: " + (error.message || "Unknown error");
       }
