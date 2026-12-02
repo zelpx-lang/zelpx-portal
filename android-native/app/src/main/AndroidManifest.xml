@@ -18,7 +18,7 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="https" android:host="app.zelpx.com" android:pathPrefix="/contractor" />
+                <data android:scheme="https" android:host="app.zelpx.com" android:pathPrefix="/" />
             </intent-filter>
         </activity>
         <activity android:name=".MainActivity" android:configChanges="orientation|screenSize|keyboardHidden" android:exported="true" android:launchMode="singleTask">
