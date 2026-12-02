@@ -1245,6 +1245,15 @@ html.zelpx-maintenance-check body{visibility:hidden!important}
         buttons.forEach(item => { item.disabled = true; });
         setButtonLabel(provider === "google" ? "Connecting to Google..." : "Connecting to Facebook...");
         clearMessage("message");
+        if (provider === "google" && navigator.userAgent.includes("ZELPX-Android/NativeShell") && window.ZELPXNative && typeof window.ZELPXNative.signInWithGoogle === "function") {
+          window.zelpxNativeGoogleError = (errorText) => {
+            showMessage("message", errorText || "Google sign-in failed. Please try again.", "error");
+            buttons.forEach(item => { item.disabled = false; });
+            setButtonLabel("Continue with Google");
+          };
+          window.ZELPXNative.signInWithGoogle("customer");
+          return;
+        }
 
         if (landingServices.length || landingService || landingZip) {
           try { localStorage.setItem("zelpx.sphere.auth.pending", JSON.stringify({ at: Date.now() })); } catch (_) {}
