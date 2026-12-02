@@ -64,22 +64,32 @@ class PortalActivity : ComponentActivity() {
                     val messageText = row.optString("message")
                     if (messageText.isBlank()) continue
                     val mine = row.optString("sender_type") == myRole
+                    val item = LinearLayout(this@PortalActivity).apply {
+                        orientation = LinearLayout.VERTICAL
+                        gravity = if (mine) android.view.Gravity.END else android.view.Gravity.START
+                    }
                     val bubble = TextView(this@PortalActivity).apply {
                         text = messageText
                         textSize = 17f
                         setTextColor(if (mine) android.graphics.Color.WHITE else android.graphics.Color.rgb(35, 35, 35))
-                        setPadding((12 * density).toInt(), (9 * density).toInt(), (12 * density).toInt(), (9 * density).toInt())
-                        maxWidth = (260 * density).toInt()
+                        setPadding((14 * density).toInt(), (11 * density).toInt(), (14 * density).toInt(), (11 * density).toInt())
+                        maxWidth = (280 * density).toInt()
                         background = android.graphics.drawable.GradientDrawable().apply {
                             setColor(if (mine) android.graphics.Color.rgb(244, 90, 18) else android.graphics.Color.rgb(239, 236, 231))
-                            cornerRadius = 14 * density
+                            cornerRadii = if (mine) floatArrayOf(22* density,22* density,22*density,22*density,5*density,5*density,22*density,22*density) else floatArrayOf(22*density,22*density,22*density,22*density,22*density,22*density,5*density,5*density)
                         }
                     }
-                    val params = LinearLayout.LayoutParams(-2, -2).apply {
-                        gravity = if (mine) android.view.Gravity.END else android.view.Gravity.START
-                        bottomMargin = (8 * density).toInt()
+                    item.addView(bubble)
+                    val time = TextView(this@PortalActivity).apply {
+                        val stamp = row.optString("created_at")
+                        text = runCatching { java.text.SimpleDateFormat("h:mm a", java.util.Locale.getDefault()).format(java.util.Date.from(java.time.Instant.parse(stamp))) }.getOrDefault("")
+                        textSize = 12f
+                        setTextColor(android.graphics.Color.rgb(135, 130, 124))
+                        setPadding((10 * density).toInt(), (3 * density).toInt(), (10 * density).toInt(), (4 * density).toInt())
                     }
-                    container.addView(bubble, params)
+                    item.addView(time)
+                    val params = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = (8 * density).toInt() }
+                    container.addView(item, params)
                 }
                 quickReplyScroll?.post { quickReplyScroll?.fullScroll(View.FOCUS_DOWN) }
             }
@@ -88,7 +98,9 @@ class PortalActivity : ComponentActivity() {
             runOnUiThread {
                 val data = runCatching { org.json.JSONObject(json) }.getOrNull() ?: return@runOnUiThread
                 quickReplyHeaderTitle?.text = data.optString("title", "Contractor")
-                quickReplyHeaderBody?.text = data.optString("subtitle", "")
+                val parts = data.optString("subtitle", "").split("\\n", limit = 2)
+                quickReplyHeaderPhone?.text = parts.getOrNull(0).orEmpty()
+                quickReplyHeaderService?.text = parts.getOrNull(1).orEmpty()
             }
         }
         @JavascriptInterface fun onQuickReplyError(message: String) {
@@ -110,6 +122,8 @@ class PortalActivity : ComponentActivity() {
     private var quickReplyScroll: android.widget.ScrollView? = null
     private var quickReplyHeaderTitle: TextView? = null
     private var quickReplyHeaderBody: TextView? = null
+    private var quickReplyHeaderPhone: TextView? = null
+    private var quickReplyHeaderService: TextView? = null
     private var quickReplyInput: EditText? = null
     private var quickReplySendButton: android.widget.Button? = null
     private var chatReceiverRegistered = false
@@ -163,76 +177,179 @@ class PortalActivity : ComponentActivity() {
         val conversationId = pendingNotificationConversation ?: return
         val role = pendingNotificationRole ?: "customer"
         val title = if (role == "contractor") "From customer" else "From contractor"
-        val body = if (role == "contractor") "Loading customer details…" else (pendingNotificationBody ?: "")
         if (isFinishing || isDestroyed || quickReplyDialog?.isShowing == true) return
         val density = resources.displayMetrics.density
-        val pad = (20 * density).toInt()
+        fun dp(value: Int) = (value * density).toInt()
+        val orange = android.graphics.Color.rgb(244, 90, 18)
+        val dark = android.graphics.Color.rgb(35, 31, 28)
+        val muted = android.graphics.Color.rgb(125, 120, 114)
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(pad, pad, pad, pad)
+            setPadding(dp(20), dp(18), dp(20), dp(16))
             background = android.graphics.drawable.GradientDrawable().apply {
                 setColor(android.graphics.Color.WHITE)
-                cornerRadius = 28 * density
+                cornerRadius = 30 * density
             }
+        }
+
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER_VERTICAL
+        }
+        val avatar = TextView(this).apply {
+            text = if (role == "contractor") "C" else "Z"
+            textSize = 22f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            gravity = android.view.Gravity.CENTER
+            setTextColor(android.graphics.Color.WHITE)
+            background = android.graphics.drawable.GradientDrawable().apply {
+                shape = android.graphics.drawable.GradientDrawable.OVAL
+                setColor(orange)
+            }
+        }
+        header.addView(avatar, LinearLayout.LayoutParams(dp(58), dp(58)))
+        val headerText = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(14), 0, dp(8), 0)
         }
         val headerTitle = TextView(this).apply {
             text = title
-            textSize = 19f
-            setTextColor(android.graphics.Color.rgb(30, 30, 30))
+            textSize = 20f
+            setTextColor(dark)
             setTypeface(typeface, android.graphics.Typeface.BOLD)
         }
-        val headerBody = TextView(this).apply {
-            text = body
+        val headerPhone = TextView(this).apply {
+            text = if (role == "contractor") "Loading customer details…" else (pendingNotificationBody ?: "")
             textSize = 16f
-            setTextColor(android.graphics.Color.DKGRAY)
-            setPadding(0, (5 * density).toInt(), 0, (12 * density).toInt())
+            setTextColor(dark)
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setPadding(0, dp(2), 0, 0)
         }
-        content.addView(headerTitle)
-        content.addView(headerBody)
+        val headerService = TextView(this).apply {
+            text = ""
+            textSize = 15f
+            setTextColor(muted)
+            setPadding(0, dp(3), 0, 0)
+        }
+        headerText.addView(headerTitle)
+        headerText.addView(headerPhone)
+        headerText.addView(headerService)
+        header.addView(headerText, LinearLayout.LayoutParams(0, -2, 1f))
+        val close = android.widget.Button(this).apply {
+            text = "×"
+            textSize = 25f
+            setTextColor(dark)
+            isAllCaps = false
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(android.graphics.Color.WHITE)
+                cornerRadius = 18 * density
+                setStroke(dp(1), android.graphics.Color.rgb(225, 222, 218))
+            }
+            minWidth = dp(52); minimumWidth = dp(52)
+            minHeight = dp(52); minimumHeight = dp(52)
+            setPadding(0, 0, 0, 0)
+        }
+        header.addView(close, LinearLayout.LayoutParams(dp(56), dp(56)))
+        content.addView(header)
         quickReplyHeaderTitle = headerTitle
-        quickReplyHeaderBody = headerBody
-        val input = EditText(this).apply { hint = "Write a reply…"; minLines = 1; maxLines = 4 }
+        quickReplyHeaderBody = headerPhone
+        quickReplyHeaderPhone = headerPhone
+        quickReplyHeaderService = headerService
+
+        val divider = View(this).apply { setBackgroundColor(android.graphics.Color.rgb(225, 222, 218)) }
+        val dividerParams = LinearLayout.LayoutParams(-1, dp(1)).apply {
+            topMargin = dp(16); bottomMargin = dp(10)
+        }
+        content.addView(divider, dividerParams)
+        val today = TextView(this).apply {
+            text = "Today"
+            textSize = 15f
+            gravity = android.view.Gravity.CENTER
+            setTextColor(muted)
+            setPadding(0, dp(2), 0, dp(14))
+        }
+        content.addView(today)
+
         val history = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding((10 * density).toInt(), (10 * density).toInt(), (10 * density).toInt(), (10 * density).toInt())
+            setPadding(dp(2), dp(4), dp(2), dp(8))
         }
         val historyScroll = android.widget.ScrollView(this).apply {
             addView(history)
             isFillViewport = true
-            layoutParams = LinearLayout.LayoutParams(-1, (220 * density).toInt())
-            background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(android.graphics.Color.rgb(248, 248, 248))
-                cornerRadius = 12 * density
-                setStroke((1 * density).toInt(), android.graphics.Color.LTGRAY)
-            }
+            overScrollMode = View.OVER_SCROLL_IF_CONTENT_SCROLLS
+            layoutParams = LinearLayout.LayoutParams(-1, 0, 1f)
         }
-        content.addView(historyScroll)
-        input.setPadding((10 * density).toInt(), (8 * density).toInt(), (10 * density).toInt(), (8 * density).toInt())
-        content.addView(input)
+        content.addView(historyScroll, LinearLayout.LayoutParams(-1, 0, 1f))
         quickReplyMessages = history
         quickReplyScroll = historyScroll
-        refreshQuickReplyHeader()
-        quickReplyInput = input
-        val dialog = android.app.AlertDialog.Builder(this)
-            .setView(content)
-            .setPositiveButton("Send", null)
-            .setNegativeButton("Close", null)
-            .create()
-        dialog.setOnShowListener {
-            quickReplySendButton = dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE)
-            quickReplySendButton?.setOnClickListener {
-                val message = input.text?.toString()?.trim().orEmpty()
-                if (message.isBlank()) { input.error = "Enter a message"; return@setOnClickListener }
-                val c = org.json.JSONObject.quote(conversationId)
-                val r = org.json.JSONObject.quote(role)
-                val m = org.json.JSONObject.quote(message)
-                val js = "(async function(){try{var n=0;while((!window.zelpxDb||!window.zelpxDb.auth)&&n++<60)await new Promise(function(r){setTimeout(r,500)});if(!window.zelpxDb)throw new Error('Chat is still loading');var u=await window.zelpxDb.auth.getUser();if(!u.data||!u.data.user)throw new Error('Please sign in to ZELPX');var x=await window.zelpxDb.from('lead_messages').insert({conversation_id:" + c + ",sender_type:" + r + ",sender_user_id:u.data.user.id,message:" + m + "});if(x.error)throw x.error;window.ZELPXNative.onQuickReplySent()}catch(e){window.ZELPXNative.onQuickReplyError(e.message||'Could not send message')}})();"
-                web?.evaluateJavascript(js, null)
-                quickReplySendButton?.isEnabled = false
-                quickReplySendButton?.text = "Sending…"
+
+        val footerDivider = View(this).apply { setBackgroundColor(android.graphics.Color.rgb(225, 222, 218)) }
+        content.addView(footerDivider, LinearLayout.LayoutParams(-1, dp(1)))
+        val footer = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER_VERTICAL
+            setPadding(0, dp(12), 0, 0)
+        }
+        val input = EditText(this).apply {
+            hint = "Write a message"
+            textSize = 17f
+            minLines = 1
+            maxLines = 3
+            setSingleLine(false)
+            setPadding(dp(14), dp(10), dp(12), dp(10))
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(android.graphics.Color.WHITE)
+                cornerRadius = 22 * density
+                setStroke(dp(2), orange)
             }
         }
+        footer.addView(input, LinearLayout.LayoutParams(0, dp(58), 1f))
+        val send = android.widget.Button(this).apply {
+            text = "Send"
+            textSize = 15f
+            isAllCaps = false
+            setTextColor(android.graphics.Color.WHITE)
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(orange)
+                cornerRadius = 22 * density
+            }
+            minWidth = dp(92); minimumWidth = dp(92)
+            minHeight = dp(58); minimumHeight = dp(58)
+            setPadding(dp(10), 0, dp(10), 0)
+        }
+        val sendParams = LinearLayout.LayoutParams(dp(100), dp(58)).apply { leftMargin = dp(10) }
+        footer.addView(send, sendParams)
+        content.addView(footer)
+        quickReplyInput = input
+        quickReplySendButton = send
+
+        val dialog = android.app.AlertDialog.Builder(this).setView(content).create()
         quickReplyDialog = dialog
+        close.setOnClickListener { dialog.dismiss() }
+        dialog.setOnDismissListener {
+            if (quickReplyDialog === dialog) quickReplyDialog = null
+            quickReplyMessages = null
+            quickReplyScroll = null
+            quickReplyHeaderTitle = null
+            quickReplyHeaderBody = null
+            quickReplyHeaderPhone = null
+            quickReplyHeaderService = null
+            quickReplyInput = null
+            quickReplySendButton = null
+        }
+        send.setOnClickListener {
+            val message = input.text?.toString()?.trim().orEmpty()
+            if (message.isBlank()) { input.error = "Enter a message"; return@setOnClickListener }
+            val c = org.json.JSONObject.quote(conversationId)
+            val r = org.json.JSONObject.quote(role)
+            val m = org.json.JSONObject.quote(message)
+            val js = "(async function(){try{var n=0;while((!window.zelpxDb||!window.zelpxDb.auth)&&n++<60)await new Promise(function(r){setTimeout(r,500)});if(!window.zelpxDb)throw new Error('Chat is still loading');var u=await window.zelpxDb.auth.getUser();if(!u.data||!u.data.user)throw new Error('Please sign in to ZELPX');var x=await window.zelpxDb.from('lead_messages').insert({conversation_id:" + c + ",sender_type:" + r + ",sender_user_id:u.data.user.id,message:" + m + "});if(x.error)throw x.error;window.ZELPXNative.onQuickReplySent()}catch(e){window.ZELPXNative.onQuickReplyError(e.message||'Could not send message')}})();"
+            web?.evaluateJavascript(js, null)
+            send.isEnabled = false
+            send.text = "Sending…"
+        }
+        refreshQuickReplyHeader()
         dialog.show()
         dialog.window?.apply {
             setBackgroundDrawableResource(android.R.color.transparent)
