@@ -63,7 +63,7 @@ class ZelpxFirebaseMessagingService : FirebaseMessagingService() {
         val replyAction = NotificationCompat.Action.Builder(android.R.drawable.ic_menu_send, "Ответить", replyPending)
             .addRemoteInput(remoteInput).setAllowGeneratedReplies(true).build()
         val notification = NotificationCompat.Builder(this, "zelpx_chat_alerts_v2")
-            .setSmallIcon(applicationInfo.icon).setContentTitle(title).setContentText(body)
+            .setSmallIcon(R.drawable.ic_zelpx_notification).setContentTitle(title).setContentText(body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(body)).setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_MESSAGE).setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setDefaults(NotificationCompat.DEFAULT_ALL).addAction(replyAction)
