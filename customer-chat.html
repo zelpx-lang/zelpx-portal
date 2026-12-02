@@ -501,7 +501,15 @@
 .zelpx-chat-toast strong{display:block;margin-bottom:3px;color:#c44d16;font-size:12px;text-transform:uppercase;letter-spacing:.04em}.zelpx-chat-toast span{display:block;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 @keyframes zelpxToastIn{from{opacity:0;transform:translate(12px,12px)}to{opacity:1;transform:translate(0,0)}}
 
-#selectedServicesReview[hidden]{display:none!important}#selectedServicesReview ul{margin:10px 0 14px;padding-left:22px;display:grid;gap:6px}#selectedServicesReview .review-confirm{display:flex;align-items:flex-start;gap:10px;font-weight:650}#confirmSelectedServices{width:18px;height:18px;accent-color:var(--orange);flex:0 0 auto;margin-top:2px}</style>
+#selectedServicesReview[hidden]{display:none!important}#selectedServicesReview ul{margin:10px 0 14px;padding-left:22px;display:grid;gap:6px}#selectedServicesReview .review-confirm{display:flex;align-items:flex-start;gap:10px;font-weight:650}#confirmSelectedServices{width:18px;height:18px;accent-color:var(--orange);flex:0 0 auto;margin-top:2px}
+    /* Explicitly show who sent each message in customer chat */
+    .customer-chat-bubble { display:flex!important; flex-direction:column; gap:4px; padding:11px 13px; color:#30231e!important; }
+    .customer-chat-bubble.customer { margin-left:auto!important; margin-right:0!important; background:#ffe8d9!important; border:1px solid #f5c7aa; }
+    .customer-chat-bubble.contractor { margin-left:0!important; margin-right:auto!important; background:#f2ece6!important; border:1px solid #e5d9cf; }
+    .customer-chat-bubble .chat-sender-label { display:block!important; visibility:visible!important; font-size:10px; font-weight:800; letter-spacing:.06em; color:#9a4b24!important; }
+    .customer-chat-bubble .chat-message-text { display:block!important; visibility:visible!important; white-space:pre-wrap; overflow-wrap:anywhere; font-size:15px; line-height:1.45; color:#30231e!important; }
+    .customer-chat-bubble .chat-message-time { display:block!important; color:#776b62!important; font-size:10px; }
+</style>
 </head>
 
 <body>
@@ -1590,13 +1598,14 @@
             messagesBox.appendChild(empty); return;
           }
           data.forEach(item => {
+            const isCustomerMessage = item.sender_type === "customer";
             const bubble = document.createElement("div");
-            bubble.className = "customer-chat-bubble " + (item.sender_type === "customer" ? "customer" : "contractor");
-            const sender = document.createElement("strong");
-            sender.textContent = item.sender_type === "customer" ? "YOU" : "CONTRACTOR";
-            const body = document.createElement("div");
-            body.textContent = String(item.message || "").startsWith("[[ZELPX_AUDIO:") ? "Audio message removed." : (item.message || "");
-            const time = document.createElement("small");
+            bubble.className = "customer-chat-bubble " + (isCustomerMessage ? "customer" : "contractor");
+            const sender = document.createElement("div"); sender.className = "chat-sender-label";
+            sender.textContent = isCustomerMessage ? "CUSTOMER" : "CONTRACTOR";
+            const body = document.createElement("div"); body.className = "chat-message-text";
+            body.textContent = String(item.message || "").startsWith("[[ZELPX_AUDIO:") ? "Audio message removed." : (item.message || "Message unavailable");
+            const time = document.createElement("small"); time.className = "chat-message-time";
             time.textContent = item.created_at ? new Date(item.created_at).toLocaleString() : "";
             bubble.append(sender, body, time);
             if (item.sender_type === "customer" && item.contractor_read_at) { const read = document.createElement("small"); read.textContent = "Read by contractor"; bubble.appendChild(read); }
