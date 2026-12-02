@@ -1,7 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <application android:allowBackup="false" android:label="ZELPX"
+    <application android:allowBackup="false" android:icon="@drawable/ic_zelpx_notification" android:label="ZELPX"
         android:theme="@android:style/Theme.Material.Light.NoActionBar" android:usesCleartextTraffic="false">
         <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="zelpx_chat_alerts_v2" />
         <receiver android:name=".ZelpxQuickReplyReceiver" android:exported="false" />
