@@ -25,7 +25,7 @@ class ZelpxFirebaseMessagingService : FirebaseMessagingService() {
         val route = if (role == "contractor") "/contractor.html" else "/customer"
         val conversationId = data["conversation_id"] ?: ""
         val leadId = data["lead_id"] ?: ""
-        val intent = Intent(this, PortalActivity::class.java).apply {
+        val intent = Intent(this, NotificationReplyActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
             putExtra("path", route)
             putExtra("conversation_id", conversationId)
