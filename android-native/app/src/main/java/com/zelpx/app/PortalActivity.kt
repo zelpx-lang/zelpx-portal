@@ -59,7 +59,11 @@ class PortalActivity : ComponentActivity() {
             }
         }
         @JavascriptInterface fun onQuickReplyError(message: String) {
-            runOnUiThread { Toast.makeText(this@PortalActivity, "Не удалось отправить: " + message.take(140), Toast.LENGTH_LONG).show() }
+            runOnUiThread {
+                quickReplySendButton?.isEnabled = true
+                quickReplySendButton?.text = "Ответить"
+                Toast.makeText(this@PortalActivity, "Ошибка: " + message.take(140), Toast.LENGTH_LONG).show()
+            }
         }
     }
     private var web: WebView? = null
