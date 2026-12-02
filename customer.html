@@ -1750,7 +1750,7 @@ html.zelpx-maintenance-check body{visibility:hidden!important}
       "Office Cleaning": [["Approximate area to clean (sq ft)","number"],["Number of rooms","number"],["Number of bathrooms","number"],["Cleaning frequency","One-time, daily, weekly, monthly"],["After-hours access?","Yes, no"]],
       "Bathroom Remodeling": [["Bathroom floor area (sq ft)","number"],["Full remodel or partial?","Full, partial"],["Tile area (sq ft)","number"],["Replace tub/shower?","Yes, no"],["Replace vanity/toilet?","Yes, no"],["Demolition required?","Yes, no, not sure"]],
       "Kitchen Remodeling": [["Kitchen floor area (sq ft)","number"],["Cabinet work","New cabinets, refacing, repair, none"],["Countertop","New, repair, none"],["Floor area (sq ft)","number"],["Appliance/plumbing/electrical changes?","Describe"]],
-      "Flooring Installation": [["Approximate floor area (sq ft)","number"],["Flooring type","Hardwood, laminate, vinyl, tile, carpet, other"],["Remove existing floor?","Yes, no, not sure"],["Stairs included?","Yes, no"],["Subfloor repair?","Yes, no, not sure"]],
+      "Flooring Installation": [["Approximate floor area (sq ft)","number"],["Flooring type","LAMINATE, LVP, LVT, CARPET, HARDWOOD, ENGINEERED WOOD"],["Remove existing floor?","Yes, no, not sure"],["Stairs included?","Yes, no"],["Subfloor repair?","Yes, no, not sure"]],
       "Luxury Vinyl Plank (LVP) Flooring": [["Describe the work","Install new LVP, replace existing flooring, repair damaged planks, remove old flooring and install LVP, not sure"],["Approximate area (sq ft)","number"],["Remove existing flooring?","Yes, no, not sure"],["Subfloor preparation or repair?","Yes, no, not sure"],["Stairs included?","Yes, no"],["Who supplies the materials?","Customer, contractor, not sure"]],
       "Vinyl Plank Flooring": [["Describe the work","Install new vinyl plank, replace existing flooring, repair damaged planks, remove old flooring and install new, not sure"],["Approximate area (sq ft)","number"],["Remove existing flooring?","Yes, no, not sure"],["Subfloor preparation or repair?","Yes, no, not sure"],["Stairs included?","Yes, no"]],
       "Luxury Vinyl Tile (LVT) Flooring": [["Describe the work","Install new LVT flooring, replace existing LVT flooring, repair damaged LVT, remove old flooring and install LVT, not sure"],["Approximate floor area (sq ft)","number"],["Remove existing flooring?","Yes, no, not sure"],["Subfloor preparation or repair?","Yes, no, not sure"],["Stairs included?","Yes, no"],["Who supplies the materials?","Customer, contractor, not sure"]],
@@ -1798,11 +1798,20 @@ html.zelpx-maintenance-check body{visibility:hidden!important}
         ["Bathrooms","number"],["Cleaning scope","Standard cleaning, deep cleaning, move-in, move-out, post-construction, selected areas"],
         ["Frequency","One-time, daily, weekly, biweekly, monthly"],["Areas to focus on","Kitchen, bathrooms, bedrooms, living areas, windows, floors, all areas"]
       ];
-      if (has("floor","carpet","tile","laminate","hardwood","vinyl","lvp","lvt","grout")) return [
-        ["Work requested","New installation, replacement, repair, refinishing, removal, cleaning"],
-        ["Flooring/material type","Tile, porcelain, stone, hardwood, engineered wood, laminate, LVP, LVT, carpet, other, not sure"],
-        ["Approximate area (sq ft)","number"],["Number of rooms/areas","number"],
-        ["Remove existing material? ",yesNo],["Subfloor preparation or repair needed?",yesNo],
+      if (has("tile","grout")) return [
+        ["Work requested","Floor tile installation, wall tile installation, shower tile, backsplash, tile repair, grout repair, removal"],
+        ["Tile work area","Floor, wall, shower, backsplash, countertop, multiple areas"],
+        ["Tile material","Ceramic, porcelain, natural stone, mosaic, not sure"],
+        ["Floor area (sq ft)","number"],["Wall length (ft)","number"],["Wall height (ft)","number"],
+        ["Remove existing tile?",yesNo],["Subfloor or wall preparation/repair needed?",yesNo],
+        ["Who supplies tile/materials?","Customer, contractor, not sure"]
+      ];
+      if (has("floor","carpet","laminate","hardwood","vinyl","lvp","lvt")) return [
+        ["Work requested","New installation, replacement, repair, refinishing, removal"],
+        ["Flooring material","LAMINATE, LVP, LVT, CARPET, HARDWOOD, ENGINEERED WOOD"],
+        ["Approximate floor area (sq ft)","number"],["Number of rooms/areas","number"],
+        ["Floor length (ft)","number"],["Floor width (ft)","number"],
+        ["Remove existing flooring?",yesNo],["Subfloor preparation or repair needed?",yesNo],
         ["Stairs included?",yesNo],["Who supplies materials?","Customer, contractor, not sure"]
       ];
       if (has("plumb","pipe","drain","sewer","septic","water heater","well pump","backflow","irrigation")) return [
