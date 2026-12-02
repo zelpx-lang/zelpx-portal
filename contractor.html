@@ -2732,7 +2732,37 @@ panel.innerHTML = '<h2 style="margin:0 0 8px;font-size:26px;line-height:1.2;colo
       if (conversationError) throw conversationError;
       const conversationId = Array.isArray(conversationData) ? conversationData[0] : conversationData;
       if (!conversationId || typeof conversationId !== "string") throw new Error("The conversation could not be opened.");
-      panel.replaceChildren(); const title = document.createElement("h3"); title.textContent = purchasedLead.serviceName ? "Request: " + purchasedLead.serviceName : "Messages with customer"; panel.append(title);
+      panel.replaceChildren();
+      const chatHeader = document.createElement("div");
+      chatHeader.className = "zelpx-chat-header";
+      chatHeader.style.cssText = "display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 4px 16px;border-bottom:1px solid #eaded4;margin-bottom:14px";
+      const avatar = document.createElement("div");
+      avatar.textContent = (purchasedLead.customerName || "C").trim().charAt(0).toUpperCase();
+      avatar.style.cssText = "width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:#f06416;color:#fff;font-size:22px;font-weight:800";
+      const identity = document.createElement("div");
+      identity.style.cssText = "min-width:0;display:flex;flex-direction:column;gap:3px";
+      const fromLabel = document.createElement("strong"); fromLabel.textContent = "From customer";
+      fromLabel.style.cssText = "font-size:18px;color:#30231e";
+      const phoneLabel = document.createElement("span");
+      phoneLabel.textContent = purchasedLead.phone || "Customer";
+      phoneLabel.style.cssText = "font-size:16px;font-weight:700;color:#30231e;overflow-wrap:anywhere";
+      const serviceLabel = document.createElement("span");
+      serviceLabel.textContent = purchasedLead.serviceName || "Purchased service";
+      serviceLabel.style.cssText = "font-size:14px;color:#85766d;white-space:nowrap;overflow:hidden;text-overflow:ellipsis";
+      identity.append(fromLabel, phoneLabel, serviceLabel);
+      const closeHeader = document.createElement("button");
+      closeHeader.type = "button"; closeHeader.textContent = "×"; closeHeader.setAttribute("aria-label","Close chat");
+      closeHeader.style.cssText = "width:48px;height:48px;border:1px solid #eaded4;border-radius:14px;background:#fff;color:#30231e;font-size:26px";
+      closeHeader.addEventListener("click", () => { panel.classList.remove("chatbox-modal"); panel.classList.add("hidden"); });
+      chatHeader.append(avatar, identity, closeHeader);
+      panel.append(chatHeader);
+      const renderCustomerHeader = () => {
+        avatar.textContent = (purchasedLead.customerName || "C").trim().charAt(0).toUpperCase();
+        phoneLabel.textContent = purchasedLead.phone || "Customer";
+        serviceLabel.textContent = purchasedLead.serviceName || "Purchased service";
+      };
+      purchasedLead.onContactLoaded = renderCustomerHeader;
+      renderCustomerHeader();
       const messagesBox = document.createElement("div"); messagesBox.className = "chatmessages"; messagesBox.textContent = "Loading messages…"; panel.append(messagesBox);
       const form = document.createElement("form"); form.className = "chatform";
       const textarea = document.createElement("textarea"); textarea.maxLength = 5000; textarea.required = true; textarea.placeholder = "Write a message to the customer…";
@@ -2932,6 +2962,7 @@ panel.innerHTML = '<h2 style="margin:0 0 8px;font-size:26px;line-height:1.2;colo
       const heading = document.createElement("strong"); heading.className = "purchase-summary-title";
       const purchasedLead = purchasedLeadInfo.get(item.lead_id);
       const purchasedServiceName = purchasedLead?.lead_type === "lead_package" ? "Multi-Service Home Project" : (purchasedLead?.service_category || "Purchased service");
+      const purchasedLeadContext = { serviceName: purchasedServiceName, customerName: "", phone: "" };
       heading.textContent = purchasedServiceName;
       const purchasedAt = document.createElement("small"); purchasedAt.className = "purchase-summary-date";
       purchasedAt.textContent = item.purchased_at ? "Purchased " + new Date(item.purchased_at).toLocaleString([], { dateStyle:"medium", timeStyle:"short" }) : "Purchase date unavailable";
@@ -3085,7 +3116,7 @@ panel.innerHTML = '<h2 style="margin:0 0 8px;font-size:26px;line-height:1.2;colo
         if (!chatPanel.classList.contains("hidden")) return;
         if ("Notification" in window && Notification.permission === "default") { try { Notification.requestPermission().catch(() => {}); } catch (_) {} }
         show(chatPanel); chatPanel.classList.add("chatbox-modal"); chatButton.hidden = true;
-        await openContractorChat(item.lead_id, chatPanel, { serviceName: purchasedServiceName });
+        await openContractorChat(item.lead_id, chatPanel, purchasedLeadContext);
         // Clear the bell only after the server has recorded the messages as read.
         await refreshPurchaseUnreadIndicators();
       });
@@ -3134,7 +3165,11 @@ panel.innerHTML = '<h2 style="margin:0 0 8px;font-size:26px;line-height:1.2;colo
         if (contactError) throw contactError;
         if (!contact) throw new Error("Contact details are temporarily unavailable.");
         const isPurchasedPackage = contact.lead_type === "lead_package";
-        heading.textContent = isPurchasedPackage ? "Multi-Service Home Project" : (contact.service_category || "Purchased service");
+        purchasedLeadContext.customerName = contact.customer_name || "";
+        purchasedLeadContext.phone = contact.phone || "";
+        purchasedLeadContext.serviceName = isPurchasedPackage ? "Multi-Service Home Project" : (contact.service_category || purchasedServiceName);
+        if (typeof purchasedLeadContext.onContactLoaded === "function") purchasedLeadContext.onContactLoaded();
+        heading.textContent = purchasedLeadContext.serviceName;
         serviceDetails.replaceChildren();
         if (isPurchasedPackage && Array.isArray(contact.package_services) && contact.package_services.length) {
           const packageHeading = document.createElement("h3"); packageHeading.className = "lead-details-label"; packageHeading.textContent = "Included services in this package";
