@@ -5,10 +5,17 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Intent
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
 import androidx.core.app.NotificationCompat
 import androidx.core.app.RemoteInput
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
+import java.util.Locale
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicReference
 
 private const val ACTION_ZELPX_INCOMING_CHAT = "com.zelpx.mobile.INCOMING_CHAT"
 
@@ -19,6 +26,7 @@ class ZelpxFirebaseMessagingService : FirebaseMessagingService() {
         val accessToken = prefs.getString("supabase_access_token", null)
         if (!accessToken.isNullOrBlank()) registerZelpxFcmToken(this, accessToken)
     }
+
     override fun onMessageReceived(message: RemoteMessage) {
         val data = message.data
         val title = message.notification?.title ?: data["title"] ?: "ZELPX — новое сообщение"
@@ -66,5 +74,70 @@ class ZelpxFirebaseMessagingService : FirebaseMessagingService() {
             .addAction(replyAction)
             .setAutoCancel(true).setContentIntent(pending).build()
         manager.notify(notificationId, notification)
+        announceIncomingMessageIfEnabled()
+    }
+
+    /**
+     * Keep the announcement deliberately private: never read message contents aloud
+     * while the phone may be locked or other people may be nearby.
+     */
+    private fun announceIncomingMessageIfEnabled() {
+        val preferences = getSharedPreferences("zelpx_app_preferences", MODE_PRIVATE)
+        if (!preferences.getBoolean("voice_alerts_enabled", true) ||
+            !preferences.getBoolean("message_alerts_enabled", true)) return
+
+        val pending = goAsync()
+        val mainHandler = Handler(Looper.getMainLooper())
+        val completed = AtomicBoolean(false)
+        fun finishOnce() {
+            if (completed.compareAndSet(false, true)) pending.finish()
+        }
+        // FCM grants only a short execution window. Always release it even if TTS stalls.
+        mainHandler.postDelayed({ finishOnce() }, 8_000L)
+        val engineRef = AtomicReference<TextToSpeech?>(null)
+        try {
+            val engine = TextToSpeech(applicationContext) { status ->
+                val tts = engineRef.get()
+                if (status != TextToSpeech.SUCCESS || tts == null) {
+                    tts?.shutdown()
+                    finishOnce()
+                    return@TextToSpeech
+                }
+                try {
+                    val locale = Locale.getDefault()
+                    if (tts.isLanguageAvailable(locale) >= TextToSpeech.LANG_AVAILABLE) {
+                        tts.language = locale
+                    }
+                    tts.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+                        override fun onStart(utteranceId: String?) { }
+                        override fun onDone(utteranceId: String?) {
+                            tts.shutdown()
+                            finishOnce()
+                        }
+                        @Deprecated("Deprecated in Java")
+                        override fun onError(utteranceId: String?) {
+                            tts.shutdown()
+                            finishOnce()
+                        }
+                        override fun onError(utteranceId: String?, errorCode: Int) {
+                            tts.shutdown()
+                            finishOnce()
+                        }
+                    })
+                    tts.speak(
+                        "You have a new message in ZELPX. Open the app to read it.",
+                        TextToSpeech.QUEUE_FLUSH,
+                        null,
+                        "zelpx-incoming-message"
+                    )
+                } catch (_: Exception) {
+                    tts.shutdown()
+                    finishOnce()
+                }
+            }
+            engineRef.set(engine)
+        } catch (_: Exception) {
+            finishOnce()
+        }
     }
 }
