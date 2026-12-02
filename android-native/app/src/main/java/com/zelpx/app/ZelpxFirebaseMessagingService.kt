@@ -14,7 +14,6 @@ import androidx.core.app.RemoteInput
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
 import java.util.Locale
-import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
 
 private const val ACTION_ZELPX_INCOMING_CHAT = "com.zelpx.mobile.INCOMING_CHAT"
@@ -60,84 +59,65 @@ class ZelpxFirebaseMessagingService : FirebaseMessagingService() {
             putExtra("notification_id", notificationId)
         }
         val replyPending = PendingIntent.getBroadcast(this, notificationId, replyIntent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE)
-        val remoteInput = RemoteInput.Builder(ZelpxQuickReplyReceiver.KEY_TEXT)
-            .setLabel("Напишите ответ…")
-            .build()
-        val replyAction = NotificationCompat.Action.Builder(
-            android.R.drawable.ic_menu_send, "Ответить", replyPending
-        ).addRemoteInput(remoteInput).setAllowGeneratedReplies(true).build()
+        val remoteInput = RemoteInput.Builder(ZelpxQuickReplyReceiver.KEY_TEXT).setLabel("Напишите ответ…").build()
+        val replyAction = NotificationCompat.Action.Builder(android.R.drawable.ic_menu_send, "Ответить", replyPending)
+            .addRemoteInput(remoteInput).setAllowGeneratedReplies(true).build()
         val notification = NotificationCompat.Builder(this, "zelpx_chat_alerts_v2")
             .setSmallIcon(applicationInfo.icon).setContentTitle(title).setContentText(body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(body)).setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_MESSAGE).setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
-            .setDefaults(NotificationCompat.DEFAULT_ALL)
-            .addAction(replyAction)
+            .setDefaults(NotificationCompat.DEFAULT_ALL).addAction(replyAction)
             .setAutoCancel(true).setContentIntent(pending).build()
         manager.notify(notificationId, notification)
         announceIncomingMessageIfEnabled()
     }
 
-    /**
-     * Keep the announcement deliberately private: never read message contents aloud
-     * while the phone may be locked or other people may be nearby.
-     */
+    // Announces only that a message arrived; private message contents are never spoken.
     private fun announceIncomingMessageIfEnabled() {
         val preferences = getSharedPreferences("zelpx_app_preferences", MODE_PRIVATE)
         if (!preferences.getBoolean("voice_alerts_enabled", true) ||
             !preferences.getBoolean("message_alerts_enabled", true)) return
 
-        val pending = goAsync()
         val mainHandler = Handler(Looper.getMainLooper())
-        val completed = AtomicBoolean(false)
-        fun finishOnce() {
-            if (completed.compareAndSet(false, true)) pending.finish()
-        }
-        // FCM grants only a short execution window. Always release it even if TTS stalls.
-        mainHandler.postDelayed({ finishOnce() }, 8_000L)
         val engineRef = AtomicReference<TextToSpeech?>(null)
+        val timeout = Runnable { engineRef.getAndSet(null)?.shutdown() }
+        mainHandler.postDelayed(timeout, 8_000L)
         try {
             val engine = TextToSpeech(applicationContext) { status ->
                 val tts = engineRef.get()
                 if (status != TextToSpeech.SUCCESS || tts == null) {
+                    mainHandler.removeCallbacks(timeout)
                     tts?.shutdown()
-                    finishOnce()
                     return@TextToSpeech
                 }
                 try {
                     val locale = Locale.getDefault()
-                    if (tts.isLanguageAvailable(locale) >= TextToSpeech.LANG_AVAILABLE) {
-                        tts.language = locale
-                    }
+                    if (tts.isLanguageAvailable(locale) >= TextToSpeech.LANG_AVAILABLE) tts.language = locale
                     tts.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
-                        override fun onStart(utteranceId: String?) { }
+                        override fun onStart(utteranceId: String?) {}
                         override fun onDone(utteranceId: String?) {
-                            tts.shutdown()
-                            finishOnce()
+                            mainHandler.removeCallbacks(timeout)
+                            if (engineRef.compareAndSet(tts, null)) tts.shutdown()
                         }
                         @Deprecated("Deprecated in Java")
                         override fun onError(utteranceId: String?) {
-                            tts.shutdown()
-                            finishOnce()
+                            mainHandler.removeCallbacks(timeout)
+                            if (engineRef.compareAndSet(tts, null)) tts.shutdown()
                         }
                         override fun onError(utteranceId: String?, errorCode: Int) {
-                            tts.shutdown()
-                            finishOnce()
+                            mainHandler.removeCallbacks(timeout)
+                            if (engineRef.compareAndSet(tts, null)) tts.shutdown()
                         }
                     })
-                    tts.speak(
-                        "You have a new message in ZELPX. Open the app to read it.",
-                        TextToSpeech.QUEUE_FLUSH,
-                        null,
-                        "zelpx-incoming-message"
-                    )
+                    tts.speak("You have a new message in ZELPX. Open the app to read it.", TextToSpeech.QUEUE_FLUSH, null, "zelpx-incoming-message")
                 } catch (_: Exception) {
-                    tts.shutdown()
-                    finishOnce()
+                    mainHandler.removeCallbacks(timeout)
+                    if (engineRef.compareAndSet(tts, null)) tts.shutdown()
                 }
             }
             engineRef.set(engine)
         } catch (_: Exception) {
-            finishOnce()
+            mainHandler.removeCallbacks(timeout)
         }
     }
 }
