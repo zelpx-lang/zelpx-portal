@@ -17,6 +17,10 @@ import android.webkit.JavascriptInterface
 import android.os.Build
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
+import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.TextView
+import android.widget.Toast
 import android.widget.ProgressBar
 import androidx.activity.ComponentActivity
 
@@ -28,9 +32,24 @@ class PortalActivity : ComponentActivity() {
         @JavascriptInterface fun onAuthenticated(accessToken: String) {
             registerZelpxFcmToken(this@PortalActivity, accessToken)
         }
+        @JavascriptInterface fun onQuickReplySent() {
+            runOnUiThread {
+                quickReplyDialog?.dismiss()
+                quickReplyDialog = null
+                Toast.makeText(this@PortalActivity, "Ответ отправлен", Toast.LENGTH_SHORT).show()
+            }
+        }
+        @JavascriptInterface fun onQuickReplyError(message: String) {
+            runOnUiThread { Toast.makeText(this@PortalActivity, "Не удалось отправить: " + message.take(140), Toast.LENGTH_LONG).show() }
+        }
     }
     private var web: WebView? = null
     private var progress: ProgressBar? = null
+    private var pendingNotificationTitle: String? = null
+    private var pendingNotificationBody: String? = null
+    private var pendingNotificationConversation: String? = null
+    private var pendingNotificationRole: String? = null
+    private var quickReplyDialog: android.app.AlertDialog? = null
 
     private fun ensureChatNotificationChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -57,6 +76,61 @@ class PortalActivity : ComponentActivity() {
         return builder.build()
     }
 
+    private fun prepareNotificationPopup(source: Intent) {
+        pendingNotificationTitle = source.getStringExtra("notification_title") ?: "Новое сообщение"
+        pendingNotificationBody = source.getStringExtra("notification_body") ?: "Вам пришло новое сообщение"
+        pendingNotificationConversation = source.getStringExtra("conversation_id")
+        pendingNotificationRole = source.getStringExtra("chat_role") ?: "customer"
+    }
+
+    private fun showNotificationQuickReply() {
+        val conversationId = pendingNotificationConversation ?: return
+        val role = pendingNotificationRole ?: "customer"
+        val title = pendingNotificationTitle ?: "Новое сообщение"
+        val body = pendingNotificationBody ?: "Вам пришло новое сообщение"
+        if (isFinishing || isDestroyed || quickReplyDialog?.isShowing == true) return
+        val density = resources.displayMetrics.density
+        val pad = (20 * density).toInt()
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(pad, pad, pad, pad)
+        }
+        content.addView(TextView(this).apply {
+            text = title
+            textSize = 18f
+            setTextColor(android.graphics.Color.rgb(30, 30, 30))
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+        })
+        content.addView(TextView(this).apply {
+            text = body
+            textSize = 15f
+            setTextColor(android.graphics.Color.DKGRAY)
+            setPadding(0, (10 * density).toInt(), 0, (16 * density).toInt())
+        })
+        val input = EditText(this).apply { hint = "Написать ответ…"; minLines = 1; maxLines = 4 }
+        content.addView(input)
+        val dialog = android.app.AlertDialog.Builder(this)
+            .setView(content)
+            .setPositiveButton("Ответить", null)
+            .setNegativeButton("Закрыть", null)
+            .create()
+        dialog.setOnShowListener {
+            dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val message = input.text?.toString()?.trim().orEmpty()
+                if (message.isBlank()) { input.error = "Введите сообщение"; return@setOnClickListener }
+                val c = org.json.JSONObject.quote(conversationId)
+                val r = org.json.JSONObject.quote(role)
+                val m = org.json.JSONObject.quote(message)
+                val js = "(async function(){try{var n=0;while((!window.zelpxDb||!window.zelpxDb.auth)&&n++<60)await new Promise(function(r){setTimeout(r,500)});if(!window.zelpxDb)throw new Error('Чат ещё загружается');var u=await window.zelpxDb.auth.getUser();if(!u.data||!u.data.user)throw new Error('Войдите в аккаунт ZELPX');var x=await window.zelpxDb.from('lead_messages').insert({conversation_id:" + c + ",sender_type:" + r + ",sender_user_id:u.data.user.id,message:" + m + "});if(x.error)throw x.error;window.ZELPXNative.onQuickReplySent()}catch(e){window.ZELPXNative.onQuickReplyError(e.message||'Ошибка отправки')}})();"
+                web?.evaluateJavascript(js, null)
+                dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).isEnabled = false
+                dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).text = "Отправка…"
+            }
+        }
+        quickReplyDialog = dialog
+        dialog.show()
+    }
+
     private fun isZelpxPortalHost(host: String?): Boolean {
         return host?.lowercase() in setOf(
             ANDROID_PORTAL_HOST,
@@ -79,6 +153,7 @@ class PortalActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val path = intent.getStringExtra("path") ?: "/"
+        if (intent.hasExtra("conversation_id")) prepareNotificationPopup(intent)
         ensureChatNotificationChannel()
         val requestedUri = intent.data ?: Uri.parse(ANDROID_PORTAL_BASE + path)
         val initialUrl = buildChatUrl(requestedUri, intent).toString()
@@ -163,6 +238,7 @@ class PortalActivity : ComponentActivity() {
                     v?.evaluateJavascript("(function(){var n=0,last='';function bind(){if(window.zelpxDb&&window.zelpxDb.auth){window.zelpxDb.auth.getSession().then(function(r){var s=r&&r.data&&r.data.session;if(s&&s.access_token&&window.ZELPXNative){if(last!==s.access_token){last=s.access_token;window.ZELPXNative.onAuthenticated(s.access_token)}}else if(n++<120){setTimeout(bind,1000)}}).catch(function(){if(n++<120)setTimeout(bind,1000)})}else if(n++<120)setTimeout(bind,1000)}bind()})();", null)
                 }
                 if (host == ANDROID_PORTAL_HOST) {
+                    if (pendingNotificationConversation != null) { showNotificationQuickReply(); pendingNotificationConversation = null }
                     val accessToken = intent.getStringExtra("access_token")
                     val refreshToken = intent.getStringExtra("refresh_token")
                     val js = if (!accessToken.isNullOrBlank() && !refreshToken.isNullOrBlank()) {
@@ -198,6 +274,7 @@ class PortalActivity : ComponentActivity() {
                 .build()
             web?.loadUrl(resumeUrl.toString())
         } else if (newIntent.hasExtra("conversation_id") || newIntent.hasExtra("lead_id")) {
+            if (newIntent.hasExtra("conversation_id")) prepareNotificationPopup(newIntent)
             val role = newIntent.getStringExtra("chat_role") ?: newIntent.getStringExtra("role") ?: "customer"
             val base = Uri.parse(ANDROID_PORTAL_BASE + if (role == "contractor") "/contractor.html" else "/customer")
             web?.loadUrl(buildChatUrl(base, newIntent).toString())
