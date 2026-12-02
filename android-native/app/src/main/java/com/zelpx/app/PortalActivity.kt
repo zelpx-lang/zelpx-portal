@@ -67,11 +67,11 @@ class PortalActivity : ComponentActivity() {
                     val bubble = TextView(this@PortalActivity).apply {
                         text = messageText
                         textSize = 17f
-                        setTextColor(android.graphics.Color.rgb(35, 35, 35))
+                        setTextColor(if (mine) android.graphics.Color.WHITE else android.graphics.Color.rgb(35, 35, 35))
                         setPadding((12 * density).toInt(), (9 * density).toInt(), (12 * density).toInt(), (9 * density).toInt())
                         maxWidth = (260 * density).toInt()
                         background = android.graphics.drawable.GradientDrawable().apply {
-                            setColor(if (mine) android.graphics.Color.rgb(255, 232, 219) else android.graphics.Color.rgb(235, 237, 240))
+                            setColor(if (mine) android.graphics.Color.rgb(244, 90, 18) else android.graphics.Color.rgb(239, 236, 231))
                             cornerRadius = 14 * density
                         }
                     }
@@ -153,10 +153,9 @@ class PortalActivity : ComponentActivity() {
         activeQuickReplyConversation = pendingNotificationConversation
         val routeHint = (source.getStringExtra("path") ?: "") + " " + (web?.url ?: "")
         val explicitRole = source.getStringExtra("chat_role") ?: source.getStringExtra("role")
-        pendingNotificationRole = if (routeHint.contains("contractor", ignoreCase = true)) {
-            "contractor"
-        } else {
-            explicitRole ?: "customer"
+        pendingNotificationRole = when (explicitRole?.lowercase()) {
+            "contractor", "customer" -> explicitRole.lowercase()
+            else -> if (routeHint.contains("contractor", ignoreCase = true)) "contractor" else "customer"
         }
     }
 
@@ -244,7 +243,7 @@ class PortalActivity : ComponentActivity() {
             return
         }
         val c = org.json.JSONObject.quote(conversationId)
-        val js = "(async function(){try{var n=0;while(!window.zelpxDb&&n++<30)await new Promise(function(r){setTimeout(r,300)});if(!window.zelpxDb)return;var db=window.zelpxDb;var cv=await db.from('lead_conversations').select('lead_id').eq('id',$c).maybeSingle();if(cv.error)throw cv.error;if(!cv.data)throw new Error('Conversation not found');var leadId=cv.data.lead_id;var rq=await db.from('service_requests').select('user_id,service_type').eq('lead_id',leadId).limit(1).maybeSingle();if(rq.error)throw rq.error;var profile=null;if(rq.data&&rq.data.user_id){var pr=await db.from('profiles').select('full_name,phone').eq('id',rq.data.user_id).maybeSingle();if(pr.error)throw pr.error;profile=pr.data}var ld=await db.from('leads').select('service_category,package_services').eq('id',leadId).maybeSingle();var service=(rq.data&&rq.data.service_type)||(ld.data&&ld.data.service_category)||((ld.data&&ld.data.package_services&&ld.data.package_services.join(', '))||'Service');var name=(profile&&profile.full_name)||'Customer';var phone=(profile&&profile.phone)||'Phone not available';window.ZELPXNative.onQuickReplyHeader(JSON.stringify({title:'From Customer: '+name,subtitle:phone+' • '+service}));}catch(e){console.warn('Could not refresh customer details',e);}})();"
+        val js = "(async function(){try{var n=0;while(!window.zelpxDb&&n++<30)await new Promise(function(r){setTimeout(r,300)});if(!window.zelpxDb)return;var db=window.zelpxDb;var cv=await db.from('lead_conversations').select('lead_id').eq('id',$c).maybeSingle();if(cv.error)throw cv.error;if(!cv.data)throw new Error('Conversation not found');var leadId=cv.data.lead_id;var rq=await db.from('service_requests').select('user_id,service_type').eq('lead_id',leadId).limit(1).maybeSingle();if(rq.error)throw rq.error;var profile=null;if(rq.data&&rq.data.user_id){var pr=await db.from('profiles').select('full_name,phone').eq('id',rq.data.user_id).maybeSingle();if(pr.error)throw pr.error;profile=pr.data}var ld=await db.from('leads').select('service_category,package_services').eq('id',leadId).maybeSingle();var service=(rq.data&&rq.data.service_type)||(ld.data&&ld.data.service_category)||((ld.data&&ld.data.package_services&&ld.data.package_services.join(', '))||'Service');var name=(profile&&profile.full_name)||'Customer';var phone=(profile&&profile.phone)||'Phone not available';window.ZELPXNative.onQuickReplyHeader(JSON.stringify({title:'From customer',subtitle:phone+'\\n'+service}));}catch(e){console.warn('Could not refresh customer details',e);}})();"
         web?.evaluateJavascript(js, null)
     }
 
