@@ -3,6 +3,21 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>
+/* Chat enhancements are enabled only inside the signed ZELPX Android TWA. */
+(() => {
+  let androidTwa = false;
+  try {
+    const referrer = document.referrer || "";
+    androidTwa = referrer.startsWith("android-app://com.zelpx.mobile") ||
+      referrer.startsWith("android-app://com.zelpx.customer") ||
+      navigator.userAgent.includes("ZELPX-Android") ||
+      sessionStorage.getItem("zelpx_twa_android_app") === "1";
+    if (androidTwa) sessionStorage.setItem("zelpx_twa_android_app", "1");
+  } catch (_) {}
+  window.ZELPX_IS_ANDROID_APP = androidTwa;
+})();
+</script>
   <meta name="theme-color" content="#15171c">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="preconnect" href="https://zsrnjkndgbchfxibxiyd.supabase.co" crossorigin>
@@ -2900,7 +2915,7 @@ panel.innerHTML = '<h2 style="margin:0 0 8px;font-size:26px;line-height:1.2;colo
       // Quietly initialize sound and push while the contractor opens the chat.
       try { const AudioCtx = window.AudioContext || window.webkitAudioContext; if (AudioCtx) { chatSoundContext ||= new AudioCtx(); chatSoundContext.resume().catch(() => {}); } } catch (_) {}
       // Refresh an already-authorized subscription on every chat open; never prompt without a user tap.
-      try { if ("Notification" in window && Notification.permission === "granted" && typeof window.ZELPXRefreshPushForConversation === "function") await window.ZELPXRefreshPushForConversation(db, conversationId, "contractor"); }
+      try { if (window.ZELPX_IS_ANDROID_APP && "Notification" in window && Notification.permission === "granted" && typeof window.ZELPXRefreshPushForConversation === "function") await window.ZELPXRefreshPushForConversation(db, conversationId, "contractor"); }
       catch (e) { status.textContent = "Chat is open. Notifications need attention: " + (e.message || "subscription refresh failed"); status.style.color = "#b42318"; }
       await refreshMessages();
       const chatActions = document.createElement("div");
@@ -2925,15 +2940,18 @@ panel.innerHTML = '<h2 style="margin:0 0 8px;font-size:26px;line-height:1.2;colo
       });
       chatActions.append(refreshButton, closeChatButton);
       panel.append(chatActions);
-      const chatRealtime = db.channel("zelpx-chat-contractor-" + conversationId)
+      let chatRealtime = null;
+      if (window.ZELPX_IS_ANDROID_APP) {
+        chatRealtime = db.channel("zelpx-chat-contractor-" + conversationId)
           .on("postgres_changes", { event: "INSERT", schema: "public", table: "lead_messages", filter: "conversation_id=eq." + conversationId }, payload => {
             if (payload.new && payload.new.sender_type !== "contractor") refreshMessages().catch(() => {});
           })
-          .subscribe(status => { if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") console.warn("ZELPX chat realtime unavailable; polling fallback remains active."); });
-        const chatPoll = window.setInterval(() => {
-          if (!panel.isConnected || panel.classList.contains("hidden")) { window.clearInterval(chatPoll); db.removeChannel(chatRealtime); return; }
-          refreshMessages().catch(() => {});
-        }, 20000);
+          .subscribe(status => { if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") console.warn("ZELPX Android chat realtime unavailable; polling fallback remains active."); });
+      }
+      const chatPoll = window.setInterval(() => {
+        if (!panel.isConnected || panel.classList.contains("hidden")) { window.clearInterval(chatPoll); if (chatRealtime) db.removeChannel(chatRealtime); return; }
+        refreshMessages().catch(() => {});
+      }, window.ZELPX_IS_ANDROID_APP ? 20000 : 4000);
     } catch (e) {
       panel.replaceChildren(); const errorText = document.createElement("p"); errorText.className = "error"; errorText.textContent = "Chat could not be opened: " + e.message; panel.append(errorText);
     }
