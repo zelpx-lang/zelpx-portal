@@ -2832,14 +2832,33 @@ panel.innerHTML = '<h2 style="margin:0 0 8px;font-size:26px;line-height:1.2;colo
     renderLeads();
   }
 
-  async function openContractorChat(leadId, panel) {
+  async function openContractorChat(leadId, panel, purchasedLead = {}) {
     panel.replaceChildren(); const loading = document.createElement("p"); loading.className = "muted"; loading.textContent = "Opening conversation…"; panel.append(loading);
     try {
       const { data: conversationData, error: conversationError } = await db.rpc("get_or_create_lead_conversation", { p_lead_id: leadId });
       if (conversationError) throw conversationError;
       const conversationId = Array.isArray(conversationData) ? conversationData[0] : conversationData;
       if (!conversationId || typeof conversationId !== "string") throw new Error("The conversation could not be opened.");
-      panel.replaceChildren(); const title = document.createElement("h3"); title.textContent = "Messages with customer"; panel.append(title);
+      panel.replaceChildren();
+      const chatHeader = document.createElement("div");
+      chatHeader.style.cssText = "display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 4px 16px;border-bottom:1px solid #eaded4;margin-bottom:14px";
+      const avatar = document.createElement("div"); avatar.textContent = (purchasedLead.customerName || "C").trim().charAt(0).toUpperCase();
+      avatar.style.cssText = "width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:#f06416;color:#fff;font-size:22px;font-weight:800";
+      const identity = document.createElement("div"); identity.style.cssText = "min-width:0;display:flex;flex-direction:column;gap:3px";
+      const fromLabel = document.createElement("strong"); fromLabel.textContent = "From customer"; fromLabel.style.cssText = "font-size:18px;color:#30231e";
+      const phoneLabel = document.createElement("span"); phoneLabel.textContent = purchasedLead.phone || "Customer"; phoneLabel.style.cssText = "font-size:16px;font-weight:700;color:#30231e;overflow-wrap:anywhere";
+      const serviceLabel = document.createElement("span"); serviceLabel.textContent = purchasedLead.serviceName || "Purchased service"; serviceLabel.style.cssText = "font-size:14px;color:#85766d;white-space:nowrap;overflow:hidden;text-overflow:ellipsis";
+      identity.append(fromLabel, phoneLabel, serviceLabel);
+      const closeHeader = document.createElement("button"); closeHeader.type = "button"; closeHeader.textContent = "×"; closeHeader.setAttribute("aria-label","Close chat");
+      closeHeader.style.cssText = "width:48px;height:48px;border:1px solid #eaded4;border-radius:14px;background:#fff;color:#30231e;font-size:26px";
+      closeHeader.addEventListener("click", () => { panel.classList.remove("chatbox-modal"); panel.classList.add("hidden"); });
+      chatHeader.append(avatar, identity, closeHeader); panel.append(chatHeader);
+      const renderCustomerHeader = () => {
+        avatar.textContent = (purchasedLead.customerName || "C").trim().charAt(0).toUpperCase();
+        phoneLabel.textContent = purchasedLead.phone || "Customer phone unavailable";
+        serviceLabel.textContent = purchasedLead.serviceName || "Purchased service";
+      };
+      purchasedLead.onContactLoaded = renderCustomerHeader; renderCustomerHeader();
       const messagesBox = document.createElement("div"); messagesBox.className = "chatmessages"; messagesBox.textContent = "Loading messages…"; panel.append(messagesBox);
       const form = document.createElement("form"); form.className = "chatform";
       const textarea = document.createElement("textarea"); textarea.maxLength = 5000; textarea.required = true; textarea.placeholder = "Write a message to the customer…";
@@ -3211,7 +3230,11 @@ panel.innerHTML = '<h2 style="margin:0 0 8px;font-size:26px;line-height:1.2;colo
         if (!chatPanel.classList.contains("hidden")) return;
         if ("Notification" in window && Notification.permission === "default") { try { Notification.requestPermission().catch(() => {}); } catch (_) {} }
         show(chatPanel); chatButton.hidden = true;
-        await openContractorChat(item.lead_id, chatPanel);
+        const chatLeadContext = {
+          serviceName: leadSummary.lead_type === "lead_package" ? "Multi-Service Home Project" : (leadSummary.service_category || "Purchased service"),
+          customerName: "", phone: ""
+        };
+        await openContractorChat(item.lead_id, chatPanel, chatLeadContext);
         // Clear the bell only after the server has recorded the messages as read.
         await refreshPurchaseUnreadIndicators();
       });
@@ -3240,8 +3263,22 @@ panel.innerHTML = '<h2 style="margin:0 0 8px;font-size:26px;line-height:1.2;colo
       });
       list.append(card);
       try {
-        const { data: contact, error: contactError } = await db.rpc("get_purchased_lead_contact", { p_lead_id: item.lead_id });
-        if (contactError) throw contactError; if (!contact) throw new Error("Contact details not returned.");
+        let contact = null;
+        let contactError = null;
+        for (let attempt = 0; attempt < 2; attempt++) {
+          try {
+            const result = await db.rpc("get_purchased_lead_contact", { p_lead_id: item.lead_id });
+            contact = result.data; contactError = result.error;
+            if (!contactError && contact) break;
+          } catch (networkError) { contactError = networkError; }
+          if (attempt === 0) await new Promise(resolve => setTimeout(resolve, 800));
+        }
+        if (contactError) throw contactError;
+        if (!contact) throw new Error("Contact details are temporarily unavailable.");
+        chatLeadContext.customerName = contact.customer_name || "";
+        chatLeadContext.phone = contact.phone || "";
+        chatLeadContext.serviceName = contact.lead_type === "lead_package" ? "Multi-Service Home Project" : (contact.service_category || chatLeadContext.serviceName);
+        if (typeof chatLeadContext.onContactLoaded === "function") chatLeadContext.onContactLoaded();
         // Some older lead rows have no ZIP in the public lead summary, while the
         // purchased-contact RPC still returns the customer's verified ZIP.
         const resolvedLeadZip = leadSummary.zip_code || contact.zip_code || "";
@@ -3270,7 +3307,8 @@ panel.innerHTML = '<h2 style="margin:0 0 8px;font-size:26px;line-height:1.2;colo
           if (!value) return; const p = document.createElement("p"), strong = document.createElement("strong"); strong.textContent = label + ": "; p.append(strong, document.createTextNode(String(value))); contactBox.append(p);
         });
       } catch (e) {
-        contactBox.replaceChildren(); const errorText = document.createElement("p"); errorText.textContent = "Contact details could not be loaded. Refresh the page or contact ZELPX support."; contactBox.append(errorText); console.error("Contact loading error:", e);
+        contactBox.replaceChildren(); const errorText = document.createElement("p"); errorText.className = "muted"; errorText.textContent = "Customer contact details are temporarily unavailable. Your purchased service and chat are still available."; contactBox.append(errorText); console.error("Purchased customer contact fetch failed:", e);
+        if (typeof chatLeadContext.onContactLoaded === "function") chatLeadContext.onContactLoaded();
       }
     }
     const requestedLeadId = new URLSearchParams(window.location.search).get("open_lead");
