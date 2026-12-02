@@ -1,3 +1,11 @@
+self.addEventListener("install", event => {
+  event.waitUntil(self.skipWaiting());
+});
+
+self.addEventListener("activate", event => {
+  event.waitUntil(self.clients.claim());
+});
+
 function hidePhoneNumbers(value) {
   return String(value || "")
     .replace(/(?:\\+?1[\\s.-]?)?(?:\\(\\s*\\d{3}\\s*\\)|\\d{3})[\\s.-]?\\d{3}[\\s.-]?\\d{4}/g, "")
