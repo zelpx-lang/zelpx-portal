@@ -11,6 +11,8 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebResourceError
 import android.webkit.WebSettings
 import android.webkit.WebView
+import android.webkit.JavascriptInterface
+import android.os.Build
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
 import android.widget.ProgressBar
@@ -20,6 +22,11 @@ private const val ANDROID_PORTAL_HOST = "app.zelpx.com"
 private const val ANDROID_PORTAL_BASE = "https://$ANDROID_PORTAL_HOST"
 
 class PortalActivity : ComponentActivity() {
+    inner class ZELPXFcmBridge {
+        @JavascriptInterface fun onAuthenticated(accessToken: String) {
+            registerZelpxFcmToken(this@PortalActivity, accessToken)
+        }
+    }
     private var web: WebView? = null
     private var progress: ProgressBar? = null
 
@@ -52,6 +59,8 @@ class PortalActivity : ComponentActivity() {
         progress = bar
         root.addView(bar, FrameLayout.LayoutParams(-1, 4))
         val view = WebView(this)
+        view.addJavascriptInterface(ZELPXFcmBridge(), "ZELPXNative")
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 7312)
         web = view
         CookieManager.getInstance().setAcceptCookie(true)
         CookieManager.getInstance().setAcceptThirdPartyCookies(view, true)
@@ -122,6 +131,9 @@ class PortalActivity : ComponentActivity() {
                 // Reinforce mobile hamburger navigation inside Android WebView.
                 v?.evaluateJavascript("(function(){var b=document.getElementById('burger'),m=document.getElementById('menu');if(!b||!m||b.dataset.zelpxNativeMenu==='1')return;b.dataset.zelpxNativeMenu='1';function show(open){m.hidden=!open;m.style.display=open?'grid':'none';m.style.zIndex='2000';m.style.position='absolute';m.style.top='100%';m.style.right='15px';m.style.left='15px';m.style.width='auto';b.setAttribute('aria-expanded',String(open));}b.addEventListener('click',function(e){e.preventDefault();e.stopImmediatePropagation();show(m.hidden);},true);m.addEventListener('click',function(e){if(e.target&&e.target.closest('a'))show(false);},true);})();", null)
                 val host = runCatching { Uri.parse(url).host?.lowercase() }.getOrNull()
+                if (host == ANDROID_PORTAL_HOST) {
+                    v?.evaluateJavascript("(function(){var n=0;function bind(){if(window.zelpxDb&&window.zelpxDb.auth){window.zelpxDb.auth.getSession().then(function(r){if(r.data&&r.data.session&&window.ZELPXNative)window.ZELPXNative.onAuthenticated(r.data.session.access_token)});}else if(n++<60)setTimeout(bind,500)}bind()})();", null)
+                }
                 if (host == ANDROID_PORTAL_HOST) {
                     val accessToken = intent.getStringExtra("access_token")
                     val refreshToken = intent.getStringExtra("refresh_token")
