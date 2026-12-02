@@ -238,7 +238,6 @@ class PortalActivity : ComponentActivity() {
                     v?.evaluateJavascript("(function(){var n=0,last='';function bind(){if(window.zelpxDb&&window.zelpxDb.auth){window.zelpxDb.auth.getSession().then(function(r){var s=r&&r.data&&r.data.session;if(s&&s.access_token&&window.ZELPXNative){if(last!==s.access_token){last=s.access_token;window.ZELPXNative.onAuthenticated(s.access_token)}}else if(n++<120){setTimeout(bind,1000)}}).catch(function(){if(n++<120)setTimeout(bind,1000)})}else if(n++<120)setTimeout(bind,1000)}bind()})();", null)
                 }
                 if (host == ANDROID_PORTAL_HOST) {
-                    if (pendingNotificationConversation != null) { showNotificationQuickReply(); pendingNotificationConversation = null }
                     val accessToken = intent.getStringExtra("access_token")
                     val refreshToken = intent.getStringExtra("refresh_token")
                     val js = if (!accessToken.isNullOrBlank() && !refreshToken.isNullOrBlank()) {
@@ -258,6 +257,11 @@ class PortalActivity : ComponentActivity() {
         root.addView(view, FrameLayout.LayoutParams(-1, -1))
         setContentView(root)
         view.loadUrl(initialUrl)
+        // Show the native reply popup as soon as the notification launches the activity;
+        // do not wait for the portal page or authentication redirect to finish loading.
+        if (pendingNotificationConversation != null) {
+            view.post { showNotificationQuickReply(); pendingNotificationConversation = null }
+        }
     }
 
     override fun onNewIntent(newIntent: Intent) {
@@ -278,6 +282,8 @@ class PortalActivity : ComponentActivity() {
             val role = newIntent.getStringExtra("chat_role") ?: newIntent.getStringExtra("role") ?: "customer"
             val base = Uri.parse(ANDROID_PORTAL_BASE + if (role == "contractor") "/contractor.html" else "/customer")
             web?.loadUrl(buildChatUrl(base, newIntent).toString())
+            // A notification tap must show the reply popup immediately, even if WebView is still navigating.
+            web?.post { showNotificationQuickReply(); pendingNotificationConversation = null }
         } else if (callback != null && callback.scheme == "https" &&
             callback.host in setOf("app.zelpx.com", ANDROID_PORTAL_HOST) &&
             callback.path?.startsWith("/contractor") == true) {
