@@ -151,7 +151,13 @@ class PortalActivity : ComponentActivity() {
         pendingNotificationBody = source.getStringExtra("notification_body") ?: "You have a new message"
         pendingNotificationConversation = source.getStringExtra("conversation_id")
         activeQuickReplyConversation = pendingNotificationConversation
-        pendingNotificationRole = source.getStringExtra("chat_role") ?: "customer"
+        val routeHint = (source.getStringExtra("path") ?: "") + " " + (web?.url ?: "")
+        val explicitRole = source.getStringExtra("chat_role") ?: source.getStringExtra("role")
+        pendingNotificationRole = if (routeHint.contains("contractor", ignoreCase = true)) {
+            "contractor"
+        } else {
+            explicitRole ?: "customer"
+        }
     }
 
     private fun showNotificationQuickReply() {
@@ -233,12 +239,12 @@ class PortalActivity : ComponentActivity() {
         val conversationId = pendingNotificationConversation ?: activeQuickReplyConversation ?: return
         val role = pendingNotificationRole ?: "customer"
         if (role == "customer") {
-            quickReplyHeaderTitle?.text = "Contractor"
+            quickReplyHeaderTitle?.text = "From Contractor"
             quickReplyHeaderBody?.text = pendingNotificationBody ?: ""
             return
         }
         val c = org.json.JSONObject.quote(conversationId)
-        val js = "(async function(){try{var n=0;while(!window.zelpxDb&&n++<30)await new Promise(function(r){setTimeout(r,300)});if(!window.zelpxDb)return;var db=window.zelpxDb;var cv=await db.from('lead_conversations').select('lead_id').eq('id',$c).maybeSingle();if(cv.error)throw cv.error;if(!cv.data)throw new Error('Conversation not found');var leadId=cv.data.lead_id;var rq=await db.from('service_requests').select('user_id,service_type').eq('lead_id',leadId).limit(1).maybeSingle();if(rq.error)throw rq.error;var profile=null;if(rq.data&&rq.data.user_id){var pr=await db.from('profiles').select('full_name,phone').eq('id',rq.data.user_id).maybeSingle();if(pr.error)throw pr.error;profile=pr.data}var ld=await db.from('leads').select('service_category,package_services').eq('id',leadId).maybeSingle();var service=(rq.data&&rq.data.service_type)||(ld.data&&ld.data.service_category)||((ld.data&&ld.data.package_services&&ld.data.package_services.join(', '))||'Service');var name=(profile&&profile.full_name)||'Customer';var phone=(profile&&profile.phone)||'Phone not available';window.ZELPXNative.onQuickReplyHeader(JSON.stringify({title:name,subtitle:phone+' • '+service}));}catch(e){console.warn('Could not refresh customer details',e);}})();"
+        val js = "(async function(){try{var n=0;while(!window.zelpxDb&&n++<30)await new Promise(function(r){setTimeout(r,300)});if(!window.zelpxDb)return;var db=window.zelpxDb;var cv=await db.from('lead_conversations').select('lead_id').eq('id',$c).maybeSingle();if(cv.error)throw cv.error;if(!cv.data)throw new Error('Conversation not found');var leadId=cv.data.lead_id;var rq=await db.from('service_requests').select('user_id,service_type').eq('lead_id',leadId).limit(1).maybeSingle();if(rq.error)throw rq.error;var profile=null;if(rq.data&&rq.data.user_id){var pr=await db.from('profiles').select('full_name,phone').eq('id',rq.data.user_id).maybeSingle();if(pr.error)throw pr.error;profile=pr.data}var ld=await db.from('leads').select('service_category,package_services').eq('id',leadId).maybeSingle();var service=(rq.data&&rq.data.service_type)||(ld.data&&ld.data.service_category)||((ld.data&&ld.data.package_services&&ld.data.package_services.join(', '))||'Service');var name=(profile&&profile.full_name)||'Customer';var phone=(profile&&profile.phone)||'Phone not available';window.ZELPXNative.onQuickReplyHeader(JSON.stringify({title:'From Customer: '+name,subtitle:phone+' • '+service}));}catch(e){console.warn('Could not refresh customer details',e);}})();"
         web?.evaluateJavascript(js, null)
     }
 
