@@ -112,24 +112,35 @@
   async function getCurrentVapidSubscription(registration) {
     const expectedKey = urlBase64ToUint8Array(VAPID_PUBLIC_KEY);
     let subscription = await registration.pushManager.getSubscription();
+    const markerKey = "zelpx_vapid_public_key_v1";
+    let rememberedKey = "";
+    try { rememberedKey = localStorage.getItem(markerKey) || ""; } catch (_) {}
     if (subscription) {
       const currentKey = subscription.options && subscription.options.applicationServerKey;
-      // Some browsers (notably mobile browser builds) return null for
-      // applicationServerKey even when the existing subscription is valid.
-      // Never destroy a working subscription just because the browser hides this value.
       if (currentKey) {
         const matches = currentKey.byteLength === expectedKey.byteLength &&
           Array.from(new Uint8Array(currentKey)).every((byte, index) => byte === expectedKey[index]);
         if (!matches) {
           await subscription.unsubscribe();
           subscription = null;
+        } else {
+          try { localStorage.setItem(markerKey, VAPID_PUBLIC_KEY); } catch (_) {}
         }
+      } else if (rememberedKey !== VAPID_PUBLIC_KEY) {
+        // Some mobile browsers hide applicationServerKey. If this browser has
+        // never confirmed the current key, renew the stale subscription once.
+        await subscription.unsubscribe();
+        subscription = null;
       }
     }
-    return subscription || registration.pushManager.subscribe({
-      userVisibleOnly: true,
-      applicationServerKey: expectedKey
-    });
+    if (!subscription) {
+      subscription = await registration.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: expectedKey
+      });
+      try { localStorage.setItem(markerKey, VAPID_PUBLIC_KEY); } catch (_) {}
+    }
+    return subscription;
   }
   window.ZELPXEnableCustomerPurchasePush = async function(db, button) {
     if (!( "serviceWorker" in navigator) || !( "PushManager" in window) || !( "Notification" in window)) {
