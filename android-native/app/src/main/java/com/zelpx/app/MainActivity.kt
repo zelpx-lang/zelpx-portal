@@ -70,13 +70,8 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         auth = NativeAuthRepository(this)
-        // The Android app opens the exact website homepage in WebView.
-        // Native Compose screens are not used as substitutes for the browser UI.
-        if (savedInstanceState == null && intent.data == null) {
-            startActivity(Intent(this, PortalActivity::class.java).putExtra("path", "/"))
-            finish()
-            return
-        }
+        // Launch the native Compose ZELPX application. PortalActivity is retained only
+        // for legacy/deep-link compatibility while native screens replace the website UI.
         window.statusBarColor = AndroidColor.rgb(91,40,25)
         window.navigationBarColor = AndroidColor.rgb(245,242,236)
         window.decorView.systemUiVisibility = android.view.View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
@@ -149,24 +144,7 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
-                LaunchedEffect(loggedInRole) {
-                    if (loggedInRole == "contractor") {
-                        val accessToken = auth.currentAccessToken()
-                        val refreshToken = auth.currentRefreshToken()
-                        if (!accessToken.isNullOrBlank() && !refreshToken.isNullOrBlank()) {
-                            startActivity(Intent(this@MainActivity, PortalActivity::class.java)
-                                .putExtra("path", "/contractor")
-                                .putExtra("access_token", accessToken)
-                                .putExtra("refresh_token", refreshToken))
-                            finish()
-                        } else {
-                            loggedInRole = null
-                            message = "Your session is missing. Please sign in again."
-                            success = false
-                        }
-                    }
-                }
-
+                // Keep both customer and contractor accounts in the native dashboard.
                 fun runTask(action: () -> String) {
                     busy = true; message = ""; success = false
                     io.execute {
