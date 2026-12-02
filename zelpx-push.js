@@ -112,9 +112,15 @@
   async function getCurrentVapidSubscription(registration) {
     const expectedKey = urlBase64ToUint8Array(VAPID_PUBLIC_KEY);
     let subscription = await registration.pushManager.getSubscription();
-    const markerKey = "zelpx_vapid_public_key_v1";
-    let rememberedKey = "";
-    try { rememberedKey = localStorage.getItem(markerKey) || ""; } catch (_) {}
+    // v2 deliberately renews existing browser subscriptions once. Server logs
+    // showed HTTP 403 VAPID mismatch, so preserving an old endpoint is unsafe.
+    const markerKey = "zelpx_vapid_subscription_migrated_v2";
+    let migrated = false;
+    try { migrated = localStorage.getItem(markerKey) === VAPID_PUBLIC_KEY; } catch (_) {}
+    if (subscription && !migrated) {
+      await subscription.unsubscribe();
+      subscription = null;
+    }
     if (subscription) {
       const currentKey = subscription.options && subscription.options.applicationServerKey;
       if (currentKey) {
@@ -123,14 +129,7 @@
         if (!matches) {
           await subscription.unsubscribe();
           subscription = null;
-        } else {
-          try { localStorage.setItem(markerKey, VAPID_PUBLIC_KEY); } catch (_) {}
         }
-      } else if (rememberedKey !== VAPID_PUBLIC_KEY) {
-        // Some mobile browsers hide applicationServerKey. If this browser has
-        // never confirmed the current key, renew the stale subscription once.
-        await subscription.unsubscribe();
-        subscription = null;
       }
     }
     if (!subscription) {
@@ -138,8 +137,8 @@
         userVisibleOnly: true,
         applicationServerKey: expectedKey
       });
-      try { localStorage.setItem(markerKey, VAPID_PUBLIC_KEY); } catch (_) {}
     }
+    try { localStorage.setItem(markerKey, VAPID_PUBLIC_KEY); } catch (_) {}
     return subscription;
   }
   window.ZELPXEnableCustomerPurchasePush = async function(db, button) {
