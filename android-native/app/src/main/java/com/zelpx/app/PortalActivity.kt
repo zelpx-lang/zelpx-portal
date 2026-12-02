@@ -257,11 +257,8 @@ class PortalActivity : ComponentActivity() {
         root.addView(view, FrameLayout.LayoutParams(-1, -1))
         setContentView(root)
         view.loadUrl(initialUrl)
-        // Show the native reply popup as soon as the notification launches the activity;
-        // do not wait for the portal page or authentication redirect to finish loading.
-        if (pendingNotificationConversation != null) {
-            view.post { showNotificationQuickReply(); pendingNotificationConversation = null }
-        }
+        // Notification reply is an in-app overlay on this PortalActivity, never a separate Activity.
+        scheduleNotificationQuickReply()
     }
 
     override fun onNewIntent(newIntent: Intent) {
@@ -282,13 +279,28 @@ class PortalActivity : ComponentActivity() {
             val role = newIntent.getStringExtra("chat_role") ?: newIntent.getStringExtra("role") ?: "customer"
             val base = Uri.parse(ANDROID_PORTAL_BASE + if (role == "contractor") "/contractor.html" else "/customer")
             web?.loadUrl(buildChatUrl(base, newIntent).toString())
-            // A notification tap must show the reply popup immediately, even if WebView is still navigating.
-            web?.post { showNotificationQuickReply(); pendingNotificationConversation = null }
+            // Keep the reply popup queued until this Activity is resumed and its window is attached.
+            scheduleNotificationQuickReply()
         } else if (callback != null && callback.scheme == "https" &&
             callback.host in setOf("app.zelpx.com", ANDROID_PORTAL_HOST) &&
             callback.path?.startsWith("/contractor") == true) {
             web?.loadUrl(androidPortalUrl(callback).toString())
         }
+    }
+
+    private fun scheduleNotificationQuickReply() {
+        if (pendingNotificationConversation.isNullOrBlank()) return
+        window.decorView.post {
+            if (isFinishing || isDestroyed || quickReplyDialog?.isShowing == true) return@post
+            showNotificationQuickReply()
+            // Only consume the notification after the popup was actually displayed.
+            if (quickReplyDialog?.isShowing == true) pendingNotificationConversation = null
+        }
+    }
+
+    override fun onPostResume() {
+        super.onPostResume()
+        scheduleNotificationQuickReply()
     }
 
     override fun onBackPressed() {
