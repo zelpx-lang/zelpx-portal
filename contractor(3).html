@@ -1749,7 +1749,8 @@
     updatePurchasesTab();
     if (!purchases.length) { list.textContent = "You have not purchased any leads yet."; return; }
 
-    for (const item of purchases) {
+    // Load purchased-lead cards and their private customer details concurrently.
+    const purchaseDetailLoads = purchases.map(async (item) => {
       const card = document.createElement("article"); card.className = "purchase-row";
       card.dataset.leadId = item.lead_id;
       const summary = document.createElement("button"); summary.type = "button"; summary.className = "purchase-summary";
@@ -1829,7 +1830,8 @@
       } catch (e) {
         contactBox.replaceChildren(); const errorText = document.createElement("p"); errorText.textContent = "Contact details could not be loaded. Refresh the page or contact ZELPX support."; contactBox.append(errorText); console.error("Contact loading error:", e);
       }
-    }
+    });
+    await Promise.all(purchaseDetailLoads);
     const requestedLeadId = new URLSearchParams(window.location.search).get("open_lead");
     if (requestedLeadId) {
       const targetCard = [...list.querySelectorAll(".purchase-row")].find(card => card.dataset.leadId === requestedLeadId);
