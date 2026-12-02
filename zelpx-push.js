@@ -1,3 +1,34 @@
+// Canonicalize ZELPX portal access and retire Push subscriptions on Vercel preview origins.
+(() => {
+  const host = window.location.hostname.toLowerCase();
+  const isZelpxVercelHost =
+    host === "zelpx-portal.vercel.app" ||
+    (host.startsWith("zelpx-portal-") && host.endsWith("-zelpx.vercel.app"));
+  if (!isZelpxVercelHost) return;
+
+  const canonicalUrl = new URL(window.location.href);
+  canonicalUrl.protocol = "https:";
+  canonicalUrl.host = "app.zelpx.com";
+  canonicalUrl.port = "";
+
+  (async () => {
+    try {
+      if ("serviceWorker" in navigator) {
+        const registrations = await navigator.serviceWorker.getRegistrations();
+        await Promise.all(registrations.map(async (registration) => {
+          try {
+            const subscription = await registration.pushManager.getSubscription();
+            if (subscription) await subscription.unsubscribe();
+          } catch (_) {}
+          try { await registration.unregister(); } catch (_) {}
+        }));
+      }
+    } finally {
+      window.location.replace(canonicalUrl.href);
+    }
+  })();
+})();
+
 (() => {
   "use strict";
   const VAPID_PUBLIC_KEY = "BDg8nl8YDU3tiBIVpdTBWYmRR4XDz_2t09FREFgkMzEPXJ9xalUg84ndy5vyNqKQ3xLmn9NR8jOZRV4ZEKymui0";
