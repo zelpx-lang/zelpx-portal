@@ -122,6 +122,21 @@
     .chatbubble.contractor { margin-left:auto; background:#dceeff; } .chatbubble.customer { margin-right:auto; background:#e9edf2; }
     .chatmeta { font-size:11px; color:var(--muted); margin-top:4px; }
     .chatform { display:flex; gap:8px; align-items:flex-end; margin-top:10px; } .chatform textarea { min-height:70px; flex:1; } .chatform button { flex:0 0 auto; }
+    /* Exact mobile customer chat dialog */
+    .chatbox.chatbox-modal { position:fixed!important; z-index:100500!important; left:50%!important; top:50%!important; transform:translate(-50%,-50%)!important; width:min(520px,calc(100vw - 18px))!important; height:min(760px,calc(100dvh - 18px))!important; max-height:calc(100dvh - 18px)!important; margin:0!important; padding:0!important; display:flex!important; flex-direction:column!important; overflow:hidden!important; border:1px solid #eadfd5!important; border-radius:22px!important; background:#fffdfa!important; box-shadow:0 24px 80px #21170f55!important; }
+    .chatbox.chatbox-modal.hidden { display:none!important; }
+    .zelpx-chat-backdrop { position:fixed; inset:0; z-index:100499; background:#17141166; backdrop-filter:blur(2px); }
+    .chatbox.chatbox-modal .chatmessages { flex:1!important; min-height:0!important; max-height:none!important; overflow-y:auto!important; margin:0!important; padding:14px!important; border:0!important; border-radius:0!important; background:#fffdfa!important; }
+    .chatbox.chatbox-modal .chatbubble { max-width:86%; padding:11px 13px; border-radius:16px; font-size:14px; line-height:1.45; }
+    .chatbox.chatbox-modal .chatbubble.contractor { background:#f36b2b!important; color:#fff!important; border-bottom-right-radius:5px; }
+    .chatbox.chatbox-modal .chatbubble.customer { background:#f1eee9!important; color:#302923!important; border-bottom-left-radius:5px; }
+    .chatbox.chatbox-modal .chatmeta { color:inherit; opacity:.68; font-size:10px; }
+    .chatbox.chatbox-modal .chatform { display:flex!important; flex-direction:row!important; align-items:center!important; gap:8px!important; margin:0!important; padding:12px 14px max(12px,env(safe-area-inset-bottom))!important; border-top:1px solid #eee5dd; background:#fffdfa; }
+    .chatbox.chatbox-modal .chatform input { display:block; min-width:0; min-height:46px; flex:1; border:1px solid #e6d8cd; border-radius:15px; padding:10px 13px; background:#fff; font:inherit; }
+    .chatbox.chatbox-modal .chatform button { width:auto!important; min-width:76px; min-height:46px; margin:0!important; padding:10px 18px!important; border-radius:14px!important; background:#f36b2b!important; box-shadow:none!important; }
+    .chatbox.chatbox-modal > .muted { margin:0; padding:0 14px 8px; background:#fffdfa; font-size:12px; }
+    .chatbox.chatbox-modal .chat-actions { display:none!important; }
+    @media(max-width:520px) { .chatbox.chatbox-modal { width:calc(100vw - 14px)!important; height:calc(100dvh - 14px)!important; max-height:calc(100dvh - 14px)!important; } .chatbox.chatbox-modal .chatmessages { padding:11px!important; } .chatbox.chatbox-modal .chatform { padding:10px 11px max(10px,env(safe-area-inset-bottom))!important; } .chatbox.chatbox-modal .chatform button { min-width:68px; padding:9px 13px!important; } }
     #creditAmount { max-width:100%; }
     @media(max-width:700px) {
       body { font-size:16px; } .top { padding:13px 16px; align-items:flex-start; } .brand { font-size:21px; }
@@ -2840,6 +2855,10 @@ panel.innerHTML = '<h2 style="margin:0 0 8px;font-size:26px;line-height:1.2;colo
       const conversationId = Array.isArray(conversationData) ? conversationData[0] : conversationData;
       if (!conversationId || typeof conversationId !== "string") throw new Error("The conversation could not be opened.");
       panel.replaceChildren();
+      panel.classList.add("chatbox-modal");
+      const backdrop = document.createElement("div"); backdrop.className = "zelpx-chat-backdrop"; document.body.append(backdrop);
+      const closeChat = () => { panel.classList.remove("chatbox-modal"); panel.classList.add("hidden"); backdrop.remove(); const toggle=panel.parentElement?.querySelector(".purchase-chat-button"); if(toggle)toggle.hidden=false; };
+      backdrop.addEventListener("click", closeChat);
       const chatHeader = document.createElement("div");
       chatHeader.style.cssText = "display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 4px 16px;border-bottom:1px solid #eaded4;margin-bottom:14px";
       const avatar = document.createElement("div"); avatar.textContent = (purchasedLead.customerName || "C").trim().charAt(0).toUpperCase();
@@ -2849,9 +2868,9 @@ panel.innerHTML = '<h2 style="margin:0 0 8px;font-size:26px;line-height:1.2;colo
       const phoneLabel = document.createElement("span"); phoneLabel.textContent = purchasedLead.phone || "Customer"; phoneLabel.style.cssText = "font-size:16px;font-weight:700;color:#30231e;overflow-wrap:anywhere";
       const serviceLabel = document.createElement("span"); serviceLabel.textContent = purchasedLead.serviceName || "Purchased service"; serviceLabel.style.cssText = "font-size:14px;color:#85766d;white-space:nowrap;overflow:hidden;text-overflow:ellipsis";
       identity.append(fromLabel, phoneLabel, serviceLabel);
-      const closeHeader = document.createElement("button"); closeHeader.type = "button"; closeHeader.textContent = "×"; closeHeader.setAttribute("aria-label","Close chat");
-      closeHeader.style.cssText = "width:48px;height:48px;border:1px solid #eaded4;border-radius:14px;background:#fff;color:#30231e;font-size:26px";
-      closeHeader.addEventListener("click", () => { panel.classList.remove("chatbox-modal"); panel.classList.add("hidden"); });
+      const closeHeader = document.createElement("button"); closeHeader.type = "button"; closeHeader.textContent = "Close"; closeHeader.setAttribute("aria-label","Close chat");
+      closeHeader.style.cssText = "width:auto;min-width:64px;height:38px;border:1px solid #eaded4;border-radius:12px;background:#fff;color:#51483f;font-size:13px;font-weight:700;padding:8px 12px";
+      closeHeader.addEventListener("click", closeChat);
       chatHeader.append(avatar, identity, closeHeader); panel.append(chatHeader);
       const renderCustomerHeader = () => {
         avatar.textContent = (purchasedLead.customerName || "C").trim().charAt(0).toUpperCase();
@@ -2861,7 +2880,7 @@ panel.innerHTML = '<h2 style="margin:0 0 8px;font-size:26px;line-height:1.2;colo
       purchasedLead.onContactLoaded = renderCustomerHeader; renderCustomerHeader();
       const messagesBox = document.createElement("div"); messagesBox.className = "chatmessages"; messagesBox.textContent = "Loading messages…"; panel.append(messagesBox);
       const form = document.createElement("form"); form.className = "chatform";
-      const textarea = document.createElement("textarea"); textarea.maxLength = 5000; textarea.required = true; textarea.placeholder = "Write a message to the customer…";
+      const textarea = document.createElement("input"); textarea.type = "text"; textarea.maxLength = 5000; textarea.required = true; textarea.placeholder = "Write a message";
       const send = document.createElement("button"); send.type = "submit"; send.textContent = "Send";
       form.append(textarea, send);
       panel.append(form);
@@ -2951,6 +2970,7 @@ panel.innerHTML = '<h2 style="margin:0 0 8px;font-size:26px;line-height:1.2;colo
         button.style.margin = "0";
         button.style.whiteSpace = "nowrap";
       });
+      chatActions.className = "chat-actions";
       chatActions.append(refreshButton, closeChatButton);
       panel.append(chatActions);
       let chatRealtime = null;
