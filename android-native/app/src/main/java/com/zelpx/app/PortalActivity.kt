@@ -2,6 +2,9 @@ package com.zelpx.app
 
 import android.annotation.SuppressLint
 import android.content.Intent
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.IntentFilter
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.net.Uri
@@ -26,6 +29,7 @@ import androidx.activity.ComponentActivity
 
 private const val ANDROID_PORTAL_HOST = "app.zelpx.com"
 private const val ANDROID_PORTAL_BASE = "https://$ANDROID_PORTAL_HOST"
+private const val ACTION_ZELPX_INCOMING_CHAT = "com.zelpx.mobile.INCOMING_CHAT"
 
 class PortalActivity : ComponentActivity() {
     inner class ZELPXFcmBridge {
@@ -50,6 +54,14 @@ class PortalActivity : ComponentActivity() {
     private var pendingNotificationConversation: String? = null
     private var pendingNotificationRole: String? = null
     private var quickReplyDialog: android.app.AlertDialog? = null
+    private var chatReceiverRegistered = false
+    private val incomingChatReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, incoming: Intent?) {
+            if (incoming == null) return
+            prepareNotificationPopup(incoming)
+            scheduleNotificationQuickReply()
+        }
+    }
 
     private fun ensureChatNotificationChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -150,6 +162,24 @@ class PortalActivity : ComponentActivity() {
     }
 
     @SuppressLint("SetJavaScriptEnabled")
+    override fun onStart() {
+        super.onStart()
+        if (!chatReceiverRegistered) {
+            val filter = IntentFilter(ACTION_ZELPX_INCOMING_CHAT)
+            if (Build.VERSION.SDK_INT >= 33) registerReceiver(incomingChatReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
+            else @Suppress("DEPRECATION") registerReceiver(incomingChatReceiver, filter)
+            chatReceiverRegistered = true
+        }
+    }
+
+    override fun onStop() {
+        if (chatReceiverRegistered) {
+            unregisterReceiver(incomingChatReceiver)
+            chatReceiverRegistered = false
+        }
+        super.onStop()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val path = intent.getStringExtra("path") ?: "/"
