@@ -1,9 +1,17 @@
+function hidePhoneNumbers(value) {
+  return String(value || "")
+    .replace(/(?:\\+?1[\\s.-]?)?(?:\\(\\s*\\d{3}\\s*\\)|\\d{3})[\\s.-]?\\d{3}[\\s.-]?\\d{4}/g, "")
+    .replace(/^[\\s•|,:;–—-]+|[\\s•|,:;–—-]+$/g, "")
+    .replace(/\\s{2,}/g, " ")
+    .trim();
+}
+
 self.addEventListener("push", event => {
   let data = {};
   try { data = event.data ? event.data.json() : {}; } catch (_) {}
-  const title = data.title || "ZELPX — New chat message";
+  const title = hidePhoneNumbers(data.title || "ZELPX — New chat message");
   const options = {
-    body: data.body || "You have a new message.",
+    body: hidePhoneNumbers(data.body || "You have a new message."),
     icon: data.icon || "/icons/zelpx-192.svg",
     image: data.image || undefined,
     badge: "/icons/zelpx-192.svg",
