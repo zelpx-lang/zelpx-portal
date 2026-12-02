@@ -2786,7 +2786,15 @@ html.zelpx-maintenance-check body{visibility:hidden!important}
           if (alertStatus) alertStatus.textContent = "Allow notifications in your browser when prompted while opening this chat.";
         }
         await refreshMessages();
-        const chatPoll = window.setInterval(() => { if (!panel.isConnected || panel.offsetParent === null) { window.clearInterval(chatPoll); return; } refreshMessages().catch(() => {}); }, 4000);
+        const chatRealtime = db.channel("zelpx-chat-customer-" + conversation.id)
+          .on("postgres_changes", { event: "INSERT", schema: "public", table: "lead_messages", filter: "conversation_id=eq." + conversation.id }, payload => {
+            if (payload.new && payload.new.sender_type !== "customer") refreshMessages().catch(() => {});
+          })
+          .subscribe(status => { if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") console.warn("ZELPX chat realtime unavailable; polling fallback remains active."); });
+        const chatPoll = window.setInterval(() => {
+          if (!panel.isConnected || panel.offsetParent === null) { window.clearInterval(chatPoll); db.removeChannel(chatRealtime); return; }
+          refreshMessages().catch(() => {});
+        }, 20000);
       } catch (error) {
         status.textContent = "Could not open conversation: " + (error.message || "Unknown error");
       }
