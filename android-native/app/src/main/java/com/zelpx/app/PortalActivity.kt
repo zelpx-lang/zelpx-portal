@@ -167,7 +167,10 @@ class PortalActivity : ComponentActivity() {
         if (!chatReceiverRegistered) {
             val filter = IntentFilter(ACTION_ZELPX_INCOMING_CHAT)
             if (Build.VERSION.SDK_INT >= 33) registerReceiver(incomingChatReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
-            else @Suppress("DEPRECATION") registerReceiver(incomingChatReceiver, filter)
+            else {
+                @Suppress("DEPRECATION")
+                registerReceiver(incomingChatReceiver, filter)
+            }
             chatReceiverRegistered = true
         }
     }
