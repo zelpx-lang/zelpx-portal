@@ -11,7 +11,10 @@ import com.google.firebase.messaging.RemoteMessage
 
 class ZelpxFirebaseMessagingService : FirebaseMessagingService() {
     override fun onNewToken(token: String) {
-        getSharedPreferences("zelpx_fcm", MODE_PRIVATE).edit().putString("latest_fcm_token", token).apply()
+        val prefs = getSharedPreferences("zelpx_fcm", MODE_PRIVATE)
+        prefs.edit().putString("latest_fcm_token", token).apply()
+        val accessToken = prefs.getString("supabase_access_token", null)
+        if (!accessToken.isNullOrBlank()) registerZelpxFcmToken(this, accessToken)
     }
     override fun onMessageReceived(message: RemoteMessage) {
         val data = message.data
