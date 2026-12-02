@@ -26,13 +26,64 @@ import android.widget.TextView
 import android.widget.Toast
 import android.widget.ProgressBar
 import androidx.activity.ComponentActivity
+import androidx.credentials.CredentialManager
+import androidx.credentials.CredentialManagerCallback
+import androidx.credentials.CustomCredential
+import androidx.credentials.GetCredentialRequest
+import androidx.credentials.GetCredentialResponse
+import androidx.credentials.exceptions.GetCredentialException
+import com.google.android.libraries.identity.googleid.GetGoogleIdOption
+import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
+import java.util.concurrent.Executors
 
 private const val ANDROID_PORTAL_HOST = "app.zelpx.com"
 private const val ANDROID_PORTAL_BASE = "https://$ANDROID_PORTAL_HOST"
 private const val ACTION_ZELPX_INCOMING_CHAT = "com.zelpx.mobile.INCOMING_CHAT"
+private const val ZELPX_GOOGLE_WEB_CLIENT_ID = "1015177858550-pck7mfupdjkkmqm5ht3ag9p382ej4d5h.apps.googleusercontent.com"
 
 class PortalActivity : ComponentActivity() {
+    private val nativeAuth by lazy { NativeAuthRepository(this) }
+    private val authExecutor = Executors.newSingleThreadExecutor()
+    private fun notifyGoogleSignInError(message: String) {
+        val safe = org.json.JSONObject.quote(message)
+        runOnUiThread { web?.evaluateJavascript("window.zelpxNativeGoogleError && window.zelpxNativeGoogleError(" + safe + ")", null) }
+    }
+    private fun startNativeGoogleSignIn(role: String) {
+        val manager = CredentialManager.create(this)
+        val option = GetGoogleIdOption.Builder().setServerClientId(ZELPX_GOOGLE_WEB_CLIENT_ID).setFilterByAuthorizedAccounts(false).setAutoSelectEnabled(false).build()
+        val request = GetCredentialRequest.Builder().addCredentialOption(option).build()
+        manager.getCredentialAsync(this, request, null, mainExecutor, object : CredentialManagerCallback<GetCredentialResponse, GetCredentialException> {
+            override fun onResult(result: GetCredentialResponse) {
+                val token = try {
+                    val credential = result.credential
+                    if (credential is CustomCredential && credential.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) GoogleIdTokenCredential.createFrom(credential.data).idToken else throw IllegalStateException("Google did not return a valid sign-in token.")
+                } catch (e: Exception) { notifyGoogleSignInError(e.message ?: "Google sign-in failed."); return }
+                authExecutor.execute {
+                    val outcome = runCatching {
+                        nativeAuth.signInWithProviderToken("google", token)
+                        val actualRole = nativeAuth.currentProfileRole()
+                        if (actualRole == "admin") throw IllegalStateException("Administrator accounts can only use the administrator website.")
+                        if (role != actualRole) throw IllegalStateException("This Google account is registered as a " + actualRole + " account. Choose the matching sign-in option.")
+                        if (actualRole == "contractor") nativeAuth.syncContractorSignupMetadata()
+                        Pair(nativeAuth.currentAccessToken() ?: error("Missing access token"), nativeAuth.currentRefreshToken() ?: error("Missing refresh token"))
+                    }
+                    runOnUiThread {
+                        outcome.onSuccess { pair ->
+                            val access = org.json.JSONObject.quote(pair.first)
+                            val refresh = org.json.JSONObject.quote(pair.second)
+                            val destination = if (role == "contractor") "/contractor" else "/"
+                            val js = "(async function(){try{await window.zelpxDb.auth.setSession({access_token:" + access + ",refresh_token:" + refresh + "});localStorage.removeItem('zelpx.oauth.pending');sessionStorage.removeItem('zelpx.oauth.pending');window.location.replace('" + destination + "');}catch(e){console.error(e);alert('Could not finish Google sign-in. Please try again.')}})();"
+                            web?.evaluateJavascript(js, null)
+                        }.onFailure { notifyGoogleSignInError(it.message ?: "Google sign-in failed.") }
+                    }
+                }
+            }
+            override fun onError(error: GetCredentialException) { notifyGoogleSignInError(error.message ?: "Google sign-in was cancelled.") }
+        })
+    }
+
     inner class ZELPXFcmBridge {
+        @JavascriptInterface fun signInWithGoogle(role: String) { if (role == "customer" || role == "contractor") runOnUiThread { startNativeGoogleSignIn(role) } else notifyGoogleSignInError("Choose an account type first.") }
         @JavascriptInterface fun onAuthenticated(accessToken: String) {
             registerZelpxFcmToken(this@PortalActivity, accessToken)
         }
