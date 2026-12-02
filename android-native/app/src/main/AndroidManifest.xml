@@ -4,6 +4,7 @@
     <application android:allowBackup="false" android:label="ZELPX"
         android:theme="@android:style/Theme.Material.Light.NoActionBar" android:usesCleartextTraffic="false">
         <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="zelpx_chat_alerts_v2" />
+        <receiver android:name=".ZelpxQuickReplyReceiver" android:exported="false" />
         <service android:name=".ZelpxFirebaseMessagingService" android:exported="false"><intent-filter><action android:name="com.google.firebase.MESSAGING_EVENT" /></intent-filter></service>
         <meta-data android:name="com.facebook.sdk.ApplicationId" android:value="@string/facebook_app_id" />
         <meta-data android:name="com.facebook.sdk.ClientToken" android:value="@string/facebook_client_token" />
