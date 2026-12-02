@@ -6,6 +6,7 @@ import android.app.PendingIntent
 import android.content.Intent
 import android.os.Build
 import androidx.core.app.NotificationCompat
+import androidx.core.app.RemoteInput
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
 
@@ -22,14 +23,16 @@ class ZelpxFirebaseMessagingService : FirebaseMessagingService() {
         val body = message.notification?.body ?: data["body"] ?: "У вас новое сообщение"
         val role = data["role"] ?: "customer"
         val route = if (role == "contractor") "/contractor.html" else "/customer"
+        val conversationId = data["conversation_id"] ?: ""
+        val leadId = data["lead_id"] ?: ""
         val intent = Intent(this, PortalActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
             putExtra("path", route)
-            putExtra("conversation_id", data["conversation_id"] ?: "")
-            putExtra("lead_id", data["lead_id"] ?: "")
+            putExtra("conversation_id", conversationId)
+            putExtra("lead_id", leadId)
             putExtra("chat_role", role)
         }
-        val pending = PendingIntent.getActivity(this, (data["conversation_id"] ?: "zelpx").hashCode(), intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val pending = PendingIntent.getActivity(this, conversationId.hashCode(), intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val manager = getSystemService(NotificationManager::class.java)
         if (Build.VERSION.SDK_INT >= 26) manager.createNotificationChannel(NotificationChannel("zelpx_chat_alerts_v2", "ZELPX — новые сообщения", NotificationManager.IMPORTANCE_HIGH).apply {
             description = "Всплывающие уведомления о новых сообщениях ZELPX"
@@ -37,12 +40,26 @@ class ZelpxFirebaseMessagingService : FirebaseMessagingService() {
             vibrationPattern = longArrayOf(0, 250, 120, 250)
             setShowBadge(true)
         })
+        val notificationId = if (conversationId.isNotBlank()) conversationId.hashCode() else (System.currentTimeMillis() and 0x7fffffff).toInt()
+        val replyIntent = Intent(this, ZelpxQuickReplyReceiver::class.java).apply {
+            putExtra("conversation_id", conversationId)
+            putExtra("chat_role", role)
+            putExtra("notification_id", notificationId)
+        }
+        val replyPending = PendingIntent.getBroadcast(this, notificationId, replyIntent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE)
+        val remoteInput = RemoteInput.Builder(ZelpxQuickReplyReceiver.KEY_TEXT)
+            .setLabel("Напишите ответ…")
+            .build()
+        val replyAction = NotificationCompat.Action.Builder(
+            android.R.drawable.ic_menu_send, "Ответить", replyPending
+        ).addRemoteInput(remoteInput).setAllowGeneratedReplies(true).build()
         val notification = NotificationCompat.Builder(this, "zelpx_chat_alerts_v2")
             .setSmallIcon(applicationInfo.icon).setContentTitle(title).setContentText(body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(body)).setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_MESSAGE).setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setDefaults(NotificationCompat.DEFAULT_ALL)
+            .addAction(replyAction)
             .setAutoCancel(true).setContentIntent(pending).build()
-        manager.notify((System.currentTimeMillis() and 0x7fffffff).toInt(), notification)
+        manager.notify(notificationId, notification)
     }
 }
