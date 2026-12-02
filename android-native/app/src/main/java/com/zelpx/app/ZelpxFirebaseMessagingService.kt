@@ -31,6 +31,8 @@ class ZelpxFirebaseMessagingService : FirebaseMessagingService() {
             putExtra("conversation_id", conversationId)
             putExtra("lead_id", leadId)
             putExtra("chat_role", role)
+            putExtra("notification_title", title)
+            putExtra("notification_body", body)
         }
         val pending = PendingIntent.getActivity(this, conversationId.hashCode(), intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val manager = getSystemService(NotificationManager::class.java)
