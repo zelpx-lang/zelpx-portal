@@ -1120,6 +1120,15 @@ html.zelpx-maintenance-check body{visibility:hidden!important}
       buttons.forEach(item => { item.disabled = true; });
       setButtonLabel(provider === "google" ? "Connecting to Google..." : "Connecting to Facebook...");
       clearMessage("authMessage");
+      if (provider === "google" && navigator.userAgent.includes("ZELPX-Android/NativeShell") && window.ZELPXNative && typeof window.ZELPXNative.signInWithGoogle === "function") {
+        window.zelpxNativeGoogleError = (errorText) => {
+          message("authMessage", errorText || "Google sign-in failed. Please try again.", "error");
+          buttons.forEach(item => { item.disabled = false; });
+          setButtonLabel("Continue with Google");
+        };
+        window.ZELPXNative.signInWithGoogle("contractor");
+        return;
+      }
 
       // Mark this as a contractor OAuth flow so the callback returns to this portal.
       const oauthMarker = JSON.stringify({ portal: "contractor", at: Date.now() });
