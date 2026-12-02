@@ -38,9 +38,24 @@ class PortalActivity : ComponentActivity() {
         }
         @JavascriptInterface fun onQuickReplySent() {
             runOnUiThread {
-                quickReplyDialog?.dismiss()
-                quickReplyDialog = null
+                quickReplyInput?.setText("")
+                quickReplySendButton?.isEnabled = true
+                quickReplySendButton?.text = "Ответить"
                 Toast.makeText(this@PortalActivity, "Ответ отправлен", Toast.LENGTH_SHORT).show()
+                refreshQuickReplyHistory()
+            }
+        }
+        @JavascriptInterface fun onQuickReplyHistory(json: String) {
+            runOnUiThread {
+                val rows = runCatching { org.json.JSONArray(json) }.getOrNull() ?: return@runOnUiThread
+                val lines = ArrayList<String>()
+                for (i in 0 until rows.length()) {
+                    val row = rows.optJSONObject(i) ?: continue
+                    val sender = if (row.optString("sender_type") == "customer") "Вы" else "Подрядчик"
+                    lines.add("$sender: " + row.optString("message"))
+                }
+                quickReplyMessages?.text = if (lines.isEmpty()) "Пока нет сообщений" else lines.joinToString("\\n\\n")
+                quickReplyScroll?.post { quickReplyScroll?.fullScroll(View.FOCUS_DOWN) }
             }
         }
         @JavascriptInterface fun onQuickReplyError(message: String) {
@@ -54,6 +69,10 @@ class PortalActivity : ComponentActivity() {
     private var pendingNotificationConversation: String? = null
     private var pendingNotificationRole: String? = null
     private var quickReplyDialog: android.app.AlertDialog? = null
+    private var quickReplyMessages: TextView? = null
+    private var quickReplyScroll: android.widget.ScrollView? = null
+    private var quickReplyInput: EditText? = null
+    private var quickReplySendButton: android.widget.Button? = null
     private var chatReceiverRegistered = false
     private val incomingChatReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, incoming: Intent?) {
@@ -92,6 +111,7 @@ class PortalActivity : ComponentActivity() {
         pendingNotificationTitle = source.getStringExtra("notification_title") ?: "Новое сообщение"
         pendingNotificationBody = source.getStringExtra("notification_body") ?: "Вам пришло новое сообщение"
         pendingNotificationConversation = source.getStringExtra("conversation_id")
+        activeQuickReplyConversation = pendingNotificationConversation
         pendingNotificationRole = source.getStringExtra("chat_role") ?: "customer"
     }
 
@@ -120,14 +140,36 @@ class PortalActivity : ComponentActivity() {
             setPadding(0, (10 * density).toInt(), 0, (16 * density).toInt())
         })
         val input = EditText(this).apply { hint = "Написать ответ…"; minLines = 1; maxLines = 4 }
+        val history = TextView(this).apply {
+            text = "Загрузка переписки…"
+            textSize = 14f
+            setTextColor(android.graphics.Color.DKGRAY)
+            setPadding((10 * density).toInt(), (10 * density).toInt(), (10 * density).toInt(), (10 * density).toInt())
+        }
+        val historyScroll = android.widget.ScrollView(this).apply {
+            addView(history)
+            isFillViewport = true
+            layoutParams = LinearLayout.LayoutParams(-1, (220 * density).toInt())
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(android.graphics.Color.rgb(248, 248, 248))
+                cornerRadius = 12 * density
+                setStroke((1 * density).toInt(), android.graphics.Color.LTGRAY)
+            }
+        }
+        content.addView(historyScroll)
+        input.setPadding((10 * density).toInt(), (8 * density).toInt(), (10 * density).toInt(), (8 * density).toInt())
         content.addView(input)
+        quickReplyMessages = history
+        quickReplyScroll = historyScroll
+        quickReplyInput = input
         val dialog = android.app.AlertDialog.Builder(this)
             .setView(content)
-            .setPositiveButton("Ответить", null)
+            .setPositiveButton("Отправить", null)
             .setNegativeButton("Закрыть", null)
             .create()
         dialog.setOnShowListener {
-            dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+            quickReplySendButton = dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE)
+            quickReplySendButton?.setOnClickListener {
                 val message = input.text?.toString()?.trim().orEmpty()
                 if (message.isBlank()) { input.error = "Введите сообщение"; return@setOnClickListener }
                 val c = org.json.JSONObject.quote(conversationId)
@@ -135,12 +177,34 @@ class PortalActivity : ComponentActivity() {
                 val m = org.json.JSONObject.quote(message)
                 val js = "(async function(){try{var n=0;while((!window.zelpxDb||!window.zelpxDb.auth)&&n++<60)await new Promise(function(r){setTimeout(r,500)});if(!window.zelpxDb)throw new Error('Чат ещё загружается');var u=await window.zelpxDb.auth.getUser();if(!u.data||!u.data.user)throw new Error('Войдите в аккаунт ZELPX');var x=await window.zelpxDb.from('lead_messages').insert({conversation_id:" + c + ",sender_type:" + r + ",sender_user_id:u.data.user.id,message:" + m + "});if(x.error)throw x.error;window.ZELPXNative.onQuickReplySent()}catch(e){window.ZELPXNative.onQuickReplyError(e.message||'Ошибка отправки')}})();"
                 web?.evaluateJavascript(js, null)
-                dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).isEnabled = false
-                dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).text = "Отправка…"
+                quickReplySendButton?.isEnabled = false
+                quickReplySendButton?.text = "Отправка…"
             }
         }
         quickReplyDialog = dialog
         dialog.show()
+        refreshQuickReplyHistory()
+        startQuickReplyHistoryPolling()
+    }
+
+    private fun refreshQuickReplyHistory() {
+        val conversationId = pendingNotificationConversation ?: activeQuickReplyConversation ?: return
+        val c = org.json.JSONObject.quote(conversationId)
+        val js = "(async function(){try{var n=0;while(!window.zelpxDb&&n++<30)await new Promise(function(r){setTimeout(r,300)});if(!window.zelpxDb)return;var q=await window.zelpxDb.from('lead_messages').select('sender_type,message,created_at').eq('conversation_id',$c).order('created_at',{ascending:true}).limit(100);if(q.error)throw q.error;window.ZELPXNative.onQuickReplyHistory(JSON.stringify(q.data||[]))}catch(e){window.ZELPXNative.onQuickReplyError(e.message||'Не удалось загрузить переписку')}})();"
+        web?.evaluateJavascript(js, null)
+    }
+
+    private var activeQuickReplyConversation: String? = null
+    private fun startQuickReplyHistoryPolling() {
+        val conversationId = pendingNotificationConversation ?: activeQuickReplyConversation ?: return
+        activeQuickReplyConversation = conversationId
+        window.decorView.postDelayed(object : Runnable {
+            override fun run() {
+                if (quickReplyDialog?.isShowing != true || activeQuickReplyConversation != conversationId) return
+                refreshQuickReplyHistory()
+                window.decorView.postDelayed(this, 3000)
+            }
+        }, 3000)
     }
 
     private fun isZelpxPortalHost(host: String?): Boolean {
