@@ -2919,7 +2919,15 @@ panel.innerHTML = '<h2 style="margin:0 0 8px;font-size:26px;line-height:1.2;colo
       });
       chatActions.append(refreshButton, closeChatButton);
       panel.append(chatActions);
-      const chatPoll = window.setInterval(() => { if (!panel.isConnected || panel.classList.contains("hidden")) { window.clearInterval(chatPoll); return; } refreshMessages().catch(() => {}); }, 4000);
+      const chatRealtime = db.channel("zelpx-chat-contractor-" + conversationId)
+          .on("postgres_changes", { event: "INSERT", schema: "public", table: "lead_messages", filter: "conversation_id=eq." + conversationId }, payload => {
+            if (payload.new && payload.new.sender_type !== "contractor") refreshMessages().catch(() => {});
+          })
+          .subscribe(status => { if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") console.warn("ZELPX chat realtime unavailable; polling fallback remains active."); });
+        const chatPoll = window.setInterval(() => {
+          if (!panel.isConnected || panel.classList.contains("hidden")) { window.clearInterval(chatPoll); db.removeChannel(chatRealtime); return; }
+          refreshMessages().catch(() => {});
+        }, 20000);
     } catch (e) {
       panel.replaceChildren(); const errorText = document.createElement("p"); errorText.className = "error"; errorText.textContent = "Chat could not be opened: " + e.message; panel.append(errorText);
     }
