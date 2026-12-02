@@ -1917,7 +1917,16 @@ html.zelpx-maintenance-check body{visibility:hidden!important}
         serviceHeading.textContent = service;
         serviceHeading.style.cssText = "margin:0 0 12px;font-size:17px;";
         section.append(serviceHeading);
-        const questions = serviceDetailQuestions[service] || getProfessionSpecificQuestions(service);
+        const questions = [...(serviceDetailQuestions[service] || getProfessionSpecificQuestions(service))];
+        // Ask for actual dimensions whenever the work is measured by floor or wall area.
+        // These remain optional so customers can submit even when they do not know measurements.
+        const serviceName = String(service || "").toLowerCase();
+        const floorMeasured = /tile|floor|carpet|laminate|hardwood|vinyl|lvp|lvt|bathroom remodel|kitchen remodel|concrete|deck|turf|landscap|lawn|pressure wash/.test(serviceName);
+        const wallMeasured = /tile|backsplash|paint|wallpaper|drywall|framing|bathroom remodel|kitchen remodel|siding|wood rot|carpentry|stucco|plaster|fence/.test(serviceName);
+        const ceilingMeasured = /paint|drywall|framing|bathroom remodel|kitchen remodel/.test(serviceName);
+        if (floorMeasured) questions.push(["Floor length (ft)", "number"], ["Floor width (ft)", "number"], ["Number of floor areas / rooms", "number"]);
+        if (wallMeasured) questions.push(["Wall length (ft)", "number"], ["Wall height (ft)", "number"], ["Number of walls / sections", "number"]);
+        if (ceilingMeasured) questions.push(["Ceiling length (ft)", "number"], ["Ceiling width (ft)", "number"]);
         questions.forEach(([labelText, options]) => {
           const label = document.createElement("label"); label.textContent = labelText;
           // Default every service-detail option list to popup multi-select.
