@@ -2744,7 +2744,7 @@ html.zelpx-maintenance-check body{visibility:hidden!important}
           if (alertStatus) alertStatus.textContent = "Allow notifications in your browser when prompted while opening this chat.";
         }
         await refreshMessages();
-        const chatPoll = window.setInterval(() => { if (!panel.isConnected || panel.offsetParent === null) { window.clearInterval(chatPoll); return; } refreshMessages().catch(() => {}); }, 4000);
+        const chatPoll = window.setInterval(() => { if (!panel.isConnected || panel.classList.contains("hidden")) { window.clearInterval(chatPoll); return; } if (!document.hidden) refreshMessages().catch(error => console.warn("Customer chat refresh failed:", error)); }, 2500);
       } catch (error) {
         status.textContent = "Could not open conversation: " + (error.message || "Unknown error");
       }
