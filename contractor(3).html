@@ -330,6 +330,14 @@
     #licenseState2, #licenseNumber2, #licenseType2,
     div:has(> #licenseState2), div:has(> #licenseNumber2), div:has(> #licenseType2),
     h3:has(+ div #licenseState2) { display:none !important; }
+
+    /* Clear sender identity and readable two-sided chat bubbles */
+    .chatmessages .chatbubble { display:flex; flex-direction:column; gap:4px; padding:11px 13px; border-radius:14px; max-width:88%; color:#30231e!important; }
+    .chatmessages .chatbubble.contractor { margin-left:auto; margin-right:0; background:#ffe8d9!important; border:1px solid #f5c7aa; }
+    .chatmessages .chatbubble.customer { margin-left:0; margin-right:auto; background:#f2ece6!important; border:1px solid #e5d9cf; }
+    .chatmessages .chat-sender-label { display:block!important; visibility:visible!important; font-size:10px; line-height:1.3; font-weight:800; letter-spacing:.06em; color:#9a4b24!important; }
+    .chatmessages .chat-message-text { display:block!important; visibility:visible!important; white-space:pre-wrap; overflow-wrap:anywhere; font-size:15px; line-height:1.45; color:#30231e!important; }
+    .chatmessages .chatmeta { display:block!important; color:#776b62!important; font-size:10px; }
 </style>
 </head>
 <body>
@@ -1610,11 +1618,14 @@
         messagesBox.replaceChildren();
         if (!data?.length) { const empty = document.createElement("p"); empty.className = "muted"; empty.textContent = "No messages yet. Send the first message."; messagesBox.append(empty); return; }
         data.forEach(item => {
-          const bubble = document.createElement("div"); bubble.className = "chatbubble " + (item.sender_type === "contractor" ? "contractor" : "customer");
-          const sender = document.createElement("strong"); sender.textContent = item.sender_type === "contractor" ? "YOU" : "CUSTOMER";
-          const text = document.createElement("div");
-          text.textContent = String(item.message || "").startsWith("[[ZELPX_AUDIO:") ? "Audio message removed." : (item.message || "");
-          const time = document.createElement("div"); time.className = "chatmeta"; time.textContent = new Date(item.created_at).toLocaleString();
+          const isContractorMessage = item.sender_type === "contractor";
+          const bubble = document.createElement("div");
+          bubble.className = "chatbubble " + (isContractorMessage ? "contractor" : "customer");
+          const sender = document.createElement("div"); sender.className = "chat-sender-label";
+          sender.textContent = isContractorMessage ? "CONTRACTOR" : "CUSTOMER";
+          const text = document.createElement("div"); text.className = "chat-message-text";
+          text.textContent = String(item.message || "").startsWith("[[ZELPX_AUDIO:") ? "Audio message removed." : (item.message || "Message unavailable");
+          const time = document.createElement("div"); time.className = "chatmeta"; time.textContent = item.created_at ? new Date(item.created_at).toLocaleString() : "";
           bubble.append(sender, text, time);
           if (item.sender_type === "contractor" && item.customer_read_at) { const read = document.createElement("div"); read.className = "chatmeta"; read.textContent = "Read by customer"; bubble.append(read); }
           messagesBox.append(bubble);
