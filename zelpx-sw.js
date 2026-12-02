@@ -17,9 +17,13 @@ function hidePhoneNumbers(value) {
 self.addEventListener("push", event => {
   let data = {};
   try { data = event.data ? event.data.json() : {}; } catch (_) {}
-  const title = hidePhoneNumbers(data.title || "ZELPX — New chat message");
+  const sender = hidePhoneNumbers(data.title || "New message");
+  const message = hidePhoneNumbers(data.body || "You have a new message.");
+  // Use ZELPX as the branded notification title. Chrome adds the site origin
+  // (app.zelpx.com) itself; websites cannot suppress that browser-owned line.
+  const title = "ZELPX";
   const options = {
-    body: hidePhoneNumbers(data.body || "You have a new message."),
+    body: [sender, message].filter(Boolean).join(" · "),
     icon: data.icon || "/icons/zelpx-192.svg",
     image: data.image || undefined,
     badge: "/icons/zelpx-192.svg",
