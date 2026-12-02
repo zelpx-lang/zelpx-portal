@@ -3226,14 +3226,14 @@ panel.innerHTML = '<h2 style="margin:0 0 8px;font-size:26px;line-height:1.2;colo
       const loading = document.createElement("p"); loading.textContent = "Loading customer contact details…"; contactBox.append(loading); details.append(contactBox);
       const chatButton = document.createElement("button"); chatButton.type = "button"; chatButton.className = "secondary purchase-chat-button"; chatButton.textContent = "Open customer chat"; chatButton.style.marginTop = "12px";
       const chatPanel = document.createElement("div"); chatPanel.className = "chatbox hidden";
+      const chatLeadContext = {
+        serviceName: leadSummary.lead_type === "lead_package" ? "Multi-Service Home Project" : (leadSummary.service_category || "Purchased service"),
+        customerName: "", phone: ""
+      };
       chatButton.addEventListener("click", async () => {
         if (!chatPanel.classList.contains("hidden")) return;
         if ("Notification" in window && Notification.permission === "default") { try { Notification.requestPermission().catch(() => {}); } catch (_) {} }
         show(chatPanel); chatButton.hidden = true;
-        const chatLeadContext = {
-          serviceName: leadSummary.lead_type === "lead_package" ? "Multi-Service Home Project" : (leadSummary.service_category || "Purchased service"),
-          customerName: "", phone: ""
-        };
         await openContractorChat(item.lead_id, chatPanel, chatLeadContext);
         // Clear the bell only after the server has recorded the messages as read.
         await refreshPurchaseUnreadIndicators();
