@@ -162,14 +162,18 @@ class PortalActivity : ComponentActivity() {
     private fun showNotificationQuickReply() {
         val conversationId = pendingNotificationConversation ?: return
         val role = pendingNotificationRole ?: "customer"
-        val title = pendingNotificationTitle ?: if (role == "customer") "Contractor" else "Customer"
-        val body = pendingNotificationBody ?: ""
+        val title = if (role == "contractor") "From customer" else "From contractor"
+        val body = if (role == "contractor") "Loading customer details…" else (pendingNotificationBody ?: "")
         if (isFinishing || isDestroyed || quickReplyDialog?.isShowing == true) return
         val density = resources.displayMetrics.density
         val pad = (20 * density).toInt()
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(pad, pad, pad, pad)
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(android.graphics.Color.WHITE)
+                cornerRadius = 28 * density
+            }
         }
         val headerTitle = TextView(this).apply {
             text = title
@@ -230,6 +234,11 @@ class PortalActivity : ComponentActivity() {
         }
         quickReplyDialog = dialog
         dialog.show()
+        dialog.window?.apply {
+            setBackgroundDrawableResource(android.R.color.transparent)
+            val metrics = resources.displayMetrics
+            setLayout((metrics.widthPixels * 0.92f).toInt(), (metrics.heightPixels * 0.78f).toInt())
+        }
         refreshQuickReplyHistory()
         startQuickReplyHistoryPolling()
     }
