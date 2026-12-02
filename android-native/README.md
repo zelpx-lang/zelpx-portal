@@ -33,3 +33,6 @@ Never put Supabase service-role keys or payment secrets in the app.
 
 ## Unified Android native integration
 The single `com.zelpx.app` client uses the website homepage as the shared Customer/Contractor entry point. Firebase Cloud Messaging is configured for the unified package; after a user signs in through the existing portal, the Android client forwards the authenticated Supabase access token to the existing `zelpx-fcm-call` registration function. Admin entry is intentionally excluded. Native push delivery must still be verified end-to-end against the production function and Firebase project.
+
+
+Android build requested on 2026-12-02.
