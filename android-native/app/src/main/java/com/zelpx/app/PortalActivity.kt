@@ -48,20 +48,53 @@ class PortalActivity : ComponentActivity() {
         @JavascriptInterface fun onQuickReplyHistory(json: String) {
             runOnUiThread {
                 val rows = runCatching { org.json.JSONArray(json) }.getOrNull() ?: return@runOnUiThread
-                val lines = ArrayList<String>()
+                val container = quickReplyMessages ?: return@runOnUiThread
+                container.removeAllViews()
+                if (rows.length() == 0) {
+                    container.addView(TextView(this@PortalActivity).apply {
+                        text = "No messages yet"
+                        textSize = 17f
+                        setTextColor(android.graphics.Color.DKGRAY)
+                    })
+                }
+                val density = resources.displayMetrics.density
+                val myRole = pendingNotificationRole ?: "customer"
                 for (i in 0 until rows.length()) {
                     val row = rows.optJSONObject(i) ?: continue
-                    val sender = if (row.optString("sender_type") == "customer") "You" else "Contractor"
-                    lines.add("$sender: " + row.optString("message"))
+                    val messageText = row.optString("message")
+                    if (messageText.isBlank()) continue
+                    val mine = row.optString("sender_type") == myRole
+                    val bubble = TextView(this@PortalActivity).apply {
+                        text = messageText
+                        textSize = 17f
+                        setTextColor(android.graphics.Color.rgb(35, 35, 35))
+                        setPadding((12 * density).toInt(), (9 * density).toInt(), (12 * density).toInt(), (9 * density).toInt())
+                        maxWidth = (260 * density).toInt()
+                        background = android.graphics.drawable.GradientDrawable().apply {
+                            setColor(if (mine) android.graphics.Color.rgb(255, 232, 219) else android.graphics.Color.rgb(235, 237, 240))
+                            cornerRadius = 14 * density
+                        }
+                    }
+                    val params = LinearLayout.LayoutParams(-2, -2).apply {
+                        gravity = if (mine) android.view.Gravity.END else android.view.Gravity.START
+                        bottomMargin = (8 * density).toInt()
+                    }
+                    container.addView(bubble, params)
                 }
-                quickReplyMessages?.text = if (lines.isEmpty()) "No messages yet" else lines.joinToString("\\n\\n")
                 quickReplyScroll?.post { quickReplyScroll?.fullScroll(View.FOCUS_DOWN) }
+            }
+        }
+        @JavascriptInterface fun onQuickReplyHeader(json: String) {
+            runOnUiThread {
+                val data = runCatching { org.json.JSONObject(json) }.getOrNull() ?: return@runOnUiThread
+                quickReplyHeaderTitle?.text = data.optString("title", "Contractor")
+                quickReplyHeaderBody?.text = data.optString("subtitle", "")
             }
         }
         @JavascriptInterface fun onQuickReplyError(message: String) {
             runOnUiThread {
                 quickReplySendButton?.isEnabled = true
-                quickReplySendButton?.text = "Ответить"
+                quickReplySendButton?.text = "Send"
                 Toast.makeText(this@PortalActivity, "Error: " + message.take(140), Toast.LENGTH_LONG).show()
             }
         }
@@ -73,8 +106,10 @@ class PortalActivity : ComponentActivity() {
     private var pendingNotificationConversation: String? = null
     private var pendingNotificationRole: String? = null
     private var quickReplyDialog: android.app.AlertDialog? = null
-    private var quickReplyMessages: TextView? = null
+    private var quickReplyMessages: LinearLayout? = null
     private var quickReplyScroll: android.widget.ScrollView? = null
+    private var quickReplyHeaderTitle: TextView? = null
+    private var quickReplyHeaderBody: TextView? = null
     private var quickReplyInput: EditText? = null
     private var quickReplySendButton: android.widget.Button? = null
     private var chatReceiverRegistered = false
@@ -122,8 +157,8 @@ class PortalActivity : ComponentActivity() {
     private fun showNotificationQuickReply() {
         val conversationId = pendingNotificationConversation ?: return
         val role = pendingNotificationRole ?: "customer"
-        val title = pendingNotificationTitle ?: "Новое сообщение"
-        val body = pendingNotificationBody ?: "Вам пришло новое сообщение"
+        val title = pendingNotificationTitle ?: if (role == "customer") "Contractor" else "Customer"
+        val body = pendingNotificationBody ?: ""
         if (isFinishing || isDestroyed || quickReplyDialog?.isShowing == true) return
         val density = resources.displayMetrics.density
         val pad = (20 * density).toInt()
@@ -131,23 +166,25 @@ class PortalActivity : ComponentActivity() {
             orientation = LinearLayout.VERTICAL
             setPadding(pad, pad, pad, pad)
         }
-        content.addView(TextView(this).apply {
+        val headerTitle = TextView(this).apply {
             text = title
-            textSize = 18f
+            textSize = 19f
             setTextColor(android.graphics.Color.rgb(30, 30, 30))
             setTypeface(typeface, android.graphics.Typeface.BOLD)
-        })
-        content.addView(TextView(this).apply {
+        }
+        val headerBody = TextView(this).apply {
             text = body
-            textSize = 15f
+            textSize = 16f
             setTextColor(android.graphics.Color.DKGRAY)
-            setPadding(0, (10 * density).toInt(), 0, (16 * density).toInt())
-        })
+            setPadding(0, (5 * density).toInt(), 0, (12 * density).toInt())
+        }
+        content.addView(headerTitle)
+        content.addView(headerBody)
+        quickReplyHeaderTitle = headerTitle
+        quickReplyHeaderBody = headerBody
         val input = EditText(this).apply { hint = "Write a reply…"; minLines = 1; maxLines = 4 }
-        val history = TextView(this).apply {
-            text = "Loading conversation…"
-            textSize = 14f
-            setTextColor(android.graphics.Color.DKGRAY)
+        val history = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
             setPadding((10 * density).toInt(), (10 * density).toInt(), (10 * density).toInt(), (10 * density).toInt())
         }
         val historyScroll = android.widget.ScrollView(this).apply {
@@ -165,10 +202,11 @@ class PortalActivity : ComponentActivity() {
         content.addView(input)
         quickReplyMessages = history
         quickReplyScroll = historyScroll
+        refreshQuickReplyHeader()
         quickReplyInput = input
         val dialog = android.app.AlertDialog.Builder(this)
             .setView(content)
-            .setPositiveButton("Отправить", null)
+            .setPositiveButton("Send", null)
             .setNegativeButton("Close", null)
             .create()
         dialog.setOnShowListener {
@@ -179,7 +217,7 @@ class PortalActivity : ComponentActivity() {
                 val c = org.json.JSONObject.quote(conversationId)
                 val r = org.json.JSONObject.quote(role)
                 val m = org.json.JSONObject.quote(message)
-                val js = "(async function(){try{var n=0;while((!window.zelpxDb||!window.zelpxDb.auth)&&n++<60)await new Promise(function(r){setTimeout(r,500)});if(!window.zelpxDb)throw new Error('Чат ещё загружается');var u=await window.zelpxDb.auth.getUser();if(!u.data||!u.data.user)throw new Error('Войдите в аккаунт ZELPX');var x=await window.zelpxDb.from('lead_messages').insert({conversation_id:" + c + ",sender_type:" + r + ",sender_user_id:u.data.user.id,message:" + m + "});if(x.error)throw x.error;window.ZELPXNative.onQuickReplySent()}catch(e){window.ZELPXNative.onQuickReplyError(e.message||'Ошибка отправки')}})();"
+                val js = "(async function(){try{var n=0;while((!window.zelpxDb||!window.zelpxDb.auth)&&n++<60)await new Promise(function(r){setTimeout(r,500)});if(!window.zelpxDb)throw new Error('Chat is still loading');var u=await window.zelpxDb.auth.getUser();if(!u.data||!u.data.user)throw new Error('Please sign in to ZELPX');var x=await window.zelpxDb.from('lead_messages').insert({conversation_id:" + c + ",sender_type:" + r + ",sender_user_id:u.data.user.id,message:" + m + "});if(x.error)throw x.error;window.ZELPXNative.onQuickReplySent()}catch(e){window.ZELPXNative.onQuickReplyError(e.message||'Could not send message')}})();"
                 web?.evaluateJavascript(js, null)
                 quickReplySendButton?.isEnabled = false
                 quickReplySendButton?.text = "Sending…"
@@ -189,6 +227,19 @@ class PortalActivity : ComponentActivity() {
         dialog.show()
         refreshQuickReplyHistory()
         startQuickReplyHistoryPolling()
+    }
+
+    private fun refreshQuickReplyHeader() {
+        val conversationId = pendingNotificationConversation ?: activeQuickReplyConversation ?: return
+        val role = pendingNotificationRole ?: "customer"
+        if (role == "customer") {
+            quickReplyHeaderTitle?.text = "Contractor"
+            quickReplyHeaderBody?.text = pendingNotificationBody ?: ""
+            return
+        }
+        val c = org.json.JSONObject.quote(conversationId)
+        val js = "(async function(){try{var n=0;while(!window.zelpxDb&&n++<30)await new Promise(function(r){setTimeout(r,300)});if(!window.zelpxDb)return;var db=window.zelpxDb;var cv=await db.from('lead_conversations').select('lead_id').eq('id',$c).maybeSingle();if(cv.error)throw cv.error;if(!cv.data)throw new Error('Conversation not found');var leadId=cv.data.lead_id;var rq=await db.from('service_requests').select('user_id,service_type').eq('lead_id',leadId).limit(1).maybeSingle();if(rq.error)throw rq.error;var profile=null;if(rq.data&&rq.data.user_id){var pr=await db.from('profiles').select('full_name,phone').eq('id',rq.data.user_id).maybeSingle();if(pr.error)throw pr.error;profile=pr.data}var ld=await db.from('leads').select('service_category,package_services').eq('id',leadId).maybeSingle();var service=(rq.data&&rq.data.service_type)||(ld.data&&ld.data.service_category)||((ld.data&&ld.data.package_services&&ld.data.package_services.join(', '))||'Service');var name=(profile&&profile.full_name)||'Customer';var phone=(profile&&profile.phone)||'Phone not available';window.ZELPXNative.onQuickReplyHeader(JSON.stringify({title:name,subtitle:phone+' • '+service}));}catch(e){window.ZELPXNative.onQuickReplyHeader(JSON.stringify({title:'Customer',subtitle:'Customer details unavailable'}));}})();"
+        web?.evaluateJavascript(js, null)
     }
 
     private fun refreshQuickReplyHistory() {
