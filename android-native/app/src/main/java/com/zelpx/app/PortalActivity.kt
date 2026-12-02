@@ -2,6 +2,8 @@ package com.zelpx.app
 
 import android.annotation.SuppressLint
 import android.content.Intent
+import android.app.NotificationChannel
+import android.app.NotificationManager
 import android.net.Uri
 import android.os.Bundle
 import android.view.View
@@ -30,6 +32,31 @@ class PortalActivity : ComponentActivity() {
     private var web: WebView? = null
     private var progress: ProgressBar? = null
 
+    private fun ensureChatNotificationChannel() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val channel = NotificationChannel("zelpx_chat_alerts_v2", "ZELPX — новые сообщения", NotificationManager.IMPORTANCE_HIGH).apply {
+                description = "Всплывающие уведомления о новых сообщениях ZELPX"
+                enableVibration(true)
+                vibrationPattern = longArrayOf(0, 250, 120, 250)
+                setShowBadge(true)
+                lockscreenVisibility = android.app.Notification.VISIBILITY_PRIVATE
+            }
+            getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
+        }
+    }
+
+    private fun buildChatUrl(base: Uri, source: Intent): Uri {
+        val role = source.getStringExtra("chat_role") ?: source.getStringExtra("role")
+            ?: if (base.path?.startsWith("/contractor") == true) "contractor" else "customer"
+        val leadId = source.getStringExtra("lead_id")
+        val conversationId = source.getStringExtra("conversation_id")
+        val targetPath = if (role == "contractor") "/contractor.html" else "/customer"
+        val builder = base.buildUpon().scheme("https").authority(ANDROID_PORTAL_HOST).path(targetPath).clearQuery()
+        if (!leadId.isNullOrBlank()) builder.appendQueryParameter("open_lead", leadId)
+        if (!conversationId.isNullOrBlank()) builder.appendQueryParameter("conversation_id", conversationId)
+        return builder.build()
+    }
+
     private fun isZelpxPortalHost(host: String?): Boolean {
         return host?.lowercase() in setOf(
             ANDROID_PORTAL_HOST,
@@ -52,8 +79,9 @@ class PortalActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val path = intent.getStringExtra("path") ?: "/"
+        ensureChatNotificationChannel()
         val requestedUri = intent.data ?: Uri.parse(ANDROID_PORTAL_BASE + path)
-        val initialUrl = androidPortalUrl(requestedUri).toString()
+        val initialUrl = buildChatUrl(requestedUri, intent).toString()
         val root = FrameLayout(this)
         val bar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply { max = 100 }
         progress = bar
@@ -169,6 +197,10 @@ class PortalActivity : ComponentActivity() {
                 .encodedFragment(callback.encodedFragment)
                 .build()
             web?.loadUrl(resumeUrl.toString())
+        } else if (newIntent.hasExtra("conversation_id") || newIntent.hasExtra("lead_id")) {
+            val role = newIntent.getStringExtra("chat_role") ?: newIntent.getStringExtra("role") ?: "customer"
+            val base = Uri.parse(ANDROID_PORTAL_BASE + if (role == "contractor") "/contractor.html" else "/customer")
+            web?.loadUrl(buildChatUrl(base, newIntent).toString())
         } else if (callback != null && callback.scheme == "https" &&
             callback.host in setOf("app.zelpx.com", ANDROID_PORTAL_HOST) &&
             callback.path?.startsWith("/contractor") == true) {
