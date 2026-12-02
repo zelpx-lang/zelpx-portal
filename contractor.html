@@ -3116,8 +3116,23 @@ panel.innerHTML = '<h2 style="margin:0 0 8px;font-size:26px;line-height:1.2;colo
       });
       list.append(card);
       try {
-        const { data: contact, error: contactError } = await db.rpc("get_purchased_lead_contact", { p_lead_id: item.lead_id });
-        if (contactError) throw contactError; if (!contact) throw new Error("Contact details not returned.");
+        // Network fetches can fail transiently on mobile connections. Retry once,
+        // but keep the purchased service title available independently of contact data.
+        let contact = null;
+        let contactError = null;
+        for (let attempt = 0; attempt < 2; attempt++) {
+          try {
+            const result = await db.rpc("get_purchased_lead_contact", { p_lead_id: item.lead_id });
+            contact = result.data;
+            contactError = result.error;
+            if (!contactError && contact) break;
+          } catch (networkError) {
+            contactError = networkError;
+          }
+          if (attempt === 0) await new Promise(resolve => setTimeout(resolve, 700));
+        }
+        if (contactError) throw contactError;
+        if (!contact) throw new Error("Contact details are temporarily unavailable.");
         const isPurchasedPackage = contact.lead_type === "lead_package";
         heading.textContent = isPurchasedPackage ? "Multi-Service Home Project" : (contact.service_category || "Purchased service");
         serviceDetails.replaceChildren();
@@ -3142,7 +3157,12 @@ panel.innerHTML = '<h2 style="margin:0 0 8px;font-size:26px;line-height:1.2;colo
           if (!value) return; const p = document.createElement("p"), strong = document.createElement("strong"); strong.textContent = label + ": "; p.append(strong, document.createTextNode(String(value))); contactBox.append(p);
         });
       } catch (e) {
-        contactBox.replaceChildren(); const errorText = document.createElement("p"); errorText.textContent = "Contact details could not be loaded. Refresh the page or contact ZELPX support."; contactBox.append(errorText); console.error("Contact loading error:", e);
+        contactBox.replaceChildren();
+        const errorText = document.createElement("p");
+        errorText.className = "muted";
+        errorText.textContent = "Customer contact details are temporarily unavailable. Your purchased service and chat remain available. Tap Refresh page to try again.";
+        contactBox.append(errorText);
+        console.error("Purchased lead contact fetch failed:", e);
       }
     }
     const requestedLeadId = new URLSearchParams(window.location.search).get("open_lead");
