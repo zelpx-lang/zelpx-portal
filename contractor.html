@@ -2725,14 +2725,14 @@ panel.innerHTML = '<h2 style="margin:0 0 8px;font-size:26px;line-height:1.2;colo
     renderLeads();
   }
 
-  async function openContractorChat(leadId, panel) {
+  async function openContractorChat(leadId, panel, purchasedLead = {}) {
     panel.replaceChildren(); const loading = document.createElement("p"); loading.className = "muted"; loading.textContent = "Opening conversation…"; panel.append(loading);
     try {
       const { data: conversationData, error: conversationError } = await db.rpc("get_or_create_lead_conversation", { p_lead_id: leadId });
       if (conversationError) throw conversationError;
       const conversationId = Array.isArray(conversationData) ? conversationData[0] : conversationData;
       if (!conversationId || typeof conversationId !== "string") throw new Error("The conversation could not be opened.");
-      panel.replaceChildren(); const title = document.createElement("h3"); title.textContent = "Messages with customer"; panel.append(title);
+      panel.replaceChildren(); const title = document.createElement("h3"); title.textContent = purchasedLead.serviceName ? "Request: " + purchasedLead.serviceName : "Messages with customer"; panel.append(title);
       const messagesBox = document.createElement("div"); messagesBox.className = "chatmessages"; messagesBox.textContent = "Loading messages…"; panel.append(messagesBox);
       const form = document.createElement("form"); form.className = "chatform";
       const textarea = document.createElement("textarea"); textarea.maxLength = 5000; textarea.required = true; textarea.placeholder = "Write a message to the customer…";
@@ -2890,6 +2890,13 @@ panel.innerHTML = '<h2 style="margin:0 0 8px;font-size:26px;line-height:1.2;colo
     const { data, error } = await db.from("lead_purchases").select("id,lead_id,price_cents,purchased_at,retention_kept_at").eq("contractor_id", currentContractor.id).is("hidden_at", null).order("purchased_at", { ascending: false }).limit(100);
     if (error) { list.textContent = "Could not load purchases: " + error.message; return; }
     const purchases = data || [];
+    const purchaseLeadIdsForDetails = purchases.map(item => item.lead_id).filter(Boolean);
+    const purchasedLeadInfo = new Map();
+    if (purchaseLeadIdsForDetails.length) {
+      const { data: leadRows, error: leadRowsError } = await db.from("leads").select("id,service_category,lead_type,package_services").in("id", purchaseLeadIdsForDetails);
+      if (leadRowsError) console.warn("Purchased lead service names unavailable:", leadRowsError.message);
+      else (leadRows || []).forEach(lead => purchasedLeadInfo.set(lead.id, lead));
+    }
     $("purchaseCount").textContent = String(purchases.length); list.replaceChildren();
     const unreadByLead = new Map();
     const purchaseLeadIds = purchases.map(item => item.lead_id).filter(Boolean);
@@ -2923,7 +2930,9 @@ panel.innerHTML = '<h2 style="margin:0 0 8px;font-size:26px;line-height:1.2;colo
       summary.setAttribute("aria-expanded", "false");
       const summaryText = document.createElement("span"); summaryText.className = "purchase-summary-text";
       const heading = document.createElement("strong"); heading.className = "purchase-summary-title";
-      heading.textContent = "Purchased service";
+      const purchasedLead = purchasedLeadInfo.get(item.lead_id);
+      const purchasedServiceName = purchasedLead?.lead_type === "lead_package" ? "Multi-Service Home Project" : (purchasedLead?.service_category || "Purchased service");
+      heading.textContent = purchasedServiceName;
       const purchasedAt = document.createElement("small"); purchasedAt.className = "purchase-summary-date";
       purchasedAt.textContent = item.purchased_at ? "Purchased " + new Date(item.purchased_at).toLocaleString([], { dateStyle:"medium", timeStyle:"short" }) : "Purchase date unavailable";
       summaryText.append(heading, purchasedAt);
@@ -3076,7 +3085,7 @@ panel.innerHTML = '<h2 style="margin:0 0 8px;font-size:26px;line-height:1.2;colo
         if (!chatPanel.classList.contains("hidden")) return;
         if ("Notification" in window && Notification.permission === "default") { try { Notification.requestPermission().catch(() => {}); } catch (_) {} }
         show(chatPanel); chatPanel.classList.add("chatbox-modal"); chatButton.hidden = true;
-        await openContractorChat(item.lead_id, chatPanel);
+        await openContractorChat(item.lead_id, chatPanel, { serviceName: purchasedServiceName });
         // Clear the bell only after the server has recorded the messages as read.
         await refreshPurchaseUnreadIndicators();
       });
