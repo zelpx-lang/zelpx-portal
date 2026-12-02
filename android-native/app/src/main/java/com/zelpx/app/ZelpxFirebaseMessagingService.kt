@@ -10,6 +10,8 @@ import androidx.core.app.RemoteInput
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
 
+private const val ACTION_ZELPX_INCOMING_CHAT = "com.zelpx.mobile.INCOMING_CHAT"
+
 class ZelpxFirebaseMessagingService : FirebaseMessagingService() {
     override fun onNewToken(token: String) {
         val prefs = getSharedPreferences("zelpx_fcm", MODE_PRIVATE)
@@ -34,6 +36,7 @@ class ZelpxFirebaseMessagingService : FirebaseMessagingService() {
             putExtra("notification_title", title)
             putExtra("notification_body", body)
         }
+        sendBroadcast(Intent(ACTION_ZELPX_INCOMING_CHAT).setPackage(packageName).putExtras(intent))
         val pending = PendingIntent.getActivity(this, conversationId.hashCode(), intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val manager = getSystemService(NotificationManager::class.java)
         if (Build.VERSION.SDK_INT >= 26) manager.createNotificationChannel(NotificationChannel("zelpx_chat_alerts_v2", "ZELPX — новые сообщения", NotificationManager.IMPORTANCE_HIGH).apply {
