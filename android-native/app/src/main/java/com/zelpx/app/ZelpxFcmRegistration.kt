@@ -12,6 +12,8 @@ private const val ZELPX_SUPABASE_KEY = "sb_publishable_prE7ENnFQaUGIq3h8U_uAQ_V9
 
 fun registerZelpxFcmToken(context: Context, accessToken: String) {
     if (accessToken.isBlank()) return
+    context.getSharedPreferences("zelpx_fcm", Context.MODE_PRIVATE)
+        .edit().putString("supabase_access_token", accessToken).apply()
     FirebaseMessaging.getInstance().token.addOnSuccessListener { token ->
         val deviceId = Settings.Secure.getString(context.contentResolver, Settings.Secure.ANDROID_ID) ?: "android"
         Thread {
