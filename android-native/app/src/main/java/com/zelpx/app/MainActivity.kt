@@ -336,30 +336,9 @@ class MainActivity : ComponentActivity() {
             )
         }
 
-        val googleOption = GetGoogleIdOption.Builder()
-            .setServerClientId(GOOGLE_WEB_CLIENT_ID)
-            .setFilterByAuthorizedAccounts(false)
-            .setAutoSelectEnabled(false)
-            .build()
-        val request = GetCredentialRequest.Builder()
-            .addCredentialOption(googleOption)
-            .build()
-        credentialManager.getCredentialAsync(
-            this,
-            request,
-            null,
-            mainExecutor,
-            object : CredentialManagerCallback<GetCredentialResponse, GetCredentialException> {
-                override fun onResult(result: GetCredentialResponse) = handleResponse(result)
-                override fun onError(error: GetCredentialException) {
-                    if (error is NoCredentialException) {
-                        launchButtonFallback()
-                    } else {
-                        onToken(Result.failure(error))
-                    }
-                }
-            }
-        )
+        // Use the explicit Google button flow. The account auto-reauth path can fail
+        // on some Android devices with Play Services error 16.
+        launchButtonFallback()
     }
 
     override fun onDestroy() { io.shutdown(); super.onDestroy() }
