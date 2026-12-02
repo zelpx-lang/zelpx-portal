@@ -1462,7 +1462,7 @@ private fun ZELPXHome(onCustomer: () -> Unit, onContractor: () -> Unit, onBrowse
                         Text("Post your project for free.", color = White, fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 5.dp))
                         Text("One exclusive lead. One professional.", color = Color(0xFFE0D8D0), fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp))
                     }
-                    Icon(Icons.Outlined.Home, null, tint = Color(0xFFFF8A50), modifier = Modifier.size(39.dp))
+                    Text("⌂", color = Color(0xFFFF8A50), fontSize = 39.sp, fontWeight = FontWeight.Bold)
                 }
             }
             Row(Modifier.fillMaxWidth().padding(top = 17.dp, bottom = 22.dp), horizontalArrangement = Arrangement.Center) {
