@@ -1397,114 +1397,77 @@ private fun EmptyNativeState(title: String, description: String) {
 
 @Composable
 private fun ZELPXHome(onCustomer: () -> Unit, onContractor: () -> Unit, onBrowse: () -> Unit) {
-    var serviceQuery by remember { mutableStateOf("") }
-    var zipCode by remember { mutableStateOf("") }
-    var expandedFaq by remember { mutableStateOf(-1) }
     val categories = listOf(
-        "🧱" to "Tile Installation",
-        "🪵" to "Flooring",
-        "🎨" to "Painting",
-        "🪚" to "Cabinets, Doors & Trim",
-        "⚡" to "Electrical",
-        "❄️" to "Heating & Air (HVAC)",
-        "🚰" to "Plumbing",
-        "🔧" to "Appliance Maintenance",
-        "🏠" to "Home Repairs",
-        "🧹" to "House Cleaning",
-        "🌳" to "Outdoor & Landscaping",
-        "🪟" to "Windows & Doors"
+        "🧱" to "Tile & stone", "🪵" to "Flooring", "🎨" to "Painting",
+        "⚡" to "Electrical", "🚰" to "Plumbing", "❄️" to "Heating & AC",
+        "🛠️" to "Home repairs", "🧹" to "Cleaning"
     )
-    val questions = listOf(
-        "Is it free for homeowners?" to "Yes. Requesting a pro costs you nothing.",
-        "What happens after I send a request?" to "Your request enters the ZELPX review and publishing process. Once published, eligible verified professionals can see it in Available Leads. One professional can purchase it. After the purchase, it is marked Sold and is no longer offered to other professionals.",
-        "Can more than one pro buy my request?" to "No. Each lead is sold to one professional only. After a successful purchase, it is marked Sold and cannot be purchased again by another professional.",
-        "Does every professional need verification?" to "Professionals must complete ZELPX verification before they can purchase leads. Work that requires a state license must be handled by an appropriately licensed professional. Requirements depend on the state and type of work.",
-        "How does a professional buy a lead?" to "Joining is free. After completing the required verification and approval, a professional can browse Available Leads, see the price and purchase a request. A successful purchase gives that professional exclusive access to the lead.",
-        "Who makes the agreement for the actual work?" to "The homeowner and the professional make their own agreement directly, including the scope, price, schedule and payment for the work. ZELPX provides the marketplace tools and is not the contractor performing the job."
-    )
-    Surface(color = Paper, modifier = Modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp)) {
-            Row(Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("ZELPX", color = Ink, fontSize = 25.sp, fontWeight = FontWeight.Black, letterSpacing = 3.sp)
-                Spacer(Modifier.weight(1f))
-                Text("LOCAL PROS", color = Orange, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp)
+    var selectedCategory by remember { mutableStateOf("") }
+    Column(Modifier.fillMaxSize().background(Color(0xFFF7F5F1)).verticalScroll(rememberScrollState())) {
+        Row(Modifier.fillMaxWidth().background(Color(0xFF211D1A)).padding(horizontal = 22.dp, vertical = 19.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column {
+                Text("ZELPX", color = White, fontSize = 27.sp, fontWeight = FontWeight.Black, letterSpacing = 3.sp)
+                Text("HOME SERVICES, MADE SIMPLE", color = Color(0xFFFFB38E), fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
             }
-            Surface(color = Ink, shape = RoundedCornerShape(26.dp), modifier = Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(22.dp)) {
-                    Text("●  AN EXCLUSIVE HOME-SERVICE LEAD MARKETPLACE", color = Color(0xFFFFB18C), fontSize = 9.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = .7.sp)
-                    Text("Post a project. Get one pro.", color = White, fontSize = 34.sp, lineHeight = 39.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 18.dp))
-                    Text("ZELPX brings homeowners and verified service professionals together. Homeowners post a job. Approved pros browse available requests and one pro can purchase each request exclusively. No resale to another pro.", color = Color(0xFFE7DCD4), fontSize = 14.sp, lineHeight = 21.sp, modifier = Modifier.padding(top = 12.dp))
-                    Text("WHAT DO YOU NEED HELP WITH?", color = Color(0xFFFFB18C), fontSize = 10.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 20.dp))
-                    OutlinedTextField(value = serviceQuery, onValueChange = { serviceQuery = it }, modifier = Modifier.fillMaxWidth().padding(top = 6.dp), singleLine = true, placeholder = { Text("e.g. painting, tile, plumbing") }, shape = RoundedCornerShape(13.dp), colors = OutlinedTextFieldDefaults.colors(unfocusedContainerColor = White, focusedContainerColor = White, unfocusedTextColor = Ink, focusedTextColor = Ink, unfocusedBorderColor = Color(0xFFDED6CC), focusedBorderColor = Orange))
-                    Text("ZIP CODE", color = Color(0xFFFFB18C), fontSize = 10.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 12.dp))
-                    OutlinedTextField(value = zipCode, onValueChange = { zipCode = it.filter(Char::isDigit).take(5) }, modifier = Modifier.fillMaxWidth().padding(top = 6.dp), singleLine = true, placeholder = { Text("Enter ZIP code") }, shape = RoundedCornerShape(13.dp), colors = OutlinedTextFieldDefaults.colors(unfocusedContainerColor = White, focusedContainerColor = White, unfocusedTextColor = Ink, focusedTextColor = Ink, unfocusedBorderColor = Color(0xFFDED6CC), focusedBorderColor = Orange))
-                    Button(onClick = onBrowse, modifier = Modifier.fillMaxWidth().padding(top = 12.dp), colors = ButtonDefaults.buttonColors(containerColor = Orange), shape = RoundedCornerShape(13.dp)) { Text("Find a pro  →", fontWeight = FontWeight.Bold) }
-                    Text("✓ Local service pros     ✓ Simple project requests     ✓ One place to manage it", color = Color(0xFFD8D2C9), fontSize = 10.sp, modifier = Modifier.padding(top = 13.dp))
-                }
+            Spacer(Modifier.weight(1f))
+            Surface(color = Color(0xFF3B302A), shape = RoundedCornerShape(30.dp)) {
+                Text("PNW  •  USA", color = White, fontSize = 10.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp))
             }
-            Text("MULTI-SERVICE PACKAGES", color = Orange, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.2.sp, modifier = Modifier.padding(top = 28.dp))
-            Text("Build one complete home project package.", color = Ink, fontSize = 25.sp, lineHeight = 30.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 7.dp))
-            Text("Combine at least two services into one Multi-Service Home Project request. For a single service, use the regular service request.", color = Muted, fontSize = 13.sp, lineHeight = 19.sp, modifier = Modifier.padding(top = 8.dp, bottom = 14.dp))
-            categories.chunked(2).forEach { pair ->
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    pair.forEach { item ->
-                        Surface(color = White, shape = RoundedCornerShape(15.dp), border = androidx.compose.foundation.BorderStroke(1.dp, Line), modifier = Modifier.weight(1f).clickable { onBrowse() }) {
-                            Column(Modifier.padding(13.dp)) {
-                                Text(item.first, fontSize = 22.sp)
-                                Text(item.second, color = Ink, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 5.dp))
-                            }
-                        }
+        }
+        Column(Modifier.padding(horizontal = 18.dp, vertical = 18.dp)) {
+            Surface(color = Color(0xFFFF6A24), shape = RoundedCornerShape(28.dp), modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(23.dp)) {
+                    Surface(color = Color(0xFFFF854B), shape = RoundedCornerShape(30.dp)) {
+                        Text("  TRUSTED LOCAL PROFESSIONALS  ", color = White, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = .8.sp, modifier = Modifier.padding(vertical = 8.dp))
                     }
-                    if (pair.size == 1) Spacer(Modifier.weight(1f))
-                }
-                Spacer(Modifier.height(9.dp))
-            }
-            Button(onClick = onBrowse, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Orange)) { Text("Explore all services  →") }
-
-            Text("HOW ZELPX WORKS", color = Orange, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.2.sp, modifier = Modifier.padding(top = 30.dp))
-            Text("Two sides. One clear process.", color = Ink, fontSize = 25.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 7.dp))
-            Text("ZELPX is the marketplace and matching tool. The homeowner and the professional make their work agreement directly with each other.", color = Muted, fontSize = 13.sp, lineHeight = 19.sp, modifier = Modifier.padding(top = 8.dp, bottom = 14.dp))
-            InfoPanel("FOR HOMEOWNERS", "Post your project", listOf("Post your project and describe the work", "Your request is reviewed before it is published", "Verified pros can see the request as Available", "Only one pro can purchase that request", "You and the pro discuss the job and sign your own agreement"))
-            Spacer(Modifier.height(10.dp))
-            InfoPanel("FOR SERVICE PROFESSIONALS", "Find exclusive opportunities", listOf("Complete ZELPX identity and business verification", "Browse Available Leads with service details and price", "Choose a request that fits your services and area", "Purchase it for exclusive access", "Once purchased, it is marked Sold and removed from Available", "Contact the homeowner and arrange the job directly"))
-
-            Text("THE EXCLUSIVE-LEAD PROMISE", color = Orange, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.2.sp, modifier = Modifier.padding(top = 30.dp))
-            Text("One lead. One buyer. No resale.", color = Ink, fontSize = 25.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 7.dp))
-            Text("Every available request is offered for purchase by eligible, verified pros. After one successful purchase, it is marked Sold and cannot be bought by another pro.", color = Muted, fontSize = 13.sp, lineHeight = 19.sp, modifier = Modifier.padding(top = 8.dp))
-            InfoPanel("WHY ZELPX", "A request is never resold", listOf("One pro receives the request — not several pros at once", "The homeowner avoids calls from multiple buyers", "Pros pay for a request nobody else gets", "License and insurance information is on file for verification"))
-
-            Text("WHAT ZELPX IS — AND IS NOT", color = Orange, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.2.sp, modifier = Modifier.padding(top = 30.dp))
-            Text("A marketplace tool, not a contractor.", color = Ink, fontSize = 25.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 7.dp))
-            Text("ZELPX helps a homeowner publish a service request and lets an eligible professional purchase exclusive access to that lead. The actual project agreement is made directly between them.", color = Muted, fontSize = 13.sp, lineHeight = 19.sp, modifier = Modifier.padding(top = 8.dp))
-            InfoPanel("FOR HOMEOWNERS", "Your project, your agreement", listOf("Describe your project in about a minute", "Verified professionals can view your published request", "Only one professional can purchase it", "You agree on price, schedule and work directly with the professional"))
-            Spacer(Modifier.height(10.dp))
-            InfoPanel("FOR PROS", "Tools to grow your business", listOf("Free to join", "Pay only for requests you buy", "Only verified and approved professionals can purchase leads", "See the lead price before you buy", "Each lead is exclusive to the first successful buyer", "You arrange the project contract and payment directly with the homeowner"))
-
-            Text("QUESTIONS", color = Orange, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.2.sp, modifier = Modifier.padding(top = 30.dp))
-            Text("Good to know.", color = Ink, fontSize = 25.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 7.dp, bottom = 12.dp))
-            questions.forEachIndexed { index, qa ->
-                Surface(color = White, shape = RoundedCornerShape(13.dp), border = androidx.compose.foundation.BorderStroke(1.dp, Line), modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp).clickable { expandedFaq = if (expandedFaq == index) -1 else index }) {
-                    Column(Modifier.padding(15.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(qa.first, color = Ink, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                            Text(if (expandedFaq == index) "−" else "+", color = Orange, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                        }
-                        if (expandedFaq == index) Text(qa.second, color = Muted, fontSize = 12.sp, lineHeight = 18.sp, modifier = Modifier.padding(top = 9.dp))
+                    Text("Your project.\nThe right pro.", color = White, fontSize = 35.sp, lineHeight = 39.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 17.dp))
+                    Text("Find home-service professionals or connect with customers looking for your skills.", color = Color(0xFFFFF0E8), fontSize = 14.sp, lineHeight = 21.sp, modifier = Modifier.padding(top = 10.dp))
+                    Button(onClick = onCustomer, modifier = Modifier.fillMaxWidth().padding(top = 20.dp).height(52.dp), shape = RoundedCornerShape(15.dp), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF211D1A), contentColor = White)) {
+                        Text("I NEED A HOME SERVICE", fontWeight = FontWeight.ExtraBold)
+                        Spacer(Modifier.width(8.dp)); Icon(Icons.Outlined.ArrowForward, null)
+                    }
+                    OutlinedButton(onClick = onContractor, modifier = Modifier.fillMaxWidth().padding(top = 9.dp).height(50.dp), shape = RoundedCornerShape(15.dp), colors = ButtonDefaults.outlinedButtonColors(contentColor = White), border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFFFD0B8))) {
+                        Text("I’M A SERVICE PROFESSIONAL", fontWeight = FontWeight.Bold)
                     }
                 }
             }
-            Surface(color = Ink, shape = RoundedCornerShape(22.dp), modifier = Modifier.fillMaxWidth().padding(top = 20.dp)) {
-                Column(Modifier.padding(22.dp)) {
-                    Text("FOR SERVICE PROFESSIONALS", color = Orange, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
-                    Text("Grow your business with better opportunities.", color = White, fontSize = 25.sp, lineHeight = 30.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
-                    Text("Join ZELPX to discover service requests, manage purchased leads and keep your customer conversations organized.", color = Color(0xFFD0CBC3), fontSize = 13.sp, lineHeight = 19.sp, modifier = Modifier.padding(top = 8.dp))
-                    Button(onClick = onContractor, modifier = Modifier.fillMaxWidth().padding(top = 14.dp), colors = ButtonDefaults.buttonColors(containerColor = Orange)) { Text("Join as a pro  →") }
+            Row(Modifier.fillMaxWidth().padding(top = 24.dp, bottom = 11.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("EXPLORE SERVICES", color = Color(0xFFB85A2B), fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.2.sp)
+                    Text("What can we help with?", color = Color(0xFF211D1A), fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                }
+                Text("VIEW ALL", color = Color(0xFFB85A2B), fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.clickable { onBrowse() }.padding(8.dp))
+            }
+            androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
+                columns = androidx.compose.foundation.lazy.grid.GridCells.Fixed(2),
+                modifier = Modifier.fillMaxWidth().height(244.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+                userScrollEnabled = false
+            ) {
+                items(categories.size) { index ->
+                    val item = categories[index]
+                    Surface(onClick = { selectedCategory = item.second; onBrowse() }, color = White, shape = RoundedCornerShape(17.dp), border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFEAE4DC)), modifier = Modifier.fillMaxWidth().height(112.dp)) {
+                        Column(Modifier.padding(13.dp), verticalArrangement = Arrangement.Center) {
+                            Text(item.first, fontSize = 24.sp)
+                            Text(item.second, color = Color(0xFF28231F), fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 7.dp))
+                        }
+                    }
                 }
             }
-            Text("© 2026 ZELPX. All rights reserved.", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 22.dp, bottom = 8.dp))
-            Row(Modifier.fillMaxWidth().padding(bottom = 26.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("Customer portal", color = Orange, fontSize = 11.sp, modifier = Modifier.clickable { onCustomer() })
-                Text("Contractor portal", color = Orange, fontSize = 11.sp, modifier = Modifier.clickable { onContractor() })
+            Surface(color = Color(0xFF211D1A), shape = RoundedCornerShape(22.dp), modifier = Modifier.fillMaxWidth().padding(top = 19.dp)) {
+                Row(Modifier.padding(17.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("FOR HOMEOWNERS", color = Color(0xFFFFB38E), fontSize = 9.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp)
+                        Text("Post your project for free.", color = White, fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 5.dp))
+                        Text("One exclusive lead. One professional.", color = Color(0xFFE0D8D0), fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp))
+                    }
+                    Icon(Icons.Outlined.HomeRepairService, null, tint = Color(0xFFFF8A50), modifier = Modifier.size(39.dp))
+                }
+            }
+            Row(Modifier.fillMaxWidth().padding(top = 17.dp, bottom = 22.dp), horizontalArrangement = Arrangement.Center) {
+                Text("Already have an account? ", color = Color(0xFF77716B), fontSize = 12.sp)
+                Text("Sign in", color = Color(0xFFB85A2B), fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clickable { onCustomer() })
             }
         }
     }
