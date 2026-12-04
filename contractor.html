@@ -1560,6 +1560,21 @@ html.zelpx-maintenance-check body{visibility:hidden!important}
       } catch (subscriptionSettingError) {
         console.warn("Could not load global subscription availability:", subscriptionSettingError);
       }
+      // Keep already-open contractor dashboards synchronized when the admin toggles Subscribe.
+      if (!window.zelpxSubscriptionSettingsChannel) {
+        window.zelpxSubscriptionSettingsChannel = db.channel("zelpx-global-subscription-setting")
+          .on("postgres_changes", {
+            event: "UPDATE",
+            schema: "public",
+            table: "site_settings",
+            filter: "id=eq.1"
+          }, payload => {
+            const enabled = payload.new?.subscriptions_enabled === true;
+            subscriptionPlansLink.hidden = !enabled;
+            subscriptionPlansLink.style.display = enabled ? "inline-flex" : "none";
+          })
+          .subscribe();
+      }
     }
     if (!isAdmin && currentContractor) {
       try {
