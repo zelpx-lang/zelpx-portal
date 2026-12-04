@@ -3286,13 +3286,18 @@
     const enabled = toggle.checked;
     toggle.disabled = true;
     try {
-      const { data, error } = await db.from("site_settings").update({
+      const { error } = await db.from("site_settings").update({
         subscriptions_enabled: enabled,
         updated_at: new Date().toISOString(),
         updated_by: currentUser?.id || null
-      }).eq("id", 1).select("subscriptions_enabled").single();
+      }).eq("id", 1);
       if (error) throw error;
-      if (data?.subscriptions_enabled !== enabled) throw new Error("The setting was not saved.");
+      const { data: savedSetting, error: verifyError } = await db.from("site_settings")
+        .select("subscriptions_enabled").eq("id", 1).single();
+      if (verifyError) throw verifyError;
+      if (savedSetting?.subscriptions_enabled !== enabled) {
+        throw new Error("The database did not confirm the new setting. Check that this account has administrator access.");
+      }
       status.textContent = enabled
         ? "Subscribe is ON. Subscription Plans are now available to all contractors."
         : "Subscribe is OFF. Subscription Plans are hidden and new checkout is blocked. Existing paid subscriptions are unchanged.";
