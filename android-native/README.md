@@ -1,35 +1,22 @@
-# ZELPX Android app
+<div align="center">
+<img width="1200" height="475" alt="GHBanner" src="https://ai.google.dev/static/site-assets/images/share-ais-513315318.png" />
+</div>
 
-This branch builds one Android application with a native role-selection screen:
-- Customer → https://app.zelpx.com/customer
-- Contractor → https://app.zelpx.com/contractor
-- Admin → https://app.zelpx.com/admin
+# Run and deploy your AI Studio app
 
-The existing first-party web product remains the source of truth for authentication,
-authorization, profiles, leads, pricing, verification, messaging, payments, and admin
-operations. Backend permissions remain mandatory; hiding a native entry point is not
-an authorization boundary.
+This contains everything you need to run your app locally.
 
-The Android shell provides the unified launcher, in-app navigation, loading feedback,
-persistent WebView cookies/storage, and file selection for supported web forms. Native
-push registration and native implementations of all website screens are not yet included.
+View your app in AI Studio: https://ai.studio/apps/117115dc-082b-4155-951d-f3ade3593ff3
 
-## Build
-Use JDK 17 and Android SDK Platform 36:
-```bash
-gradle :app:assembleDebug
-```
+## Run Locally
 
-Package: `com.zelpx.app`
-
-## Google Play release checklist
-Test on physical Android devices: all three role logins and role restrictions, password
-recovery, session persistence, lead/account workflows, file selection, payment redirects,
-external links, back navigation, rotation, app lifecycle, notification permission, and
-end-to-end push delivery. A debug APK is not a Play Store release. A signed Android App
-Bundle, privacy/data-safety disclosures, store assets, and final policy checks remain.
-Never put Supabase service-role keys or payment secrets in the app.
+**Prerequisites:**  [Android Studio](https://developer.android.com/studio)
 
 
-## Unified Android native integration
-The single `com.zelpx.app` client uses the website homepage as the shared Customer/Contractor entry point. Firebase Cloud Messaging is configured for the unified package; after a user signs in through the existing portal, the Android client forwards the authenticated Supabase access token to the existing `zelpx-fcm-call` registration function. Admin entry is intentionally excluded. Native push delivery must still be verified end-to-end against the production function and Firebase project.
+1. Open Android Studio
+2. Select **Open** and choose the directory containing this project
+3. Allow Android Studio to fix any incompatibilities as it imports the project.
+4. Create a file named `.env` in the project directory and set `GEMINI_API_KEY` in that file to your Gemini API key (see `.env.example` for an example)
+5. Remove this line from the app's `build.gradle.kts` file: `signingConfig = signingConfigs.getByName("debugConfig")`
+6. Run the app on an emulator or physical device
+7. If you have already published your app in AI Studio, please [request upload key reset](https://support.google.com/googleplay/android-developer/answer/9842756#zippy=%2Crequest-an-upload-key-reset) in Google Play Console.

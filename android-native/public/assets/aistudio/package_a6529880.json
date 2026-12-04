@@ -1,0 +1,16 @@
+{
+  "name": "zelpx-portal",
+  "version": "1.0.0",
+  "private": true,
+  "description": "ZELPX exclusive home-service lead marketplace portal",
+  "main": "server.js",
+  "scripts": {
+    "dev": "node server.js",
+    "start": "node server.js",
+    "build": "node -e \"console.log('Static site and API handlers ready')\"",
+    "lint": "node --check server.js api/customer-phone/send-code.js api/customer-phone/verify-code.js lib/customer-phone.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2"
+  }
+}

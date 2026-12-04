@@ -1,0 +1,6 @@
+{
+  "name": "ZELPX",
+  "description": "Exclusive home-service lead marketplace connecting homeowners and verified service professionals.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,33 +1,41 @@
 {
   "project_info": {
-    "project_number": "1015177858550",
-    "project_id": "zelpx-af340",
-    "storage_bucket": "zelpx-af340.firebasestorage.app"
+    "project_number": "924725898788",
+    "project_id": "gen-lang-client-0253482287",
+    "storage_bucket": "gen-lang-client-0253482287.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:1015177858550:android:dfbf0746424e896fec8bd7",
+        "mobilesdk_app_id": "1:924725898788:android:a746e232acf1c46ccf72b1",
         "android_client_info": {
-          "package_name": "com.zelpx.app"
+          "package_name": "com.aistudio.zelpx.kqwvzm"
         }
       },
       "oauth_client": [
         {
-          "client_id": "1015177858550-pck7mfupdjkkmqm5ht3ag9p382ej4d5h.apps.googleusercontent.com",
+          "client_id": "924725898788-s0prcjhl92re3r2u42asic8tkgjme90s.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.aistudio.zelpx.kqwvzm",
+            "certificate_hash": "d7ccb8a9371695c0612ec188f005fc4a57dc6e20"
+          }
+        },
+        {
+          "client_id": "924725898788-o5vllvidtj5nams64205107omrk2sm3g.apps.googleusercontent.com",
           "client_type": 3
         }
       ],
       "api_key": [
         {
-          "current_key": "AIzaSyCFDN3-zG5CON8IKUEcIwR1yQ_YKPXWf4k"
+          "current_key": "AIzaSyB29Jfp36z7ANe1HXsOnuu0nqhu5R05aAc"
         }
       ],
       "services": {
         "appinvite_service": {
           "other_platform_oauth_client": [
             {
-              "client_id": "1015177858550-pck7mfupdjkkmqm5ht3ag9p382ej4d5h.apps.googleusercontent.com",
+              "client_id": "924725898788-o5vllvidtj5nams64205107omrk2sm3g.apps.googleusercontent.com",
               "client_type": 3
             }
           ]
@@ -36,56 +44,35 @@
     },
     {
       "client_info": {
-        "mobilesdk_app_id": "1:1015177858550:android:0cafa304ee422100ec8bd7",
+        "mobilesdk_app_id": "1:924725898788:android:ec2b9e522819b1cbcf72b1",
         "android_client_info": {
-          "package_name": "com.zelpx.customer"
+          "package_name": "com.aistudio.zelpx.kqxmrw"
         }
       },
       "oauth_client": [
         {
-          "client_id": "1015177858550-pck7mfupdjkkmqm5ht3ag9p382ej4d5h.apps.googleusercontent.com",
+          "client_id": "924725898788-lq5ctvr8i66qmf9pichdrv76415h60u0.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.aistudio.zelpx.kqxmrw",
+            "certificate_hash": "817afa2c807b43e8a315c234fd4c53c8b129c6f7"
+          }
+        },
+        {
+          "client_id": "924725898788-o5vllvidtj5nams64205107omrk2sm3g.apps.googleusercontent.com",
           "client_type": 3
         }
       ],
       "api_key": [
         {
-          "current_key": "AIzaSyCFDN3-zG5CON8IKUEcIwR1yQ_YKPXWf4k"
+          "current_key": "AIzaSyB29Jfp36z7ANe1HXsOnuu0nqhu5R05aAc"
         }
       ],
       "services": {
         "appinvite_service": {
           "other_platform_oauth_client": [
             {
-              "client_id": "1015177858550-pck7mfupdjkkmqm5ht3ag9p382ej4d5h.apps.googleusercontent.com",
-              "client_type": 3
-            }
-          ]
-        }
-      }
-    },
-    {
-      "client_info": {
-        "mobilesdk_app_id": "1:1015177858550:android:179f3262559c24f0ec8bd7",
-        "android_client_info": {
-          "package_name": "com.zelpx.mobile"
-        }
-      },
-      "oauth_client": [
-        {
-          "client_id": "1015177858550-pck7mfupdjkkmqm5ht3ag9p382ej4d5h.apps.googleusercontent.com",
-          "client_type": 3
-        }
-      ],
-      "api_key": [
-        {
-          "current_key": "AIzaSyCFDN3-zG5CON8IKUEcIwR1yQ_YKPXWf4k"
-        }
-      ],
-      "services": {
-        "appinvite_service": {
-          "other_platform_oauth_client": [
-            {
-              "client_id": "1015177858550-pck7mfupdjkkmqm5ht3ag9p382ej4d5h.apps.googleusercontent.com",
+              "client_id": "924725898788-o5vllvidtj5nams64205107omrk2sm3g.apps.googleusercontent.com",
               "client_type": 3
             }
           ]
