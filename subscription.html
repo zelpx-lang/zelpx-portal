@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f97316">
+<title>ZELPX — Subscription Plans</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--orange:#f97316;--orange-dark:#ea580c;--ink:#171717;--muted:#737373;--line:#e5e5e5;--surface:#fff;--bg:#f6f6f6;--green:#15803d}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.shell{max-width:1080px;margin:0 auto;padding:28px 20px 56px}.top{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:34px}.brand{display:flex;align-items:center;gap:10px;font-weight:900;letter-spacing:1.4px;font-size:22px}.mark{width:38px;height:38px;border-radius:12px;background:var(--orange);color:white;display:grid;place-items:center;font-weight:900}.back{color:#525252;text-decoration:none;font-size:14px;font-weight:650}.back:hover{color:var(--orange-dark)}
+.hero{text-align:center;max-width:720px;margin:0 auto 30px}.eyebrow{display:inline-block;color:var(--orange-dark);background:#ffedd5;border-radius:999px;padding:7px 12px;font-size:11px;font-weight:850;letter-spacing:1px;text-transform:uppercase}.hero h1{font-size:clamp(30px,5vw,46px);line-height:1.08;margin:16px 0 12px;letter-spacing:-1.5px}.hero p{margin:0;color:var(--muted);font-size:16px;line-height:1.6}
+.section-title{font-size:17px;font-weight:800;margin:28px 0 14px}.plans{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}.plan{position:relative;text-align:left;background:var(--surface);border:1.5px solid var(--line);border-radius:18px;padding:20px;cursor:pointer;transition:.18s;min-height:180px;color:inherit;font:inherit}.plan:hover{border-color:#fdba74;transform:translateY(-2px)}.plan.selected{border:2px solid var(--orange);background:#fffaf5;box-shadow:0 8px 24px #f9731614;padding:19.5px}.plan .check{position:absolute;right:15px;top:15px;width:21px;height:21px;border:1.5px solid #d4d4d4;border-radius:50%;display:grid;place-items:center;color:white;font-size:12px}.plan.selected .check{background:var(--orange);border-color:var(--orange)}.plan-name{font-size:17px;font-weight:850;margin:0 0 9px}.plan-count{font-size:29px;font-weight:900;letter-spacing:-1px}.plan-count small{font-size:13px;letter-spacing:0;color:var(--muted);font-weight:650}.plan-desc{font-size:12px;color:var(--muted);line-height:1.5;margin-top:9px}.plan-price{display:flex;align-items:baseline;gap:6px;margin-top:13px;color:var(--orange-dark);font-weight:800}.plan-price .price-value{font-size:21px;letter-spacing:-.5px;min-width:64px;display:inline-block}.plan-price .price-term{font-size:10px;color:var(--muted);font-weight:650}
+.term-wrap{background:white;border:1px solid var(--line);border-radius:18px;padding:20px;margin-top:24px}.term-options{display:grid;grid-template-columns:1fr 1fr;gap:12px}.term{display:flex;align-items:center;gap:12px;border:1.5px solid var(--line);border-radius:14px;padding:16px;cursor:pointer}.term.selected{border-color:var(--orange);background:#fffaf5}.radio{width:19px;height:19px;border:1.5px solid #a3a3a3;border-radius:50%;flex:none;display:grid;place-items:center}.term.selected .radio{border:6px solid var(--orange)}.term strong{display:block;font-size:15px}.term span.note{display:block;color:var(--muted);font-size:12px;margin-top:4px}.term .tag{margin-left:auto;color:var(--green);font-size:11px;font-weight:850;background:#f0fdf4;padding:6px 8px;border-radius:999px}
+.summary{margin-top:20px;background:#171717;color:white;border-radius:18px;padding:22px;display:grid;grid-template-columns:1fr auto;gap:18px;align-items:center}.summary h3{margin:0 0 7px;font-size:17px}.summary p{margin:0;color:#d4d4d4;font-size:13px;line-height:1.5}.amount{text-align:right}.amount strong{display:block;font-size:20px;color:#fdba74}.amount span{display:block;font-size:11px;color:#a3a3a3;margin-top:5px}.checkout{grid-column:1/-1;border:0;border-radius:12px;padding:15px 18px;background:var(--orange);color:white;font-size:14px;font-weight:850;cursor:pointer}.checkout:disabled{background:#525252;color:#d4d4d4;cursor:not-allowed}.footnote{font-size:12px;color:var(--muted);line-height:1.6;margin:15px 2px 0}.footnote strong{color:#525252}.status{margin-top:14px;padding:12px 14px;border-radius:12px;background:#fff7ed;color:#9a3412;font-size:13px;line-height:1.5}.status:empty{display:none}.fine{margin-top:28px;text-align:center;color:#a3a3a3;font-size:11px}
+@media(max-width:760px){.plans{grid-template-columns:repeat(2,minmax(0,1fr))}.shell{padding:20px 15px 40px}.top{margin-bottom:28px}.plan{padding:17px}.plan.selected{padding:16.5px}}
+@media(max-width:420px){.plans{gap:9px}.plan{padding:14px;min-height:168px}.plan.selected{padding:13.5px}.plan-count{font-size:25px}.term-wrap{padding:15px}.term-options{grid-template-columns:1fr}.summary{grid-template-columns:1fr}.amount{text-align:left}.checkout{grid-column:auto}}
+</style>
+</head>
+<body>
+<main class="shell">
+  <header class="top"><div class="brand"><div class="mark">Z</div><span>ZELPX</span></div><a class="back" href="/contractor">← Back to Contractor Portal</a></header>
+  <section class="hero"><span class="eyebrow">Contractor membership</span><h1>Choose your subscription</h1><p>Choose how many leads you can purchase each day, then select a 6‑month or 12‑month term. One payment for the full term. No automatic renewal.</p></section>
+  <div class="section-title">1. Select your daily lead limit</div>
+  <section class="plans" aria-label="Subscription plans">
+    <button class="plan selected" type="button" data-plan="standard" aria-pressed="true"><span class="check">✓</span><h2 class="plan-name">Standard</h2><div class="plan-count">2 <small>leads / day</small></div><div class="plan-desc">A practical start for growing your service business.</div><div class="plan-price"><span class="price-value">$ —</span><span class="price-term">/ 6 months</span></div></button>
+    <button class="plan" type="button" data-plan="pro" aria-pressed="false"><span class="check">✓</span><h2 class="plan-name">Pro</h2><div class="plan-count">3 <small>leads / day</small></div><div class="plan-desc">More daily opportunities to connect with customers.</div><div class="plan-price"><span class="price-value">$ —</span><span class="price-term">/ 6 months</span></div></button>
+    <button class="plan" type="button" data-plan="business" aria-pressed="false"><span class="check">✓</span><h2 class="plan-name">Business</h2><div class="plan-count">4 <small>leads / day</small></div><div class="plan-desc">For contractors ready to handle more projects.</div><div class="plan-price"><span class="price-value">$ —</span><span class="price-term">/ 6 months</span></div></button>
+    <button class="plan" type="button" data-plan="premium" aria-pressed="false"><span class="check">✓</span><h2 class="plan-name">Premium</h2><div class="plan-count">5 <small>leads / day</small></div><div class="plan-desc">The highest daily purchase limit.</div><div class="plan-price"><span class="price-value">$ —</span><span class="price-term">/ 6 months</span></div></button>
+  </section>
+  <section class="term-wrap"><div class="section-title" style="margin:0 0 14px">2. Select subscription term</div><div class="term-options">
+    <div class="term selected" role="button" tabindex="0" data-term="6" aria-pressed="true"><span class="radio"></span><div><strong>6 months</strong><span class="note">One payment for the full term</span></div></div>
+    <div class="term" role="button" tabindex="0" data-term="12" aria-pressed="false"><span class="radio"></span><div><strong>12 months</strong><span class="note">One payment for the full term</span></div><span class="tag">Annual plan</span></div>
+  </div></section>
+  <section class="summary" aria-live="polite"><div><h3 id="summary-title">Standard · 2 leads per day</h3><p id="summary-term">6-month subscription · One payment for the full term</p></div><div class="amount"><strong id="summary-price">Price to be set</strong><span id="summary-period">6 months</span></div><button id="checkoutBtn" class="checkout" type="button" disabled>Loading subscription prices…</button></section>
+  <div id="statusMessage" class="status" role="status" aria-live="polite"></div>
+  <p class="footnote"><strong>Important:</strong> The subscription sets your daily lead-purchase limit. Individual leads are still purchased separately using your ZELPX credit balance. The daily limit automatically returns to 1 lead per day after the paid term expires. Your subscription is a one-time payment and does not renew automatically.</p>
+  <div class="fine">© ZELPX · Contractor Subscription Plans</div>
+</main>
+<script>
+(() => {
+  "use strict";
+  const SUPABASE_URL = "https://zsrnjkndgbchfxibxiyd.supabase.co";
+  const SUPABASE_KEY = "sb_publishable_prE7ENnFQaUGIq3h8U_uAQ_V9SjuBnb";
+  const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  const names = {standard:"Standard",pro:"Pro",business:"Business",premium:"Premium"};
+  const limits = {standard:2,pro:3,business:4,premium:5};
+  const prices = {};
+  let selectedPlan = "standard";
+  let selectedTerm = 6;
+  let session = null;
+  const planButtons = [...document.querySelectorAll(".plan")];
+  const termButtons = [...document.querySelectorAll(".term")];
+  const checkoutBtn = document.getElementById("checkoutBtn");
+  const status = document.getElementById("statusMessage");
+  const money = cents => new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"}).format(cents/100);
+  const currentPrice = () => prices[selectedPlan + ":" + selectedTerm];
+  function message(text){ status.textContent = text || ""; }
+  function render(){
+    planButtons.forEach(button=>{
+      const active=button.dataset.plan===selectedPlan;
+      button.classList.toggle("selected",active);
+      button.setAttribute("aria-pressed",String(active));
+      const cents=prices[button.dataset.plan+":"+selectedTerm];
+      button.querySelector(".price-value").textContent=Number.isInteger(cents)&&cents>0?money(cents):"$ —";
+      button.querySelector(".price-term").textContent="/ "+selectedTerm+" months";
+    });
+    termButtons.forEach(button=>{
+      const active=Number(button.dataset.term)===selectedTerm;
+      button.classList.toggle("selected",active);
+      button.setAttribute("aria-pressed",String(active));
+    });
+    document.getElementById("summary-title").textContent=names[selectedPlan]+" · "+limits[selectedPlan]+" leads per day";
+    document.getElementById("summary-term").textContent=selectedTerm+"-month subscription · One payment for the full term";
+    const cents=currentPrice();
+    document.getElementById("summary-price").textContent=Number.isInteger(cents)&&cents>0?money(cents):"Price to be set";
+    document.getElementById("summary-period").textContent=selectedTerm+" months";
+    checkoutBtn.disabled=!session||!Number.isInteger(cents)||cents<100;
+    checkoutBtn.textContent=!session?"Sign in through Contractor Portal":(!Number.isInteger(cents)||cents<100?"Price not configured yet":"Continue to secure Stripe checkout");
+  }
+  async function load(){
+    if(!window.supabase||!window.supabase.createClient){message("Secure sign-in could not load. Refresh this page and try again.");return;}
+    const auth=await db.auth.getSession();
+    session=auth.data?.session||null;
+    if(!session){message("Please sign in to your Contractor Portal first, then return here. Subscription checkout is available only to approved contractors with a verified phone number.");}
+    const {data,error}=await db.from("subscription_plan_prices").select("plan_code,leads_per_day,duration_months,price_cents,active").eq("active",true);
+    if(error){message("Could not load subscription prices. Please sign in again or contact ZELPX support.");render();return;}
+    (data||[]).forEach(row=>{prices[row.plan_code+":"+row.duration_months]=row.price_cents;});
+    render();
+    if(!Object.values(prices).some(value=>Number.isInteger(value)&&value>=100)){
+      message("Subscription prices have not been published by the ZELPX administrator yet. Please check back later.");
+    } else if(session) {
+      message("Your selected plan will be paid once for the full term. It will not renew automatically.");
+    }
+  }
+  planButtons.forEach(button=>button.addEventListener("click",()=>{selectedPlan=button.dataset.plan;render();}));
+  termButtons.forEach(button=>{const choose=()=>{selectedTerm=Number(button.dataset.term);render();};button.addEventListener("click",choose);button.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();choose();}});});
+  checkoutBtn.addEventListener("click",async()=>{
+    if(checkoutBtn.disabled)return;
+    checkoutBtn.disabled=true;checkoutBtn.textContent="Connecting to Stripe…";message("");
+    try{
+      const {data,error}=await db.functions.invoke("create-subscription-checkout",{body:{plan_code:selectedPlan,duration_months:selectedTerm}});
+      if(error)throw error;
+      if(!data?.url)throw new Error(data?.error||"Stripe checkout URL was not returned.");
+      window.location.assign(data.url);
+    }catch(error){
+      message(error?.message||"Could not start Stripe checkout. Please try again.");
+      render();
+    }
+  });
+  load().catch(error=>{message(error?.message||"Could not load subscription settings.");render();});
+})();
+</script>
+</body>
+</html>
