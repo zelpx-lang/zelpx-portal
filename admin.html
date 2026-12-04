@@ -3587,10 +3587,10 @@
         return {...row,company_name:contractor.company_name,email:contractor.email,full_name:profile.full_name};
       });
       const now=Date.now();
-      const active=subscriberRowsCache.filter(row=>subscriberStatus(row,now)==="active").length;
+      const active=new Set(subscriberRowsCache.filter(row=>subscriberStatus(row,now)==="active").map(row=>row.contractor_id)).size;
       const expired=subscriberRowsCache.filter(row=>subscriberStatus(row,now)==="expired").length;
       const since=now-30*24*60*60*1000;
-      const newSubs=subscriberRowsCache.filter(row=>row.starts_at && new Date(row.starts_at).getTime()>=since).length;
+      const newSubs=new Set(subscriberRowsCache.filter(row=>row.starts_at && new Date(row.starts_at).getTime()>=since).map(row=>row.contractor_id)).size;
       const revenue=subscriberRowsCache.reduce((sum,row)=>sum+(Number.isInteger(row.amount_cents)?row.amount_cents:0),0);
       $("subscribersActiveCount").textContent=String(active);
       $("subscribersNewCount").textContent=String(newSubs);
