@@ -628,6 +628,7 @@
         <button type="button" data-admin-page="adminRefundRequestsPage">💬 Refund requests <span id="refundRequestBadge" class="badge hidden">0</span></button>
         <button type="button" data-admin-page="adminLeadPurchaseLimitPage">Daily lead limit</button>
         <button type="button" data-admin-page="adminSubscribePriceLeadPage">Subscribe Price / Lead</button>
+        <button type="button" data-admin-page="adminSubscribersPage">Subscribers / Subscription Management</button>
       </nav>
       <section id="adminSubscribePriceLeadPage" class="admin-page hidden">
         <button type="button" class="secondary" data-admin-home>← Admin menu</button>
@@ -689,6 +690,39 @@
             <span id="dailyLeadLimitCurrent" class="muted" aria-live="polite"></span>
           </div>
           <div id="dailyLeadLimitMessage" class="message hidden" role="status" aria-live="polite"></div>
+        </section>
+      </section>
+      <section id="adminSubscribersPage" class="admin-page hidden">
+        <button type="button" class="secondary" data-admin-home>← Admin menu</button>
+        <section class="lead">
+          <h2>Subscribers / Subscription Management</h2>
+          <p>Track paid contractor subscriptions, new subscribers, expired terms and subscription revenue. Expired means the paid term has ended; it does not necessarily mean the contractor cancelled.</p>
+          <div class="grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:16px 0">
+            <div class="lead"><span class="muted">Active subscribers</span><h2 id="subscribersActiveCount">—</h2></div>
+            <div class="lead"><span class="muted">New subscribers · 30 days</span><h2 id="subscribersNewCount">—</h2></div>
+            <div class="lead"><span class="muted">Expired subscriptions</span><h2 id="subscribersExpiredCount">—</h2></div>
+            <div class="lead"><span class="muted">Total paid revenue</span><h2 id="subscribersRevenueTotal">—</h2></div>
+          </div>
+          <div class="actions" style="justify-content:space-between;align-items:center;flex-wrap:wrap">
+            <div style="display:flex;gap:10px;flex:1;min-width:240px">
+              <input id="subscribersSearch" type="search" placeholder="Search contractor, company or email" aria-label="Search subscribers">
+              <select id="subscribersStatusFilter" aria-label="Filter subscriptions">
+                <option value="all">All subscriptions</option>
+                <option value="active">Active</option>
+                <option value="expired">Expired</option>
+                <option value="other">Other status</option>
+              </select>
+            </div>
+            <button id="refreshSubscribersBtn" type="button" class="secondary">Refresh subscribers</button>
+          </div>
+          <p id="subscribersCount" class="muted" aria-live="polite"></p>
+          <div id="subscribersMessage" class="message hidden" role="status" aria-live="polite"></div>
+          <div class="tablewrap">
+            <table>
+              <thead><tr><th>Contractor</th><th>Company / Email</th><th>Plan</th><th>Paid</th><th>Term</th><th>Started</th><th>Expires</th><th>Status</th></tr></thead>
+              <tbody id="subscribersTableBody"><tr><td colspan="8">Open this page to load subscriptions.</td></tr></tbody>
+            </table>
+          </div>
         </section>
       </section>
       <section id="adminFindContractorsPage" class="admin-page hidden">
@@ -3468,6 +3502,110 @@
   $("refreshCustomerActivityBtn")?.addEventListener("click",loadCustomerActivity);
   $("adminCustomerActivitySearch")?.addEventListener("input",renderCustomerActivity);
 
+  let subscriberRowsCache = [];
+  function subscriberEscape(value) {
+    return String(value ?? "").replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+  }
+  function subscriberDate(value) {
+    if (!value) return "—";
+    const date = new Date(value);
+    return Number.isNaN(date.getTime()) ? "—" : date.toLocaleDateString("en-US", {year:"numeric",month:"short",day:"numeric"});
+  }
+  function subscriberStatus(row, now = Date.now()) {
+    const status = String(row.status || "").toLowerCase();
+    if (status === "active" && row.ends_at && new Date(row.ends_at).getTime() > now) return "active";
+    if (status === "expired" || (row.ends_at && new Date(row.ends_at).getTime() <= now)) return "expired";
+    return status || "other";
+  }
+  function renderSubscribersTable() {
+    const now = Date.now();
+    const filter = $("subscribersStatusFilter")?.value || "all";
+    const term = ($("subscribersSearch")?.value || "").trim().toLowerCase();
+    const filtered = subscriberRowsCache.filter(row => {
+      const status = subscriberStatus(row, now);
+      if (filter === "active" && status !== "active") return false;
+      if (filter === "expired" && status !== "expired") return false;
+      if (filter === "other" && ["active","expired"].includes(status)) return false;
+      const haystack = [row.full_name,row.company_name,row.email,row.plan_code,row.status].join(" ").toLowerCase();
+      return !term || haystack.includes(term);
+    });
+    $("subscribersCount").textContent = filtered.length + " of " + subscriberRowsCache.length + " subscription records";
+    const body = $("subscribersTableBody");
+    if (!filtered.length) {
+      body.innerHTML = '<tr><td colspan="8">No subscription records match this filter.</td></tr>';
+      return;
+    }
+    body.innerHTML = filtered.map(row => {
+      const status = subscriberStatus(row, now);
+      const label = status === "active" ? "Active" : status === "expired" ? "Expired" : status.charAt(0).toUpperCase()+status.slice(1);
+      const name = row.full_name || "Contractor";
+      const company = row.company_name || "—";
+      const email = row.email || "—";
+      const amount = Number.isInteger(row.amount_cents) ? new Intl.NumberFormat("en-US",{style:"currency",currency:row.currency || "USD"}).format(row.amount_cents/100) : "—";
+      return '<tr><td><strong>'+subscriberEscape(name)+'</strong></td><td>'+subscriberEscape(company)+'<br><span class="muted">'+subscriberEscape(email)+'</span></td><td>'+subscriberEscape(String(row.plan_code || "—").toUpperCase())+'<br><span class="muted">'+subscriberEscape(row.leads_per_day)+' leads/day</span></td><td>'+subscriberEscape(amount)+'</td><td>'+subscriberEscape(row.duration_months)+' months</td><td>'+subscriberEscape(subscriberDate(row.starts_at))+'</td><td>'+subscriberEscape(subscriberDate(row.ends_at))+'</td><td><strong>'+subscriberEscape(label)+'</strong></td></tr>';
+    }).join("");
+  }
+  async function loadSubscribers() {
+    if (!isAdmin) return;
+    const button = $("refreshSubscribersBtn");
+    if (button) setBusy(button,true);
+    const messageBox = $("subscribersMessage");
+    if (messageBox) { messageBox.textContent=""; messageBox.className="message hidden"; }
+    $("subscribersTableBody").innerHTML = '<tr><td colspan="8">Loading subscription records…</td></tr>';
+    try {
+      let allSubs = [];
+      const pageSize = 500;
+      for (let start = 0; ; start += pageSize) {
+        const {data,error} = await db.from("contractor_subscriptions")
+          .select("id,contractor_id,plan_code,leads_per_day,duration_months,amount_cents,currency,starts_at,ends_at,status,created_at")
+          .order("created_at",{ascending:false}).range(start,start+pageSize-1);
+        if (error) throw error;
+        allSubs = allSubs.concat(data || []);
+        if (!data || data.length < pageSize) break;
+      }
+      const contractorIds = [...new Set(allSubs.map(row=>row.contractor_id).filter(Boolean))];
+      let contractors = [];
+      for (let i=0;i<contractorIds.length;i+=500) {
+        const {data,error}=await db.from("contractors")
+          .select("id,user_id,company_name,email")
+          .in("id",contractorIds.slice(i,i+500));
+        if(error) throw error;
+        contractors=contractors.concat(data||[]);
+      }
+      const userIds=[...new Set(contractors.map(row=>row.user_id).filter(Boolean))];
+      let profiles=[];
+      for(let i=0;i<userIds.length;i+=500){
+        const {data,error}=await db.from("profiles").select("id,full_name").in("id",userIds.slice(i,i+500));
+        if(error) throw error;
+        profiles=profiles.concat(data||[]);
+      }
+      const contractorMap=new Map(contractors.map(row=>[row.id,row]));
+      const profileMap=new Map(profiles.map(row=>[row.id,row]));
+      subscriberRowsCache=allSubs.map(row=>{
+        const contractor=contractorMap.get(row.contractor_id)||{};
+        const profile=profileMap.get(contractor.user_id)||{};
+        return {...row,company_name:contractor.company_name,email:contractor.email,full_name:profile.full_name};
+      });
+      const now=Date.now();
+      const active=subscriberRowsCache.filter(row=>subscriberStatus(row,now)==="active").length;
+      const expired=subscriberRowsCache.filter(row=>subscriberStatus(row,now)==="expired").length;
+      const since=now-30*24*60*60*1000;
+      const newSubs=subscriberRowsCache.filter(row=>row.starts_at && new Date(row.starts_at).getTime()>=since).length;
+      const revenue=subscriberRowsCache.reduce((sum,row)=>sum+(Number.isInteger(row.amount_cents)?row.amount_cents:0),0);
+      $("subscribersActiveCount").textContent=String(active);
+      $("subscribersNewCount").textContent=String(newSubs);
+      $("subscribersExpiredCount").textContent=String(expired);
+      $("subscribersRevenueTotal").textContent=new Intl.NumberFormat("en-US",{style:"currency",currency:"USD",maximumFractionDigits:2}).format(revenue/100);
+      renderSubscribersTable();
+      if(!subscriberRowsCache.length){
+        message("subscribersMessage","No paid subscriptions have been recorded yet. A contractor will appear here after Stripe confirms the first successful subscription payment.","success");
+      }
+    } catch(error) {
+      $("subscribersTableBody").innerHTML='<tr><td colspan="8">Could not load subscriptions.</td></tr>';
+      message("subscribersMessage","Could not load subscriber records: "+(error.message||"Unknown error"),"error");
+    } finally { if(button) setBusy(button,false); }
+  }
+
   function showAdminPage(pageId) {
     if (!isAdmin) return;
     document.querySelectorAll("#adminPanel .admin-page").forEach(page => page.classList.toggle("hidden", page.id !== pageId));
@@ -3481,6 +3619,7 @@
     if (pageId === "adminRefundRequestsPage") loadRefundRequests();
     if (pageId === "adminLeadPurchaseLimitPage") loadDailyLeadPurchaseLimit();
     if (pageId === "adminSubscribePriceLeadPage") loadSubscribePrices();
+    if (pageId === "adminSubscribersPage") loadSubscribers();
   }
   function switchTab(tabId) {
     ["availablePanel","purchasesPanel","companyPanel","adminPanel"].forEach(id => $(id).classList.toggle("hidden", id !== tabId));
@@ -3535,6 +3674,9 @@
     $("refreshRequestsBtn")?.addEventListener("click", () => { serviceRequestsEditing = false; loadServiceRequests(); });
     $("dailyLeadLimitEnabled")?.addEventListener("change", () => { $("dailyLeadLimitValue").disabled = !$("dailyLeadLimitEnabled").checked; });
     $("refreshSubscribePrices")?.addEventListener("click", loadSubscribePrices);
+    $("refreshSubscribersBtn")?.addEventListener("click", loadSubscribers);
+    $("subscribersSearch")?.addEventListener("input", renderSubscribersTable);
+    $("subscribersStatusFilter")?.addEventListener("change", renderSubscribersTable);
     $("saveSubscribePrices")?.addEventListener("click", saveSubscribePrices);
     $("saveDailyLeadLimit")?.addEventListener("click", saveDailyLeadPurchaseLimit);
     $("refreshVerifyLeadBtn")?.addEventListener("click", loadVerifyLeadQueue);
