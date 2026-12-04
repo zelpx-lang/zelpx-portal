@@ -633,6 +633,15 @@
         <button type="button" class="secondary" data-admin-home>← Admin menu</button>
         <section class="lead">
           <h2>Subscribe Price / Lead</h2>
+          <p>Control whether subscription plans are available to all contractors.</p>
+          <section class="lead" style="margin:14px 0;padding:14px;border:1px solid var(--line)">
+            <label for="subscriptionsEnabledToggle" style="display:flex;align-items:center;gap:12px;text-transform:none;letter-spacing:0">
+              <input id="subscriptionsEnabledToggle" type="checkbox" style="width:22px;min-height:22px;margin:0">
+              <span><strong>Enable Subscribe for all contractors</strong></span>
+            </label>
+            <p class="muted" style="margin:8px 0 0">ON: Subscription Plans appears in every contractor account. OFF: it is hidden and new checkout is blocked. Existing paid subscriptions remain active until expiry.</p>
+            <div id="subscriptionsEnabledStatus" class="message hidden" role="status" aria-live="polite"></div>
+          </section>
           <p>Set the one-time subscription price for each contractor plan. Each price covers the entire selected term. No automatic renewal.</p>
           <div class="actions" style="justify-content:space-between;align-items:center">
             <span class="muted">Currency: USD · Minimum: $1.00</span>
@@ -3244,8 +3253,60 @@
     { code: "premium", leads: 5 }
   ];
 
+  async function loadSubscriptionFeatureSetting() {
+    const toggle = $("subscriptionsEnabledToggle");
+    const status = $("subscriptionsEnabledStatus");
+    if (!toggle || !isAdmin) return;
+    toggle.disabled = true;
+    try {
+      const { data, error } = await db.from("site_settings")
+        .select("subscriptions_enabled").eq("id", 1).single();
+      if (error) throw error;
+      toggle.checked = data?.subscriptions_enabled === true;
+      status.textContent = toggle.checked
+        ? "Subscribe is ON. All contractors can see Subscription Plans."
+        : "Subscribe is OFF. Subscription Plans are hidden from all contractors.";
+      status.className = "message " + (toggle.checked ? "success" : "error");
+      show(status);
+    } catch (error) {
+      status.textContent = "Could not load Subscribe setting: " + (error.message || "Unknown error");
+      status.className = "message error"; show(status);
+    } finally { toggle.disabled = false; }
+  }
+
+  $("subscriptionsEnabledToggle")?.addEventListener("change", async event => {
+    const toggle = event.currentTarget;
+    const status = $("subscriptionsEnabledStatus");
+    if (!isAdmin) {
+      toggle.checked = false;
+      status.textContent = "Administrator access is required.";
+      status.className = "message error"; show(status);
+      return;
+    }
+    const enabled = toggle.checked;
+    toggle.disabled = true;
+    try {
+      const { data, error } = await db.from("site_settings").update({
+        subscriptions_enabled: enabled,
+        updated_at: new Date().toISOString(),
+        updated_by: currentUser?.id || null
+      }).eq("id", 1).select("subscriptions_enabled").single();
+      if (error) throw error;
+      if (data?.subscriptions_enabled !== enabled) throw new Error("The setting was not saved.");
+      status.textContent = enabled
+        ? "Subscribe is ON. Subscription Plans are now available to all contractors."
+        : "Subscribe is OFF. Subscription Plans are hidden and new checkout is blocked. Existing paid subscriptions are unchanged.";
+      status.className = "message " + (enabled ? "success" : "error"); show(status);
+    } catch (error) {
+      toggle.checked = !enabled;
+      status.textContent = "Could not change Subscribe setting: " + (error.message || "Unknown error");
+      status.className = "message error"; show(status);
+    } finally { toggle.disabled = false; }
+  });
+
   async function loadSubscribePrices() {
     if (!isAdmin) return;
+    await loadSubscriptionFeatureSetting();
     clearMessage("subscribePricesMessage");
     $("subscribePricesCurrent").textContent = "Loading subscription prices…";
     const { data, error } = await db.from("subscription_plan_prices")
