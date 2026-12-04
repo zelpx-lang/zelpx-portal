@@ -84,6 +84,13 @@
     const auth=await db.auth.getSession();
     session=auth.data?.session||null;
     if(!session){message("Please sign in to your Contractor Portal first, then return here. Subscription checkout is available only to approved contractors with a verified phone number.");}
+    const {data: featureSetting,error: featureError}=await db.from("site_settings").select("subscriptions_enabled").eq("id",1).single();
+    if(featureError||featureSetting?.subscriptions_enabled!==true){
+      document.querySelectorAll(".plans,.term-wrap,.summary,.section-title").forEach(el=>el.hidden=true);
+      document.querySelector(".hero h1").textContent="Subscriptions are currently unavailable";
+      message("ZELPX subscriptions are currently turned off by the administrator. Please check back later.");
+      return;
+    }
     const {data,error}=await db.from("subscription_plan_prices").select("plan_code,leads_per_day,duration_months,price_cents,active").eq("active",true);
     if(error){message("Could not load subscription prices. Please sign in again or contact ZELPX support.");render();return;}
     (data||[]).forEach(row=>{prices[row.plan_code+":"+row.duration_months]=row.price_cents;});
