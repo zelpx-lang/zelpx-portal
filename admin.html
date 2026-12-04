@@ -628,6 +628,34 @@
         <button type="button" data-admin-page="adminRefundRequestsPage">💬 Refund requests <span id="refundRequestBadge" class="badge hidden">0</span></button>
         <button type="button" data-admin-page="adminLeadPurchaseLimitPage">Daily lead limit</button>
       </nav>
+      <section id="adminSubscribePriceLeadPage" class="admin-page hidden">
+        <button type="button" class="secondary" data-admin-home>← Admin menu</button>
+        <section class="lead">
+          <h2>Subscribe Price / Lead</h2>
+          <p>Set the one-time subscription price for each contractor plan. Each price covers the entire selected term. No automatic renewal.</p>
+          <div class="actions" style="justify-content:space-between;align-items:center">
+            <span class="muted">Currency: USD · Minimum: $1.00</span>
+            <button id="refreshSubscribePrices" type="button" class="secondary">Refresh prices</button>
+          </div>
+          <div class="tablewrap">
+            <table>
+              <thead><tr><th>Plan</th><th>Daily lead limit</th><th>6 months (USD)</th><th>12 months (USD)</th><th>Status</th></tr></thead>
+              <tbody>
+                <tr data-subscribe-plan="standard"><td><strong>Standard</strong></td><td>2 leads / day</td><td><input id="subPrice-standard-6" type="number" min="1" max="100000" step="0.01" inputmode="decimal" placeholder="0.00" aria-label="Standard 6 month price"></td><td><input id="subPrice-standard-12" type="number" min="1" max="100000" step="0.01" inputmode="decimal" placeholder="0.00" aria-label="Standard 12 month price"></td><td><span id="subStatus-standard" class="muted">Loading…</span></td></tr>
+                <tr data-subscribe-plan="pro"><td><strong>Pro</strong></td><td>3 leads / day</td><td><input id="subPrice-pro-6" type="number" min="1" max="100000" step="0.01" inputmode="decimal" placeholder="0.00" aria-label="Pro 6 month price"></td><td><input id="subPrice-pro-12" type="number" min="1" max="100000" step="0.01" inputmode="decimal" placeholder="0.00" aria-label="Pro 12 month price"></td><td><span id="subStatus-pro" class="muted">Loading…</span></td></tr>
+                <tr data-subscribe-plan="business"><td><strong>Business</strong></td><td>4 leads / day</td><td><input id="subPrice-business-6" type="number" min="1" max="100000" step="0.01" inputmode="decimal" placeholder="0.00" aria-label="Business 6 month price"></td><td><input id="subPrice-business-12" type="number" min="1" max="100000" step="0.01" inputmode="decimal" placeholder="0.00" aria-label="Business 12 month price"></td><td><span id="subStatus-business" class="muted">Loading…</span></td></tr>
+                <tr data-subscribe-plan="premium"><td><strong>Premium</strong></td><td>5 leads / day</td><td><input id="subPrice-premium-6" type="number" min="1" max="100000" step="0.01" inputmode="decimal" placeholder="0.00" aria-label="Premium 6 month price"></td><td><input id="subPrice-premium-12" type="number" min="1" max="100000" step="0.01" inputmode="decimal" placeholder="0.00" aria-label="Premium 12 month price"></td><td><span id="subStatus-premium" class="muted">Loading…</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="muted">The 6-month and 12-month prices are independent. Enter the total amount charged once for the full term, not a monthly amount.</p>
+          <div class="actions">
+            <button id="saveSubscribePrices" type="button">Save subscription prices</button>
+            <span id="subscribePricesCurrent" class="muted" aria-live="polite"></span>
+          </div>
+          <div id="subscribePricesMessage" class="message hidden" role="status" aria-live="polite"></div>
+        </section>
+      </section>
       <section id="adminLeadPurchaseLimitPage" class="admin-page hidden">
         <button type="button" class="secondary" data-admin-home>← Admin menu</button>
         <section class="lead">
@@ -3208,6 +3236,84 @@
     } catch(e){list.textContent="Could not load refund requests: "+(e.message||"Unknown error");message("refundRequestsMessage",e.message||"Could not load refund requests.","error");}
   }
 
+  const SUBSCRIBE_PLANS = [
+    { code: "standard", leads: 2 },
+    { code: "pro", leads: 3 },
+    { code: "business", leads: 4 },
+    { code: "premium", leads: 5 }
+  ];
+
+  async function loadSubscribePrices() {
+    if (!isAdmin) return;
+    clearMessage("subscribePricesMessage");
+    $("subscribePricesCurrent").textContent = "Loading subscription prices…";
+    const { data, error } = await db.from("subscription_plan_prices")
+      .select("plan_code,leads_per_day,duration_months,price_cents,active")
+      .order("leads_per_day").order("duration_months");
+    if (error) {
+      $("subscribePricesCurrent").textContent = "";
+      message("subscribePricesMessage", "Could not load subscription prices: " + error.message, "error");
+      return;
+    }
+    const byKey = new Map((data || []).map(row => [row.plan_code + ":" + row.duration_months, row]));
+    SUBSCRIBE_PLANS.forEach(plan => {
+      const rows = [6, 12].map(months => byKey.get(plan.code + ":" + months));
+      [6, 12].forEach(months => {
+        const row = byKey.get(plan.code + ":" + months);
+        const input = $("subPrice-" + plan.code + "-" + months);
+        input.value = row && Number.isInteger(row.price_cents) ? (row.price_cents / 100).toFixed(2) : "";
+      });
+      const status = $("subStatus-" + plan.code);
+      status.textContent = rows.every(row => row?.active && Number.isInteger(row.price_cents) && row.price_cents >= 100)
+        ? "Both terms priced"
+        : "Price missing";
+    });
+    $("subscribePricesCurrent").textContent = "Current settings loaded.";
+  }
+
+  async function saveSubscribePrices() {
+    if (!isAdmin) return;
+    const button = $("saveSubscribePrices");
+    setBusy(button, true);
+    clearMessage("subscribePricesMessage");
+    try {
+      const updates = [];
+      for (const plan of SUBSCRIBE_PLANS) {
+        for (const months of [6, 12]) {
+          const raw = $("subPrice-" + plan.code + "-" + months).value.trim();
+          const amount = Number(raw);
+          if (!raw || !Number.isFinite(amount) || amount < 1 || amount > 100000) {
+            throw new Error("Enter a valid price from $1.00 to $100,000.00 for " + plan.code.toUpperCase() + " / " + months + " months.");
+          }
+          const cents = Math.round(amount * 100);
+          if (Math.abs(amount * 100 - cents) > 0.000001) {
+            throw new Error("Prices must have no more than two decimal places.");
+          }
+          updates.push({ plan_code: plan.code, leads_per_day: plan.leads, duration_months: months, price_cents: cents });
+        }
+      }
+      for (const row of updates) {
+        const { data, error } = await db.from("subscription_plan_prices")
+          .update({ price_cents: row.price_cents, active: true })
+          .eq("plan_code", row.plan_code)
+          .eq("duration_months", row.duration_months)
+          .select("plan_code,duration_months,price_cents")
+          .maybeSingle();
+        if (error) throw error;
+        if (!data || data.price_cents !== row.price_cents) {
+          throw new Error("Could not save " + row.plan_code.toUpperCase() + " / " + row.duration_months + " months. Refresh and try again.");
+        }
+      }
+      $("subscribePricesCurrent").textContent = "Saved successfully.";
+      message("subscribePricesMessage", "All 8 subscription prices have been saved. The Contractor Subscription page will display the new prices.", "success");
+      await loadSubscribePrices();
+    } catch (error) {
+      message("subscribePricesMessage", "Could not save subscription prices: " + (error.message || "Unknown error"), "error");
+    } finally {
+      setBusy(button, false);
+    }
+  }
+
   async function loadDailyLeadPurchaseLimit() {
     clearMessage("dailyLeadLimitMessage");
     $("dailyLeadLimitCurrent").textContent = "Loading current rule…";
@@ -3307,6 +3413,7 @@
     if (pageId === "adminVerifyLeadPage") loadVerifyLeadQueue();
     if (pageId === "adminRefundRequestsPage") loadRefundRequests();
     if (pageId === "adminLeadPurchaseLimitPage") loadDailyLeadPurchaseLimit();
+    if (pageId === "adminSubscribePriceLeadPage") loadSubscribePrices();
   }
   function switchTab(tabId) {
     ["availablePanel","purchasesPanel","companyPanel","adminPanel"].forEach(id => $(id).classList.toggle("hidden", id !== tabId));
@@ -3360,6 +3467,8 @@
     });
     $("refreshRequestsBtn")?.addEventListener("click", () => { serviceRequestsEditing = false; loadServiceRequests(); });
     $("dailyLeadLimitEnabled")?.addEventListener("change", () => { $("dailyLeadLimitValue").disabled = !$("dailyLeadLimitEnabled").checked; });
+    $("refreshSubscribePrices")?.addEventListener("click", loadSubscribePrices);
+    $("saveSubscribePrices")?.addEventListener("click", saveSubscribePrices);
     $("saveDailyLeadLimit")?.addEventListener("click", saveDailyLeadPurchaseLimit);
     $("refreshVerifyLeadBtn")?.addEventListener("click", loadVerifyLeadQueue);
     $("requestSearch")?.addEventListener("input", () => {
