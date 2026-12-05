@@ -743,12 +743,38 @@ html.zelpx-maintenance-check body{visibility:hidden!important}
   var api="https://zsrnjkndgbchfxibxiyd.supabase.co/rest/v1/site_settings?id=eq.1&select=maintenance_mode,maintenance_message";
   var key="sb_publishable_prE7ENnFQaUGIq3h8U_uAQ_V9SjuBnb";
   function reveal(){document.documentElement.classList.remove("zelpx-maintenance-check");}
+  async function isVerifiedZelpxAdmin(){
+    try {
+      var token = null;
+      for (var i=0; i<localStorage.length; i++) {
+        var storageKey = localStorage.key(i);
+        if (!storageKey || !/^sb-.+-auth-token$/.test(storageKey)) continue;
+        var stored = JSON.parse(localStorage.getItem(storageKey) || "null");
+        if (stored && stored.access_token) { token = stored.access_token; break; }
+      }
+      if (!token) return false;
+      var userResponse = await fetch("https://zsrnjkndgbchfxibxiyd.supabase.co/auth/v1/user", {
+        headers: { apikey: key, Authorization: "Bearer " + token }, cache: "no-store"
+      });
+      if (!userResponse.ok) return false;
+      var user = await userResponse.json();
+      if (!user || !user.id) return false;
+      var profileResponse = await fetch("https://zsrnjkndgbchfxibxiyd.supabase.co/rest/v1/profiles?id=eq." +
+        encodeURIComponent(user.id) + "&select=role", {
+        headers: { apikey: key, Authorization: "Bearer " + token, Accept: "application/json" }, cache: "no-store"
+      });
+      if (!profileResponse.ok) return false;
+      var profiles = await profileResponse.json();
+      return !!(profiles && profiles[0] && profiles[0].role === "admin");
+    } catch (_) { return false; }
+  }
+
   async function check(){
     try{
       var response=await fetch(api,{headers:{apikey:key,Authorization:"Bearer "+key,Accept:"application/json"},cache:"no-store"});
       if(!response.ok) throw new Error("Maintenance status unavailable");
       var rows=await response.json(), setting=rows&&rows[0];
-      if(setting&&setting.maintenance_mode===true){
+      if(setting&&setting.maintenance_mode===true && !(await isVerifiedZelpxAdmin())){
         document.documentElement.classList.remove("zelpx-maintenance-check");
         document.body.innerHTML="";
         var screen=document.createElement("div");screen.id="zelpx-maintenance-screen";
