@@ -30,12 +30,13 @@
     <button class="plan" type="button" data-plan="premium" aria-pressed="false"><span class="check">✓</span><h2 class="plan-name">Premium</h2><div class="plan-count">5 <small>leads / day</small></div><div class="plan-desc">The highest daily purchase limit.</div><div class="plan-price"><span class="price-value">$ —</span><span class="price-term">/ 6 months</span></div></button>
   </section>
   <section class="term-wrap"><div class="section-title" style="margin:0 0 14px">2. Select subscription term</div><div class="term-options">
+    <div class="term" role="button" tabindex="0" data-term="1" aria-pressed="false"><span class="radio"></span><div><strong>Monthly</strong><span class="note">Automatic monthly billing · Cancel anytime</span></div></div>
     <div class="term selected" role="button" tabindex="0" data-term="6" aria-pressed="true"><span class="radio"></span><div><strong>6 months</strong><span class="note">One payment for the full term</span></div></div>
     <div class="term" role="button" tabindex="0" data-term="12" aria-pressed="false"><span class="radio"></span><div><strong>12 months</strong><span class="note">One payment for the full term</span></div><span class="tag">Annual plan</span></div>
   </div></section>
-  <section class="summary" aria-live="polite"><div><h3 id="summary-title">Standard · 2 leads per day</h3><p id="summary-term">6-month subscription · One payment for the full term</p></div><div class="amount"><strong id="summary-price">Price to be set</strong><span id="summary-period">6 months</span></div><button id="checkoutBtn" class="checkout" type="button" disabled>Loading subscription prices…</button></section>
+  <section class="summary" aria-live="polite"><div><h3 id="summary-title">Standard · 2 leads per day</h3><p id="summary-term">6-month subscription · One payment for the full term</p></div><div class="amount"><strong id="summary-price">Price to be set</strong><span id="summary-period">6 months</span></div><button id="checkoutBtn" class="checkout" type="button" disabled>Loading subscription prices…</button><button id="cancelSubscriptionBtn" class="checkout" type="button" style="display:none;background:#525252">Cancel automatic renewal</button></section>
   <div id="statusMessage" class="status" role="status" aria-live="polite"></div>
-  <p class="footnote"><strong>Important:</strong> The subscription sets your daily lead-purchase limit. Individual leads are still purchased separately using your ZELPX credit balance. The daily limit automatically returns to 1 lead per day after the paid term expires. Your subscription is a one-time payment and does not renew automatically.</p>
+  <p class="footnote"><strong>Important:</strong> The subscription sets your daily lead-purchase limit. Individual leads are still purchased separately using your ZELPX credit balance. The daily limit automatically returns to 1 lead per day after the paid term expires. Monthly subscriptions renew automatically until canceled. 6- and 12-month subscriptions are one-time payments and do not renew automatically.</p>
   <div class="fine">© ZELPX · Contractor Subscription Plans</div>
 </main>
 <script>
@@ -96,11 +97,11 @@
       button.setAttribute("aria-pressed",String(active));
     });
     document.getElementById("summary-title").textContent=names[selectedPlan]+" · "+limits[selectedPlan]+" leads per day";
-    document.getElementById("summary-term").textContent=selectedTerm+"-month subscription · One payment for the full term";
+    document.getElementById("summary-term").textContent=selectedTerm===1?"Monthly subscription · Automatic monthly billing until canceled":selectedTerm+"-month subscription · One payment for the full term";
     const cents=currentPrice();
     document.getElementById("summary-price").textContent=Number.isInteger(cents)&&cents>0?money(cents):"Price to be set";
-    document.getElementById("summary-period").textContent=selectedTerm+" months";
-    checkoutBtn.disabled=!session||!!subscriptionLock||!Number.isInteger(cents)||cents<100;
+    document.getElementById("summary-period").textContent=selectedTerm===1?"Billed monthly":selectedTerm+" months";
+    checkoutBtn.disabled=!session||!!subscriptionLock||!Number.isInteger(cents)||cents<100;\n    const cancelBtn=document.getElementById("cancelSubscriptionBtn");\n    cancelBtn.style.display=subscriptionLock?.duration_months===1 && subscriptionLock?.stripe_subscription_id && !subscriptionLock?.cancel_at_period_end ? "block":"none";\n    if(subscriptionLock?.cancel_at_period_end) cancelBtn.style.display="none";
     checkoutBtn.textContent=!session?"Sign in through Contractor Portal":(subscriptionLock?"Current subscription already paid":(!Number.isInteger(cents)||cents<100?"Price not configured yet":"Continue to secure Stripe checkout"));
   }
   async function load(){
@@ -129,7 +130,7 @@
     } else if(!Object.values(prices).some(value=>Number.isInteger(value)&&value>=100)){
       message("Subscription prices have not been published by the ZELPX administrator yet. Please check back later.");
     } else if(session) {
-      message("Your selected plan will be paid once for the full term. It will not renew automatically.");
+      message(selectedTerm===1?"Your card will be charged automatically every month until you cancel.":"Your selected plan will be paid once for the full term. It will not renew automatically.");
     }
   }
   planButtons.forEach(button=>button.addEventListener("click",()=>{selectedPlan=button.dataset.plan;render();}));
@@ -154,7 +155,24 @@
       }
     }
   });
-  load().catch(error=>{message(error?.message||"Could not load subscription settings.");render();});
+
+  document.getElementById("cancelSubscriptionBtn").addEventListener("click",async()=>{
+    const button=document.getElementById("cancelSubscriptionBtn");
+    if(!session||!subscriptionLock||subscriptionLock.duration_months!==1)return;
+    if(!window.confirm("Cancel automatic monthly renewal? Your subscription and lead-purchase access will remain active until the end of the paid billing period."))return;
+    button.disabled=true;button.textContent="Canceling renewal…";
+    try{
+      const {data,error}=await db.functions.invoke("cancel-contractor-subscription",{body:{}});
+      if(error)throw error;
+      if(!data?.success)throw new Error(data?.error||"Cancellation was not confirmed.");
+      await refreshSubscriptionLock();render();
+      message("Automatic renewal is canceled. Your subscription remains active until the end of the paid billing period.");
+    }catch(error){
+      button.disabled=false;button.textContent="Cancel automatic renewal";
+      message(error?.message||"Could not cancel automatic renewal. Please try again.");
+    }
+  });
+\n  load().catch(error=>{message(error?.message||"Could not load subscription settings.");render();});
 })();
 </script>
 </body>
