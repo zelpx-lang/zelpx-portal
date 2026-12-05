@@ -63,7 +63,7 @@
     const end = new Date(subscription.ends_at);
     const remainingDays = Math.max(0, Math.ceil((end.getTime() - Date.now()) / 86400000));
     const endDate = end.toLocaleDateString("en-US", {
-      year: "numeric", month: "long", day: "numeric", timeZone: "UTC"
+      month: "long", year: "numeric", timeZone: "UTC"
     });
     const planName = names[subscription.plan_code] || "current";
     return "You are already subscribed to ZELPX " + planName +
