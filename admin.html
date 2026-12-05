@@ -629,6 +629,7 @@
         <button type="button" data-admin-page="adminLeadPurchaseLimitPage">Daily lead limit</button>
         <button type="button" data-admin-page="adminSubscribePriceLeadPage">Subscribe Price / Lead</button>
         <button type="button" data-admin-page="adminSubscribersPage">Subscribers / Subscription Management</button>
+        <button type="button" data-admin-page="adminPlatformOperationsPage">Platform Operations</button>
       </nav>
       <section id="adminSubscribePriceLeadPage" class="admin-page hidden">
         <button type="button" class="secondary" data-admin-home>← Admin menu</button>
@@ -722,6 +723,31 @@
               <thead><tr><th>Contractor</th><th>Company / Email</th><th>Plan</th><th>Paid</th><th>Term</th><th>Started</th><th>Expires</th><th>Status</th></tr></thead>
               <tbody id="subscribersTableBody"><tr><td colspan="8">Open this page to load subscriptions.</td></tr></tbody>
             </table>
+          </div>
+        </section>
+      </section>
+      <section id="adminPlatformOperationsPage" class="admin-page hidden">
+        <button type="button" class="secondary" data-admin-home>← Admin menu</button>
+        <section class="lead">
+          <h2>Platform Operations</h2>
+          <p>Manage test-data tagging and prepare a reviewed production cleanup without changing ZELPX business rules.</p>
+          <div class="lead" style="margin:14px 0;padding:14px">
+            <h3>Test Mode</h3>
+            <p>When enabled, newly created service requests, leads, lead purchases, subscriptions and credit ledger entries are tagged as test records.</p>
+            <label for="platformTestModeToggle" style="display:flex;align-items:center;gap:10px;text-transform:none;letter-spacing:0">
+              <input id="platformTestModeToggle" type="checkbox" style="width:22px;min-height:22px;margin:0">
+              <span><strong>Enable Test Mode</strong></span>
+            </label>
+            <div id="platformTestModeStatus" class="message hidden" role="status" aria-live="polite"></div>
+          </div>
+          <div class="lead" style="margin:14px 0;padding:14px">
+            <h3>Production Clean Up</h3>
+            <p>Review the records tagged during Test Mode. The preview is read-only. No customer accounts, contractor accounts, business settings, subscription configuration, Stripe events, wallet balances or real financial records are deleted.</p>
+            <div class="actions">
+              <button id="previewTestCleanupBtn" type="button" class="secondary">Preview test data</button>
+            </div>
+            <div id="testCleanupPreview" class="message hidden" role="status" aria-live="polite"></div>
+            <div class="message error" role="note">Deletion is intentionally not enabled yet. Purchased leads can be linked to refunds, protection claims, appointments and credit transactions. Those relationships must be reconciled before records can be safely removed.</div>
           </div>
         </section>
       </section>
@@ -3606,6 +3632,74 @@
     } finally { if(button) setBusy(button,false); }
   }
 
+  async function loadPlatformOperations() {
+    if (!isAdmin) return;
+    const toggle = $("platformTestModeToggle");
+    const status = $("platformTestModeStatus");
+    if (toggle) toggle.disabled = true;
+    try {
+      const { data, error } = await db.from("platform_operations_settings")
+        .select("test_mode,updated_at").eq("id", 1).single();
+      if (error) throw error;
+      toggle.checked = data?.test_mode === true;
+      status.textContent = toggle.checked
+        ? "Test Mode is ON. New records are being marked as test data. This does not switch Stripe to sandbox mode."
+        : "Test Mode is OFF. New records will be treated as production records.";
+      status.className = "message " + (toggle.checked ? "error" : "success");
+      show(status);
+    } catch (error) {
+      status.textContent = "Could not load Test Mode: " + (error.message || "Unknown error");
+      status.className = "message error"; show(status);
+    } finally { if (toggle) toggle.disabled = false; }
+  }
+
+  async function previewPlatformTestCleanup() {
+    if (!isAdmin) return;
+    const button = $("previewTestCleanupBtn");
+    const output = $("testCleanupPreview");
+    setBusy(button, true, "Checking test records…");
+    try {
+      const { data, error } = await db.rpc("admin_preview_test_cleanup");
+      if (error) throw error;
+      const rows = [
+        ["Test Mode", data.test_mode ? "ON" : "OFF"],
+        ["Test customer requests", data.test_service_requests ?? 0],
+        ["Test leads", data.test_leads ?? 0],
+        ["Test lead purchases", data.test_purchases ?? 0],
+        ["Test subscriptions", data.test_subscriptions ?? 0],
+        ["Test credit transactions", data.test_credit_transactions ?? 0]
+      ];
+      output.textContent = rows.map(([label, value]) => label + ": " + value).join("\\n") +
+        "\\n\\n" + (data.warning || "Preview only. No records were changed.");
+      output.className = "message"; show(output);
+    } catch (error) {
+      output.textContent = "Could not preview test records: " + (error.message || "Unknown error");
+      output.className = "message error"; show(output);
+    } finally { setBusy(button, false); }
+  }
+
+  $("platformTestModeToggle")?.addEventListener("change", async event => {
+    const toggle = event.currentTarget;
+    const requested = toggle.checked;
+    const status = $("platformTestModeStatus");
+    toggle.disabled = true;
+    try {
+      const { data, error } = await db.rpc("admin_set_platform_test_mode", { p_enabled: requested });
+      if (error) throw error;
+      toggle.checked = data?.test_mode === true;
+      status.textContent = toggle.checked
+        ? "Test Mode is ON. New supported records will be tagged as test data. Stripe remains in its separately configured mode."
+        : "Test Mode is OFF. New records will be treated as production records.";
+      status.className = "message " + (toggle.checked ? "error" : "success"); show(status);
+    } catch (error) {
+      toggle.checked = !requested;
+      status.textContent = "Could not change Test Mode: " + (error.message || "Unknown error");
+      status.className = "message error"; show(status);
+    } finally { toggle.disabled = false; }
+  });
+
+  $("previewTestCleanupBtn")?.addEventListener("click", previewPlatformTestCleanup);
+
   function showAdminPage(pageId) {
     if (!isAdmin) return;
     document.querySelectorAll("#adminPanel .admin-page").forEach(page => page.classList.toggle("hidden", page.id !== pageId));
@@ -3620,6 +3714,7 @@
     if (pageId === "adminLeadPurchaseLimitPage") loadDailyLeadPurchaseLimit();
     if (pageId === "adminSubscribePriceLeadPage") loadSubscribePrices();
     if (pageId === "adminSubscribersPage") loadSubscribers();
+    if (pageId === "adminPlatformOperationsPage") { loadPlatformOperations(); }
   }
   function switchTab(tabId) {
     ["availablePanel","purchasesPanel","companyPanel","adminPanel"].forEach(id => $(id).classList.toggle("hidden", id !== tabId));
