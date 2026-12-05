@@ -70,7 +70,7 @@
       " (" + (subscription.leads_per_day || limits[subscription.plan_code] || "") +
       " leads per day). Your subscription is valid until " + endDate +
       ". Time remaining: " + remainingDays + (remainingDays === 1 ? " day" : " days") +
-      ". Please wait until this subscription expires before choosing or paying for another plan. You can select a new plan after " + endDate + ".";
+      ". Please wait until this subscription expires before choosing or paying for another plan. You can select a new plan after " + endDate + ". When your subscription ends, you can always renew or choose a new subscription plan.";
   }
   async function refreshSubscriptionLock(){
     if (!session) return null;
