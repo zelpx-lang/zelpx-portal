@@ -50,6 +50,7 @@
   let selectedPlan = "standard";
   let selectedTerm = 6;
   let session = null;
+  let subscriptionLock = null;
   const planButtons = [...document.querySelectorAll(".plan")];
   const termButtons = [...document.querySelectorAll(".term")];
   const checkoutBtn = document.getElementById("checkoutBtn");
@@ -76,8 +77,8 @@
     const cents=currentPrice();
     document.getElementById("summary-price").textContent=Number.isInteger(cents)&&cents>0?money(cents):"Price to be set";
     document.getElementById("summary-period").textContent=selectedTerm+" months";
-    checkoutBtn.disabled=!session||!Number.isInteger(cents)||cents<100;
-    checkoutBtn.textContent=!session?"Sign in through Contractor Portal":(!Number.isInteger(cents)||cents<100?"Price not configured yet":"Continue to secure Stripe checkout");
+    checkoutBtn.disabled=!session||!!subscriptionLock||!Number.isInteger(cents)||cents<100;
+    checkoutBtn.textContent=!session?"Sign in through Contractor Portal":(subscriptionLock?"Current subscription already paid":(!Number.isInteger(cents)||cents<100?"Price not configured yet":"Continue to secure Stripe checkout"));
   }
   async function load(){
     if(!window.supabase||!window.supabase.createClient){message("Secure sign-in could not load. Refresh this page and try again.");return;}
@@ -94,8 +95,25 @@
     const {data,error}=await db.from("subscription_plan_prices").select("plan_code,leads_per_day,duration_months,price_cents,active").eq("active",true);
     if(error){message("Could not load subscription prices. Please sign in again or contact ZELPX support.");render();return;}
     (data||[]).forEach(row=>{prices[row.plan_code+":"+row.duration_months]=row.price_cents;});
+
+    if (session) {
+      try {
+        const { data: subscriptionStatus, error: subscriptionStatusError } =
+          await db.functions.invoke("create-subscription-checkout", { body: { action: "status" } });
+        if (!subscriptionStatusError) subscriptionLock = subscriptionStatus?.active_subscription || null;
+      } catch (_) {
+        // The checkout endpoint independently enforces the subscription lock.
+      }
+    }
+
     render();
-    if(!Object.values(prices).some(value=>Number.isInteger(value)&&value>=100)){
+    if (subscriptionLock) {
+      const endDate = new Date(subscriptionLock.ends_at).toLocaleDateString("en-US", {
+        year: "numeric", month: "long", day: "numeric"
+      });
+      message("You already have a paid ZELPX subscription. Your current or prepaid subscription period ends on " +
+        endDate + ". You can choose a new plan after that date. No additional payment can be started now.");
+    } else if(!Object.values(prices).some(value=>Number.isInteger(value)&&value>=100)){
       message("Subscription prices have not been published by the ZELPX administrator yet. Please check back later.");
     } else if(session) {
       message("Your selected plan will be paid once for the full term. It will not renew automatically.");
