@@ -58,6 +58,29 @@
   const money = cents => new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"}).format(cents/100);
   const currentPrice = () => prices[selectedPlan + ":" + selectedTerm];
   function message(text){ status.textContent = text || ""; }
+  function subscriptionNotice(subscription){
+    if (!subscription || !subscription.ends_at) return "";
+    const end = new Date(subscription.ends_at);
+    const remainingDays = Math.max(0, Math.ceil((end.getTime() - Date.now()) / 86400000));
+    const endDate = end.toLocaleDateString("en-US", {
+      year: "numeric", month: "long", day: "numeric", timeZone: "UTC"
+    });
+    const planName = names[subscription.plan_code] || "current";
+    return "You are already subscribed to ZELPX " + planName +
+      " (" + (subscription.leads_per_day || limits[subscription.plan_code] || "") +
+      " leads per day). Your subscription is valid until " + endDate +
+      ". Time remaining: " + remainingDays + (remainingDays === 1 ? " day" : " days") +
+      ". Please wait until this subscription expires before choosing or paying for another plan. You can select a new plan after " + endDate + ".";
+  }
+  async function refreshSubscriptionLock(){
+    if (!session) return null;
+    const { data, error } = await db.functions.invoke("create-subscription-checkout", {
+      body: { action: "status" }
+    });
+    if (error) throw error;
+    subscriptionLock = data?.active_subscription || null;
+    return subscriptionLock;
+  }
   function render(){
     planButtons.forEach(button=>{
       const active=button.dataset.plan===selectedPlan;
@@ -97,22 +120,12 @@
     (data||[]).forEach(row=>{prices[row.plan_code+":"+row.duration_months]=row.price_cents;});
 
     if (session) {
-      try {
-        const { data: subscriptionStatus, error: subscriptionStatusError } =
-          await db.functions.invoke("create-subscription-checkout", { body: { action: "status" } });
-        if (!subscriptionStatusError) subscriptionLock = subscriptionStatus?.active_subscription || null;
-      } catch (_) {
-        // The checkout endpoint independently enforces the subscription lock.
-      }
+      try { await refreshSubscriptionLock(); } catch (_) {}
     }
 
     render();
     if (subscriptionLock) {
-      const endDate = new Date(subscriptionLock.ends_at).toLocaleDateString("en-US", {
-        year: "numeric", month: "long", day: "numeric"
-      });
-      message("You already have a paid ZELPX subscription. Your current or prepaid subscription period ends on " +
-        endDate + ". You can choose a new plan after that date. No additional payment can be started now.");
+      message(subscriptionNotice(subscriptionLock));
     } else if(!Object.values(prices).some(value=>Number.isInteger(value)&&value>=100)){
       message("Subscription prices have not been published by the ZELPX administrator yet. Please check back later.");
     } else if(session) {
@@ -130,8 +143,15 @@
       if(!data?.url)throw new Error(data?.error||"Stripe checkout URL was not returned.");
       window.location.assign(data.url);
     }catch(error){
-      message(error?.message||"Could not start Stripe checkout. Please try again.");
+      // If the server blocks a second purchase, fetch the active term and show
+      // its plan and expiration date instead of the generic Edge Function error.
+      try { await refreshSubscriptionLock(); } catch (_) {}
       render();
+      if (subscriptionLock) {
+        message(subscriptionNotice(subscriptionLock));
+      } else {
+        message("We could not start checkout. Please refresh the page and try again. If the problem continues, contact ZELPX support.");
+      }
     }
   });
   load().catch(error=>{message(error?.message||"Could not load subscription settings.");render();});
