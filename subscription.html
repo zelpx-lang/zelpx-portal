@@ -101,7 +101,10 @@
     const cents=currentPrice();
     document.getElementById("summary-price").textContent=Number.isInteger(cents)&&cents>0?money(cents):"Price to be set";
     document.getElementById("summary-period").textContent=selectedTerm===1?"Billed monthly":selectedTerm+" months";
-    checkoutBtn.disabled=!session||!!subscriptionLock||!Number.isInteger(cents)||cents<100;\n    const cancelBtn=document.getElementById("cancelSubscriptionBtn");\n    cancelBtn.style.display=subscriptionLock?.duration_months===1 && subscriptionLock?.stripe_subscription_id && !subscriptionLock?.cancel_at_period_end ? "block":"none";\n    if(subscriptionLock?.cancel_at_period_end) cancelBtn.style.display="none";
+    checkoutBtn.disabled=!session||!!subscriptionLock||!Number.isInteger(cents)||cents<100;
+    const cancelBtn=document.getElementById("cancelSubscriptionBtn");
+    cancelBtn.style.display=subscriptionLock?.duration_months===1 && subscriptionLock?.stripe_subscription_id && !subscriptionLock?.cancel_at_period_end ? "block":"none";
+    if(subscriptionLock?.cancel_at_period_end) cancelBtn.style.display="none";
     checkoutBtn.textContent=!session?"Sign in through Contractor Portal":(subscriptionLock?"Current subscription already paid":(!Number.isInteger(cents)||cents<100?"Price not configured yet":"Continue to secure Stripe checkout"));
   }
   async function load(){
@@ -172,7 +175,8 @@
       message(error?.message||"Could not cancel automatic renewal. Please try again.");
     }
   });
-\n  load().catch(error=>{message(error?.message||"Could not load subscription settings.");render();});
+
+  load().catch(error=>{message(error?.message||"Could not load subscription settings.");render();});
 })();
 </script>
 </body>
