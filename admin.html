@@ -620,7 +620,6 @@
         <div id="siteMaintenanceStatus" class="message hidden" role="status" aria-live="polite"></div>
       </section>
       <nav class="tabs admin-page-nav" aria-label="Administrator pages">
-        <button type="button" data-admin-page="adminFindContractorsPage">Find contractors</button>
         <button type="button" data-admin-page="adminUnlicensedPage">Contractor activity <span id="contractorActivityBadge" class="contractor-activity-badge hidden" aria-label="Account updates awaiting review">0</span></button>
         <button type="button" data-admin-page="adminCustomerActivityPage">Customer activity</button>
         <button type="button" data-admin-page="adminIncomingLeadsPage">New leads <span id="incomingLeadBadge" class="incoming-lead-badge hidden" aria-label="New new leads">0</span></button>
@@ -751,18 +750,6 @@
           </div>
         </section>
       </section>
-      <section id="adminFindContractorsPage" class="admin-page hidden">
-        <button type="button" class="secondary" data-admin-home>← Admin menu</button>
-        <section class="lead">
-          <h2>Find contractors</h2>
-          <p>Search all contractor accounts by person's name, business name, email, or phone number.</p>
-          <label for="adminFindContractorsInput">Search contractors</label>
-          <input id="adminFindContractorsInput" type="search" placeholder="Enter name, business, email or phone" autocomplete="off">
-          <div class="actions"><button id="adminFindContractorsRefresh" type="button" class="secondary">Refresh contractors</button><span id="adminFindContractorsCount" class="muted" aria-live="polite"></span></div>
-          <div id="adminFindContractorsMessage" class="message hidden" role="status" aria-live="polite"></div>
-          <div id="adminFindContractorsResults"><p class="muted">Enter a search term to find contractors.</p></div>
-        </section>
-      </section>
       <section id="adminUnlicensedPage" class="admin-page hidden">
         <button type="button" class="secondary" data-admin-home>← Admin menu</button>
         <section id="newContractorRegistrationsSection" class="lead">
@@ -775,6 +762,15 @@
         <section class="lead">
         <h2>Contractor activity</h2>
         <p>View contractor accounts without a current verified license, including new and existing accounts.</p>
+        <section id="contractorDirectorySearchSection" class="lead" style="margin:14px 0">
+          <h3>Find contractors</h3>
+          <p>Search all contractor accounts by person's name, business name, email, or phone number.</p>
+          <label for="adminFindContractorsInput">Search contractors</label>
+          <input id="adminFindContractorsInput" type="search" placeholder="Enter name, business, email or phone" autocomplete="off">
+          <div class="actions"><button id="adminFindContractorsRefresh" type="button" class="secondary">Refresh contractors</button><span id="adminFindContractorsCount" class="muted" aria-live="polite"></span></div>
+          <div id="adminFindContractorsMessage" class="message hidden" role="status" aria-live="polite"></div>
+          <div id="adminFindContractorsResults"><p class="muted">Enter a search term to find contractors.</p></div>
+        </section>
         <div id="unlicensedContractorAlert" class="message hidden" role="status" aria-live="polite"></div>
         <div class="actions"><button id="refreshUnlicensedContractorsBtn" type="button" class="secondary">Refresh unlicensed contractors</button></div>
         <div id="unlicensedContractorsMessage" class="message hidden"></div>
@@ -3709,9 +3705,8 @@
     document.querySelectorAll("#adminPanel .admin-page").forEach(page => page.classList.toggle("hidden", page.id !== pageId));
     document.querySelectorAll("#adminPanel [data-admin-page]").forEach(button => button.classList.toggle("active", button.dataset.adminPage === pageId));
     window.scrollTo({ top:0, behavior:"smooth" });
-    if (pageId === "adminFindContractorsPage") loadAdminContractorDirectory();
     if (pageId === "adminCustomerActivityPage") loadCustomerActivity();
-    if (pageId === "adminUnlicensedPage") { refreshContractorActivityBadge(); loadUnlicensedContractors(); }
+    if (pageId === "adminUnlicensedPage") { refreshContractorActivityBadge(); loadUnlicensedContractors(); loadAdminContractorDirectory(); }
     if (pageId === "adminIncomingLeadsPage") loadServiceRequests();
     if (pageId === "adminVerifyLeadPage") loadVerifyLeadQueue();
     if (pageId === "adminRefundRequestsPage") loadRefundRequests();
