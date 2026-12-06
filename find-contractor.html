@@ -154,8 +154,7 @@ function render(){
   const ico=document.createElement("div");ico.className="service-icon";ico.textContent=serviceIcon(r.services[0]||"");
   const info=document.createElement("div");const title=document.createElement("div");title.className="card-name";title.textContent=($( "profession").value||selectedCategory||r.services[0]||"Home Services");
   const loc=document.createElement("div");loc.className="location";loc.innerHTML='<span class="pin">📍</span><span>'+esc([r.city,r.state].filter(Boolean).join(", ")||"Service area")+'</span><span>·</span><span>Up to '+esc(r.service_radius_miles||25)+' miles</span>';
-  const jobs=document.createElement("div");jobs.className="jobs";jobs.innerHTML='<span class="briefcase">▣</span><span>'+esc(r.completed_jobs)+' completed jobs on ZELPX</span>';
-  info.append(title,loc,jobs);
+  info.append(title,loc);
   const rating=document.createElement("div");rating.className="rating";
   rating.innerHTML='<span class="star">★</span><strong>'+(r.review_count?Number(r.average_rating).toFixed(1):"New")+'</strong><small>('+esc(r.review_count)+' reviews)</small>';
   top.append(ico,info,rating);
