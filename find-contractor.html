@@ -98,6 +98,11 @@ h1{font-size:clamp(29px,5vw,40px);letter-spacing:-1.1px;line-height:1.1;margin:0
  .service-item{font-size:13px}
 }
 
+.autocomplete-wrap{position:relative;z-index:5}
+.suggestions{display:none;position:absolute;top:calc(100% + 5px);left:0;right:0;background:#fff;border:1px solid #e4e6ea;border-radius:12px;box-shadow:0 12px 28px #1822301a;max-height:260px;overflow:auto;padding:5px}
+.suggestions.open{display:block}
+.suggestion-option{display:block;width:100%;border:0;background:#fff;text-align:left;padding:10px 12px;border-radius:8px;font-size:14px;font-weight:650;color:#252a31}
+.suggestion-option:hover,.suggestion-option:focus{background:#fff1e8;color:#d94d0c;outline:0}
 /* Refined ZELPX contractor directory */
 :root{--orange:#f06423;--orange2:#e94b08;--ink:#17191d;--muted:#68717d;--line:#e8e9ec;--soft:#fff4eb}
 body{background:#f5f6f8;color:var(--ink);font-family:Inter,Arial,Helvetica,sans-serif}
@@ -203,12 +208,11 @@ h1{font-size:clamp(30px,4vw,38px);letter-spacing:-1.4px;margin-bottom:7px}
  <h1>Find a Contractor</h1>
  <p class="subhead">Search by profession, ZIP code, and rating. Contact details are revealed after the contractor accepts your request.</p>
  <form id="searchForm" class="searchbox">
-  <div class="search-input-wrap"><svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="7.2"/><path d="m16.2 16.2 5 5"/></svg><input id="serviceSearch" type="search" placeholder="Search services (e.g., Painting, Tile, Plumbing...)"></div>
+  <div class="autocomplete-wrap"><div class="search-input-wrap"><svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="7.2"/><path d="m16.2 16.2 5 5"/></svg><input id="serviceSearch" type="search" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="serviceSuggestions" placeholder="Start typing a service (Painting, Tile, Plumbing...)"></div><div class="suggestions" id="serviceSuggestions" role="listbox"></div></div>
   <div class="filters">
    <div class="filter-box"><span class="filter-icon">📍</span><div style="min-width:0;flex:1"><label for="zipCode">ZIP Code</label><input id="zipCode" inputmode="numeric" maxlength="5" pattern="[0-9]{5}" placeholder="Enter ZIP"></div><button class="clear-zip" id="clearZip" type="button" aria-label="Clear ZIP">×</button></div>
    <div class="filter-box"><span class="filter-icon">🖌</span><div style="min-width:0;flex:1"><label for="profession">Profession / Service</label><select id="profession"><option value="">All services</option></select></div><span class="chevron">⌄</span></div>
   </div>
-  <button class="search-btn" type="submit"><span>⌕</span>Search</button>
  </form>
  <div class="sort-row"><strong>Sort by:</strong><select class="sort-select" id="sortBy"><option value="rating">⭐ Rating (Highest to Lowest)</option><option value="reviews">Most Reviews</option><option value="jobs">Most Completed Jobs</option><option value="services">Most Services Offered</option></select></div>
  <div class="chips" id="categoryChips"><button class="chip active" type="button" data-category="">All</button><button class="chip" type="button" data-category="Painting">Painting</button><button class="chip" type="button" data-category="Remodeling">Remodeling</button><button class="chip" type="button" data-category="Tile">Tile</button><button class="chip" type="button" id="moreChip">More⌄</button></div>
@@ -225,6 +229,15 @@ let rows=[],selectedCategory="",allServices=[];
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function serviceIcon(name){const n=(name||"").toLowerCase();if(n.includes("paint"))return"🖌️";if(n.includes("tile"))return"▰";if(n.includes("clean"))return"🧹";if(n.includes("plumb"))return"🔧";if(n.includes("electric"))return"⚡";if(n.includes("floor"))return"▱";if(n.includes("roof"))return"🏠";if(n.includes("remodel"))return"🛠️";return"🔨";}
 function serviceMatches(row,term){return !term||row.services.some(x=>x.toLowerCase().includes(term));}
+function showServiceSuggestions(){
+ const input=$("serviceSearch"),box=$("serviceSuggestions"),term=input.value.trim().toLowerCase();
+ box.replaceChildren();
+ if(!term){box.classList.remove("open");input.setAttribute("aria-expanded","false");return;}
+ const matches=allServices.filter(name=>name.toLowerCase().includes(term)).slice(0,8);
+ matches.forEach(name=>{const option=document.createElement("button");option.type="button";option.className="suggestion-option";option.setAttribute("role","option");option.textContent=name;option.addEventListener("click",()=>{input.value=name;box.classList.remove("open");input.setAttribute("aria-expanded","false");render();});box.append(option);});
+ box.classList.toggle("open",matches.length>0);
+ input.setAttribute("aria-expanded",String(matches.length>0));
+}
 function render(){
  const term=$("serviceSearch").value.trim().toLowerCase();
  const zip=$("zipCode").value.trim();
@@ -275,11 +288,14 @@ async function load(){
   render();
  }catch(e){$("resultsMeta").textContent="Contractor directory unavailable";$("contractorList").innerHTML='<div class="empty">Could not load contractors. Please refresh and try again.</div>';console.error(e);}
 }
-$("searchForm").addEventListener("submit",e=>{e.preventDefault();load();});
+$("searchForm").addEventListener("submit",e=>{e.preventDefault();$("serviceSuggestions").classList.remove("open");load();});
 $("clearZip").addEventListener("click",()=>{$("zipCode").value="";load();});
+$("zipCode").addEventListener("change",load);
 $("sortBy").addEventListener("change",render);
 $("profession").addEventListener("change",()=>{selectedCategory="";document.querySelectorAll(".chip").forEach(x=>x.classList.toggle("active",x.dataset.category===""));load();});
-$("serviceSearch").addEventListener("input",render);
+$("serviceSearch").addEventListener("input",()=>{showServiceSuggestions();render();});
+document.addEventListener("click",e=>{if(!e.target.closest(".autocomplete-wrap")){$("serviceSuggestions").classList.remove("open");$("serviceSearch").setAttribute("aria-expanded","false");}});
+$("serviceSearch").addEventListener("keydown",e=>{if(e.key==="Escape"){$("serviceSuggestions").classList.remove("open");$("serviceSearch").setAttribute("aria-expanded","false");}if(e.key==="Enter"){const first=$("serviceSuggestions").querySelector("button");if(first){e.preventDefault();first.click();}}});
 $("categoryChips").addEventListener("click",e=>{const b=e.target.closest("[data-category]");if(b){selectedCategory=b.dataset.category;document.querySelectorAll(".chip").forEach(x=>x.classList.toggle("active",x===b));$("profession").value="";render();}});
 $("moreChip").addEventListener("click",()=>{const select=$("profession");select.focus();select.click();});
 $("menuBtn").addEventListener("click",()=>$("mobileMenu").classList.toggle("open"));
