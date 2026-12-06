@@ -1532,7 +1532,6 @@
       const { data: contractors, error } = await db.from("contractors").select("*").order("created_at", { ascending: false }).limit(1000);
       if (error) throw error;
       const ids=(contractors||[]).map(x=>x.id).filter(Boolean), userIds=[...new Set((contractors||[]).map(x=>x.user_id).filter(Boolean))];
-      const {error:syncError}=await db.rpc("zelpx_admin_sync_all_contractor_license_status");if(syncError)throw syncError;
       const [profileResult,licenseResult,professionResult,categoryResult,changeResult]=await Promise.all([
         userIds.length?db.from("profiles").select("*").in("id",userIds):Promise.resolve({data:[],error:null}),
         ids.length?db.from("contractor_state_licenses").select("*").in("contractor_id",ids):Promise.resolve({data:[],error:null}),
@@ -1549,7 +1548,7 @@
       if(professionNamesResult.error)throw professionNamesResult.error;
       const professionNames=new Map((professionNamesResult.data||[]).map(x=>[x.id,x.profession_name]));
       const dateUS=(key,value)=>{if(!value)return "";if(/(?:expiration_date|_date)$/.test(key)&&/^\\d{4}-\\d{2}-\\d{2}$/.test(String(value)))return String(value).slice(5,7)+"/"+String(value).slice(8,10)+"/"+String(value).slice(0,4);if(/_at$/.test(key)){const d=new Date(value);return Number.isNaN(d.getTime())?String(value):d.toLocaleString("en-US");}return String(value);};
-      adminContractorDirectory=(contractors||[]).map(c=>{const p=profileMap.get(c.user_id)||{};return {...c,full_name:p.full_name||"",phone:c.contractor_phone||p.phone||"",profile:p,state_licenses:licensesBy.get(c.id)||[],professions:professionsBy.get(c.id)||[],categories:categoriesBy.get(c.id)||[],change_requests:changesBy.get(c.id)||[],professionNames,search_text:[p.full_name,c.company_name,c.email,p.phone,c.contractor_phone,c.service_address,c.service_city,c.service_state,c.service_zip_code,c.license_number,c.license_number_2,...(licensesBy.get(c.id)||[]).flatMap(x=>[x.license_number,x.state_code,x.license_type])].filter(Boolean).join(" ").toLocaleLowerCase()};});
+      adminContractorDirectory=(contractors||[]).map(c=>{const p=profileMap.get(c.user_id)||{};return {...c,full_name:p.full_name||"",phone:c.contractor_phone||p.phone||"",profile:p,state_licenses:licensesBy.get(c.id)||[],professions:professionsBy.get(c.id)||[],categories:categoriesBy.get(c.id)||[],change_requests:changesBy.get(c.id)||[],professionNames,search_text:(()=>{const values=[p.full_name,c.company_name,c.email,p.email,p.phone,c.contractor_phone,c.service_address,c.service_city,c.service_state,c.service_zip_code,c.license_number,c.license_number_2,...(licensesBy.get(c.id)||[]).flatMap(x=>[x.license_number,x.state_code,x.license_type])].filter(Boolean).map(v=>String(v));return values.join(" ").toLocaleLowerCase()+" "+values.map(v=>v.replace(/\D/g,"")).filter(Boolean).join(" ");})()};});
       filterAdminContractorDirectory();
     } catch (e) {
       results.textContent = "Could not load contractors: " + (e.message || "Unknown error");
@@ -1561,7 +1560,12 @@
     if (!input || !results) return;
     const term = input.value.trim().toLocaleLowerCase();
     if (!term) { results.textContent = "Enter a name, business name, email or phone number to search."; if (count) count.textContent = "Total accounts: " + adminContractorDirectory.length; return; }
-    const matches = adminContractorDirectory.filter(c => c.search_text.includes(term));
+    const digits = term.replace(/\D/g, "");
+    const terms = term.split(/\s+/).filter(Boolean);
+    const matches = adminContractorDirectory.filter(c =>
+      terms.every(part => c.search_text.includes(part)) ||
+      (digits.length >= 3 && c.search_text.includes(digits))
+    );
     results.replaceChildren();
     if (count) count.textContent = "Found: " + matches.length;
     if (!matches.length) { const p=document.createElement("p"); p.className="muted"; p.textContent="No contractors found for this search."; results.append(p); return; }
