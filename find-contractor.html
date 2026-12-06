@@ -215,7 +215,7 @@ h1{font-size:clamp(30px,4vw,38px);letter-spacing:-1.4px;margin-bottom:7px}
   </div>
  </form>
  <div class="sort-row"><strong>Sort by:</strong><select class="sort-select" id="sortBy"><option value="rating">⭐ Rating (Highest to Lowest)</option><option value="reviews">Most Reviews</option><option value="jobs">Most Completed Jobs</option><option value="services">Most Services Offered</option></select></div>
- <div class="chips" id="categoryChips"><button class="chip active" type="button" data-category="">All</button><button class="chip" type="button" data-category="Painting">Painting</button><button class="chip" type="button" data-category="Remodeling">Remodeling</button><button class="chip" type="button" data-category="Tile">Tile</button><button class="chip" type="button" id="moreChip">More⌄</button></div>
+
  <div class="results-meta" id="resultsMeta" aria-live="polite">Loading verified contractors…</div>
  <section class="contractor-list" id="contractorList"><div class="empty">Loading contractors…</div></section>
  <p class="notice">Only verified, active contractors are listed. Ratings include approved customer reviews only. Customer contact details remain private until a contractor accepts the request.</p>
@@ -296,8 +296,6 @@ $("profession").addEventListener("change",()=>{selectedCategory="";document.quer
 $("serviceSearch").addEventListener("input",()=>{showServiceSuggestions();render();});
 document.addEventListener("click",e=>{if(!e.target.closest(".autocomplete-wrap")){$("serviceSuggestions").classList.remove("open");$("serviceSearch").setAttribute("aria-expanded","false");}});
 $("serviceSearch").addEventListener("keydown",e=>{if(e.key==="Escape"){$("serviceSuggestions").classList.remove("open");$("serviceSearch").setAttribute("aria-expanded","false");}if(e.key==="Enter"){const first=$("serviceSuggestions").querySelector("button");if(first){e.preventDefault();first.click();}}});
-$("categoryChips").addEventListener("click",e=>{const b=e.target.closest("[data-category]");if(b){selectedCategory=b.dataset.category;document.querySelectorAll(".chip").forEach(x=>x.classList.toggle("active",x===b));$("profession").value="";render();}});
-$("moreChip").addEventListener("click",()=>{const select=$("profession");select.focus();select.click();});
 $("menuBtn").addEventListener("click",()=>$("mobileMenu").classList.toggle("open"));
 load();
 </script>
