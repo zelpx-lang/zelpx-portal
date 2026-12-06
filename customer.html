@@ -2817,6 +2817,13 @@ html.zelpx-maintenance-check body{visibility:hidden!important}
 
         if (error) throw error;
 
+        const { data: myReviewRows, error: myReviewsError } = await db
+          .from("contractor_reviews")
+          .select("id,service_request_id,rating,review_text,status")
+          .eq("customer_id", session.user.id);
+        if (myReviewsError) console.warn("Your reviews could not be loaded:", myReviewsError.message);
+        const reviewsByRequest = new Map((myReviewRows || []).map(row => [row.service_request_id, row]));
+
         const { data: offerData, error: offerError } = await db.rpc("customer_get_my_lead_offers");
         if (offerError) console.warn("Customer offers could not be loaded:", offerError.message);
         const offersByLead = new Map();
@@ -3068,6 +3075,69 @@ html.zelpx-maintenance-check body{visibility:hidden!important}
             actions.insertBefore(cancelButton, retention);
           }
           details.appendChild(actions);
+
+          if (request.purchased_by) {
+            const existingReview = reviewsByRequest.get(request.id);
+            const reviewBox = document.createElement("section");
+            reviewBox.style.cssText = "margin:14px 0;padding:14px;border:1px solid #f0d7c8;border-radius:16px;background:#fff8f3";
+            const reviewHeading = document.createElement("strong");
+            reviewHeading.textContent = "Rate your contractor";
+            const reviewHint = document.createElement("p");
+            reviewHint.style.cssText = "margin:6px 0 10px;font-size:13px";
+            if (existingReview) {
+              reviewHint.textContent = existingReview.status === "approved"
+                ? "Thank you! Your review is published."
+                : existingReview.status === "rejected"
+                  ? "Your review was not approved."
+                  : "Your review was sent to the administrator for approval.";
+              const reviewStars = document.createElement("div");
+              reviewStars.textContent = "★".repeat(existingReview.rating) + "☆".repeat(5-existingReview.rating) + " · " + existingReview.review_text;
+              reviewStars.style.cssText = "color:#e9a400;font-weight:800";
+              reviewBox.append(reviewHeading, reviewHint, reviewStars);
+            } else {
+              reviewHint.textContent = "Choose a star rating and a ready-made review. Your review will be checked before it appears publicly.";
+              const ratingLabel = document.createElement("label");
+              ratingLabel.textContent = "Your rating";
+              ratingLabel.style.cssText = "display:block;margin:10px 0 5px;font-weight:700";
+              const ratingSelect = document.createElement("select");
+              ratingSelect.setAttribute("aria-label","Choose a star rating");
+              ratingSelect.innerHTML = '<option value="5">★★★★★ · 5 stars</option><option value="4">★★★★☆ · 4 stars</option><option value="3">★★★☆☆ · 3 stars</option><option value="2">★★☆☆☆ · 2 stars</option><option value="1">★☆☆☆☆ · 1 star</option>';
+              ratingSelect.style.cssText = "width:100%;min-height:44px;padding:10px;border:1px solid #ead3c5;border-radius:10px;background:#fff";
+              const textLabel = document.createElement("label");
+              textLabel.textContent = "Choose your review";
+              textLabel.style.cssText = "display:block;margin:10px 0 5px;font-weight:700";
+              const textSelect = document.createElement("select");
+              textSelect.setAttribute("aria-label","Choose a review");
+              textSelect.innerHTML = '<option value="Excellent work!">Excellent work!</option><option value="Very professional.">Very professional.</option><option value="Great communication.">Great communication.</option><option value="On time and reliable.">On time and reliable.</option><option value="High quality service.">High quality service.</option><option value="Highly recommended.">Highly recommended.</option><option value="Friendly and helpful.">Friendly and helpful.</option><option value="Would hire again.">Would hire again.</option>';
+              textSelect.style.cssText = ratingSelect.style.cssText;
+              const submitReview = document.createElement("button");
+              submitReview.type = "button";
+              submitReview.textContent = "Submit review";
+              submitReview.style.cssText = "width:100%;margin-top:12px";
+              submitReview.addEventListener("click", async () => {
+                submitReview.disabled = true;
+                submitReview.textContent = "Submitting…";
+                try {
+                  const {error:reviewError} = await db.from("contractor_reviews").insert({
+                    service_request_id:request.id,
+                    customer_id:session.user.id,
+                    contractor_id:request.purchased_by,
+                    rating:Number(ratingSelect.value),
+                    review_text:textSelect.value
+                  });
+                  if (reviewError) throw reviewError;
+                  await loadRequests();
+                  showMessage("requestMessage","Thank you. Your review was sent to the administrator for approval.","success");
+                } catch(error) {
+                  submitReview.disabled = false;
+                  submitReview.textContent = "Submit review";
+                  window.alert(error.message || "Could not submit your review.");
+                }
+              });
+              reviewBox.append(reviewHeading,reviewHint,ratingLabel,ratingSelect,textLabel,textSelect,submitReview);
+            }
+            details.appendChild(reviewBox);
+          }
 
           if (request.lead_id) {
             card.dataset.leadId = request.lead_id;
