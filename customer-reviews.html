@@ -1,60 +1,509 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#fff"><title>Customer Reviews | ZELPX</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#f47721">
+<title>ZELPX | Find Contractors</title>
 <style>
-:root{--orange:#f36b2f;--ink:#15171c;--muted:#716c65;--line:#eee5dc;--paper:#fff;--soft:#fff4ec}
-*{box-sizing:border-box}body{margin:0;background:#fff;color:var(--ink);font:16px/1.5 ui-sans-serif,-apple-system,"Segoe UI",Arial,sans-serif}
-.topbar{height:70px;background:#fff;border-bottom:1px solid #e8e8e8;display:grid;grid-template-columns:54px 1fr 54px;align-items:center;padding:0 18px;position:sticky;top:0;z-index:10;box-shadow:0 2px 7px #00000008}
-.topbar .menu-btn{grid-column:3;grid-row:1;justify-self:end}
-.topbar .brand{grid-column:2;grid-row:1}
-.topbar>div{grid-column:1;grid-row:1}
-.menu-btn{border:0;background:transparent;color:#111;display:grid;place-items:center;padding:5px}
-.menu-btn svg{width:28px;height:28px;stroke:currentColor;fill:none;stroke-width:2}
-.brand{display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;color:#090909;font-size:34px;font-weight:950;letter-spacing:-1.5px}
-.brand svg{width:43px;height:43px;fill:var(--orange)}
-.site-menu{display:none;position:absolute;top:69px;right:10px;left:auto;background:#fff;border:1px solid var(--line);box-shadow:0 8px 30px #0002;border-radius:14px;padding:8px;min-width:220px}
-.site-menu.open{display:grid}.site-menu a{padding:12px;text-decoration:none;color:#111;font-weight:700;border-radius:8px}.site-menu a:hover{background:var(--soft)}
-a{color:inherit}
-main{max-width:1050px;margin:34px auto;padding:0 18px}.eyebrow{color:var(--orange);font-weight:850;text-transform:uppercase;letter-spacing:.09em;font-size:12px}
-h1{font-size:clamp(30px,5vw,44px);line-height:1.08;margin:8px 0}.intro{color:var(--muted);max-width:720px;margin:10px 0 24px}
-.summary{display:flex;gap:12px;flex-wrap:wrap;margin:22px 0}.stat{border:1px solid var(--line);border-radius:16px;padding:14px 18px;background:#fffdfa;min-width:155px}.stat strong{display:block;font-size:25px}.stars{color:#e5a400;letter-spacing:2px}
-.tools{display:flex;gap:10px;flex-wrap:wrap;margin:20px 0}.tools input,.tools select{min-height:46px;border:1px solid #e5d9cf;border-radius:13px;padding:10px 13px;background:#fff;font:inherit}.tools input{flex:1;min-width:210px}
-.list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.review{border:1px solid var(--line);border-radius:19px;padding:18px;background:#fff;box-shadow:0 8px 26px #4025150b}.review-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}.review h2{font-size:18px;margin:0}.service{color:var(--muted);font-size:13px;margin-top:3px}.review-text{margin:15px 0 12px;font-weight:650}.date{color:#8a837b;font-size:12px}.empty{border:1px dashed #e9d6c9;border-radius:18px;padding:28px;text-align:center;color:var(--muted);background:#fffaf6}
-footer{border-top:1px solid var(--line);padding:24px 18px;margin-top:50px;color:var(--muted);text-align:center;font-size:13px}
-@media(max-width:650px){.topbar{height:70px;padding:0 15px;grid-template-columns:45px 1fr 45px}.topbar .menu-btn{grid-column:3;grid-row:1;justify-self:end}.topbar .brand{grid-column:2;grid-row:1}.topbar>div{grid-column:1;grid-row:1}.brand{font-size:32px}.brand svg{width:40px;height:40px}.list{grid-template-columns:1fr}main{margin:25px auto}.summary{gap:8px}.stat{flex:1;min-width:125px;padding:12px}}
-.list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.company-card{border:1px solid var(--line);border-radius:16px;padding:16px;background:#fff;box-shadow:0 6px 20px #4025150a}.company-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.company-name{font-size:19px;font-weight:850;margin:0}.company-rating{text-align:right;white-space:nowrap}.company-rating .stars{display:block;font-size:18px;letter-spacing:2px}.rating-number{font-size:14px;font-weight:800}.rating-count{font-size:12px;color:var(--muted)}.profession-label{margin:17px 0 7px;font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:800}.profession-list{display:flex;flex-wrap:wrap;gap:7px}.profession{background:var(--soft);border:1px solid #f4dfd1;border-radius:999px;padding:5px 9px;font-size:12px;font-weight:700}.all-reviews-btn{margin-top:14px;min-height:38px;padding:8px 13px;border:0;border-radius:999px;background:var(--orange);color:#fff;font:700 14px Arial,sans-serif;cursor:pointer}.all-reviews-btn:hover{background:#df5727}.company-reviews{display:block;margin-top:15px;border-top:1px solid var(--line);padding:5px 8px 5px 0;height:170px;max-height:170px;overflow-y:scroll;overflow-x:hidden;overscroll-behavior-y:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch;scrollbar-width:auto;scrollbar-color:#d8b7a5 #fff4ec}.company-reviews[hidden]{display:none}.company-reviews::-webkit-scrollbar{width:7px}.company-reviews::-webkit-scrollbar-thumb{background:#d8b7a5;border-radius:8px}.company-reviews::-webkit-scrollbar-track{background:#fff4ec;border-radius:8px}.company-review{padding:13px 0;border-bottom:1px solid var(--line)}.company-review:last-child{border-bottom:0}.company-review-top{display:flex;justify-content:space-between;gap:10px;align-items:center}.company-review .stars{letter-spacing:1px}.company-review p{margin:7px 0;font-weight:650}.company-review time{font-size:12px;color:#8a837b}@media(max-width:900px){.list{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:650px){.list{grid-template-columns:1fr}.company-card{padding:16px}.company-head{gap:9px}.company-name{font-size:18px}.company-rating .stars{font-size:15px}.all-reviews-btn{width:100%}}
+:root{--orange:#f47721;--navy:#123d4b;--ink:#202124;--muted:#777;--line:#e5e5e5}
+*{box-sizing:border-box}
+body{margin:0;background:#f7f7f7;color:var(--ink);font-family:Arial,Helvetica,sans-serif}
+header{background:#fff;border-bottom:1px solid #eee}
+.header{max-width:850px;margin:auto;padding:12px 20px;min-height:65px;display:flex;align-items:center;justify-content:space-between}
+.logo{display:flex;align-items:center;gap:9px;font-size:23px;font-weight:800;letter-spacing:.5px}
+.logo-mark{width:38px;height:38px;border-radius:11px;background:var(--orange);color:#fff;display:grid;place-items:center}
+main{max-width:800px;margin:25px auto;padding:0 18px 40px}
+h1{font-size:28px;margin:0 0 7px}
+.subtitle{font-size:14px;color:var(--muted);margin:0 0 20px}
+.search{background:#fff;border:1px solid var(--line);border-radius:15px;padding:18px;display:grid;grid-template-columns:1fr 1fr auto;gap:12px;align-items:end}
+label{display:block;font-size:13px;font-weight:700;margin-bottom:7px}
+select,input{height:46px;width:100%;border:1px solid #d8d8d8;border-radius:9px;padding:0 12px;background:#fff;font-size:15px;color:#222}
+button{height:46px;border:0;border-radius:9px;background:var(--navy);color:#fff;padding:0 20px;font-size:15px;font-weight:700;cursor:pointer}
+.results-title{font-size:19px;margin:24px 0 10px}
+.list{display:grid;gap:10px}
+.master{display:flex;align-items:center;gap:13px;padding:14px;background:#fff;border:1px solid var(--line);border-radius:12px;color:inherit;text-decoration:none}
+.avatar{width:48px;height:48px;border-radius:50%;background:#fff0e6;color:#bd5310;display:grid;place-items:center;font-weight:800;font-size:18px;flex:none}
+.details{flex:1;min-width:0}
+.name{font-size:16px;font-weight:750;margin-bottom:4px}
+.profession{font-size:13px;color:#555}
+.meta{font-size:12px;color:#888;margin-top:4px}
+.view{color:#d96316;font-size:13px;font-weight:700;white-space:nowrap}
+.empty{padding:17px;background:#fff;border:1px dashed #ccc;border-radius:12px;color:#777;font-size:14px}
+@media(max-width:600px){
+ main{margin:19px auto;padding:0 14px 30px}
+ h1{font-size:24px}
+ .search{grid-template-columns:1fr;gap:11px;padding:15px}
+ select,input,button{height:44px}
+ .master{padding:12px;gap:10px}
+ .avatar{width:43px;height:43px}
+ .name{font-size:14px}
+ .profession{font-size:12px}
+ .view{font-size:12px}
+}
+
+.profile-page{background:#fff;min-height:100vh;color:#202124}
+.profile-header{min-height:58px;padding:7px 15px;border-bottom:1px solid #ececec;display:flex;align-items:center;justify-content:space-between;gap:15px}
+.profile-logo{display:flex;align-items:center;gap:9px;text-decoration:none;color:#202124;font-size:22px;font-weight:800}
+.profile-logo-mark{width:34px;height:34px;border-radius:11px;background:#f47721;color:white;display:grid;place-items:center}
+.profile-search-label{font-size:13px;font-weight:700;color:#666}
+.profile-main{max-width:850px;margin:0 auto;padding:22px 18px 40px}
+.profile-back{display:inline-block;color:#df6415;text-decoration:none;font-weight:700;margin-bottom:25px}
+.profile-crumb{font-size:13px;color:#777;margin-bottom:25px}.profile-crumb span{padding:0 8px;color:#222}
+.profile-hero{display:flex;align-items:center;gap:16px;margin-bottom:24px}
+.profile-avatar{width:78px;height:78px;flex:none;border-radius:50%;background:#fff0e6;color:#bd5310;display:grid;place-items:center;font-size:25px;font-weight:800}
+.profile-hero h1{font-size:25px;line-height:1.15;margin:0 0 5px}
+.profile-profession{font-size:14px;color:#555;margin-bottom:5px}
+.profile-rating{font-size:13px;font-weight:700;color:#c58b00}.profile-location{font-size:12px;color:#777;margin-top:4px}
+.profile-box{border:1px solid #e5e5e5;border-radius:14px;padding:17px 18px;margin:0 0 17px;box-shadow:0 3px 12px #00000008}
+.profile-box h2{font-size:18px;margin:0 0 5px}.profile-subtitle{font-size:12px;color:#777;margin:0 0 13px}
+.profile-services{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 15px}
+.profile-service{font-size:14px;display:flex;gap:8px;line-height:1.4}
+.profile-check{width:17px;height:17px;border-radius:50%;background:#f47721;color:#fff;display:grid;place-items:center;font-size:11px;flex:none}
+.profile-review-head{display:flex;justify-content:space-between;gap:10px}.profile-score{font-size:14px;font-weight:800;color:#bd8500;white-space:nowrap}
+.profile-comments{font-size:13px;color:#555;line-height:1.5}
+.profile-comment{border-top:1px solid #eee;padding:11px 0}.profile-comment:first-child{border-top:0;padding-top:0}
+.profile-comment strong{color:#222}.profile-comment-stars{color:#d69b00;margin-left:6px}
+.profile-estimate{display:grid;gap:8px}.profile-estimate label{font-size:13px;font-weight:700;margin-top:5px}
+.profile-estimate input,.profile-estimate select,.profile-estimate textarea{width:100%;border:1px solid #d8d8d8;border-radius:9px;padding:11px;font:14px Arial;background:#fff}
+.profile-estimate input,.profile-estimate select{height:44px}.profile-estimate button{height:48px;background:#123d4b;color:#fff;border:0;border-radius:25px;font-size:16px;font-weight:700;margin-top:8px}
+.estimate-message{background:#fff7f1;padding:10px;border-radius:9px;color:#8b3d0b;font-size:12px}
+.master{cursor:pointer}.master:hover{border-color:#f47721;box-shadow:0 3px 12px #f4772118}
+.master-link{display:flex;align-items:center;gap:13px;width:100%;color:inherit;text-decoration:none}
+@media(max-width:600px){
+ .profile-main{padding:17px 15px 30px}.profile-hero{gap:12px}.profile-avatar{width:68px;height:68px}
+ .profile-hero h1{font-size:21px}.profile-services{grid-template-columns:1fr;gap:9px}
+ .profile-box{padding:14px 15px}.profile-box h2{font-size:16px}
+}
+
+
+.profile-estimate select[multiple] {
+  min-height: 190px;
+  height: auto;
+  padding: 8px 12px;
+}
+.profile-estimate select[multiple] option {
+  padding: 10px 8px;
+  min-height: 34px;
+}
+#estimateWorkHint {
+  display: block;
+  color: #666;
+  font-size: 13px;
+  line-height: 1.4;
+  margin-top: -8px;
+}
+ 
+.profile-estimate select[multiple] {
+  min-height: 190px;
+  height: auto;
+  padding: 8px 12px;
+  background-image: none;
+}
+.profile-estimate select[multiple] option {
+  padding: 10px 8px;
+  min-height: 34px;
+}
+.multi-select-hint {
+  display: block;
+  color: #666;
+  font-size: 13px;
+  line-height: 1.4;
+  margin-top: -8px;
+}
+
+.reviews-open-card{display:block;width:100%;height:auto;min-height:0;white-space:normal;line-height:1.4;text-align:left;cursor:pointer;font:inherit;color:inherit;background:#fff;border:1px solid #e5e5e5;border-radius:22px;padding:20px;margin:0 0 17px;box-shadow:0 4px 14px rgba(0,0,0,.04);overflow:visible}
+.reviews-open-card .profile-review-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.reviews-title{display:block;font-size:21px;font-weight:800;margin-bottom:6px}
+.reviews-open-card .profile-subtitle{display:block}
+.reviews-open-hint{display:flex;justify-content:space-between;align-items:center;color:#df6415;font-weight:700;margin-top:18px;padding-top:14px;border-top:1px solid #eee}
+.reviews-overlay{position:fixed;inset:0;z-index:9999;background:#fff;display:flex;flex-direction:column;height:100dvh;overflow:hidden}
+.reviews-overlay[hidden]{display:none}
+.reviews-overlay-header{flex:0 0 auto;display:flex;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid #e5e5e5;background:#fff}
+.reviews-overlay-header h2{font-size:18px;line-height:1.25;margin:0;flex:1}
+.reviews-close{border:0;background:#fff;color:#d96518;font-weight:700;font-size:16px;padding:9px 4px;white-space:nowrap}
+.reviews-overlay-content{flex:1 1 auto;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:16px 18px 40px}
+.reviews-overlay-content .profile-comments{display:block}
+@media(max-width:480px){.reviews-open-card{height:auto;min-height:0;padding:17px;line-height:1.4}.reviews-title{font-size:18px;line-height:1.3}.reviews-overlay-header{padding:12px}.reviews-overlay-header h2{font-size:16px}}
+
+.profile-estimate .estimate-section-title{font-size:16px;margin:12px 0 2px;padding-bottom:8px;border-bottom:1px solid #eee}
 </style>
 </head>
 <body>
-<header class="topbar">
-<button class="menu-btn" id="menuBtn" type="button" aria-label="Open site menu" aria-expanded="false" aria-controls="siteMenu"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
-<a class="brand" href="/"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 2 3 19v26h16V29h10v16h16V19L24 2Zm0 8 13 11v17h-3V24H14v14h-3V21L24 10Z"/></svg>ZELPX</a>
-<div></div>
-<nav class="site-menu" id="siteMenu" aria-label="Website menu">
-<a href="/">Home</a><a href="/browse-jobs">Browse jobs</a><a href="/customer-reviews.html">Customer Reviews</a><a href="/contractor">Contractor Login</a><a href="/customer">Customer Login</a>
-</nav>
-</header>
+<header><div class="header"><div class="logo"><span class="logo-mark">Z</span>ZELPX</div></div></header>
 <main>
-<div class="eyebrow">Real customer feedback</div><h1>Customer Reviews</h1>
-<p class="intro">Reviews are submitted by customers who had a contractor purchase their service request. Every review is checked by the ZELPX team before it appears here.</p>
+<h1>Find Contractors</h1>
+<p class="subtitle">Find professionals by service and ZIP code.</p>
+<form class="search" id="searchForm">
+  <div><label for="service">Service / Profession</label>
+    <select id="service">
+      <option value="all">All Services</option>
+      <optgroup label="Interior &amp; Flooring">
+        <option value="Tile Installer">Tile Installer</option>
+        <option value="Flooring Installer">Flooring Installer</option>
+        <option value="Carpet Installer">Carpet Installer</option>
+        <option value="Hardwood Floor Specialist">Hardwood Floor Specialist</option>
+        <option value="Laminate &amp; Vinyl Installer">Laminate &amp; Vinyl Installer</option>
+        <option value="Cabinet Installer">Cabinet Installer</option>
+        <option value="Countertop Installer">Countertop Installer</option>
+        <option value="Drywall Contractor">Drywall Contractor</option>
+        <option value="Painter">Painter</option>
+        <option value="Wallpaper Installer">Wallpaper Installer</option>
+        <option value="Interior Remodeling Contractor">Interior Remodeling Contractor</option>
+      </optgroup>
+      <optgroup label="Plumbing, Electrical &amp; HVAC">
+        <option value="Plumber">Plumber</option>
+        <option value="Electrician">Electrician</option>
+        <option value="HVAC Technician">HVAC Technician</option>
+        <option value="AC Installation &amp; Repair">AC Installation &amp; Repair</option>
+        <option value="Heating System Technician">Heating System Technician</option>
+        <option value="Water Heater Installer">Water Heater Installer</option>
+        <option value="Drain &amp; Sewer Specialist">Drain &amp; Sewer Specialist</option>
+        <option value="Appliance Repair Technician">Appliance Repair Technician</option>
+      </optgroup>
+      <optgroup label="Bathroom, Kitchen &amp; Remodeling">
+        <option value="Bathroom Remodeler">Bathroom Remodeler</option>
+        <option value="Kitchen Remodeler">Kitchen Remodeler</option>
+        <option value="Shower &amp; Tub Installer">Shower &amp; Tub Installer</option>
+        <option value="Window &amp; Door Installer">Window &amp; Door Installer</option>
+        <option value="Roofing Contractor">Roofing Contractor</option>
+        <option value="Siding Contractor">Siding Contractor</option>
+        <option value="Gutter Installer">Gutter Installer</option>
+        <option value="Insulation Contractor">Insulation Contractor</option>
+      </optgroup>
+      <optgroup label="Home Repair &amp; Outdoor">
+        <option value="Handyman">Handyman</option>
+        <option value="General Contractor">General Contractor</option>
+        <option value="Carpenter">Carpenter</option>
+        <option value="Fence Installer">Fence Installer</option>
+        <option value="Deck Builder">Deck Builder</option>
+        <option value="Concrete Contractor">Concrete Contractor</option>
+        <option value="Masonry Contractor">Masonry Contractor</option>
+        <option value="Landscaper">Landscaper</option>
+        <option value="Tree Service">Tree Service</option>
+        <option value="Garage Door Technician">Garage Door Technician</option>
+        <option value="Pressure Washing">Pressure Washing</option>
+        <option value="Pest Control Technician">Pest Control Technician</option>
+      </optgroup>
+      <optgroup label="Cleaning &amp; Moving">
+        <option value="House Cleaner">House Cleaner</option>
+        <option value="Deep Cleaning Service">Deep Cleaning Service</option>
+        <option value="Carpet &amp; Upholstery Cleaner">Carpet &amp; Upholstery Cleaner</option>
+        <option value="Window Cleaner">Window Cleaner</option>
+        <option value="Move-In / Move-Out Cleaner">Move-In / Move-Out Cleaner</option>
+        <option value="Junk Removal">Junk Removal</option>
+        <option value="Moving Service">Moving Service</option>
+      </optgroup>
+    </select>
+  </div>
+  <div><label for="zip">ZIP Code</label><input id="zip" type="text" inputmode="numeric" maxlength="5" pattern="[0-9]{5}" placeholder="Enter ZIP code (optional)"></div>
+  <button type="submit">Search</button>
+</form>
+<div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h2 class="results-title">Master List</h2><span id="count" class="subtitle" style="margin:24px 0 10px">Loading...</span></div><p class="subtitle" style="margin-top:-5px">43 sample contractors for testing search and filters — not real ZELPX members. Try ZIP codes 97209, 98660, 97005, 97223 or 98661.</p>
+<div class="list" id="results">
+  <div class="empty">Select a service and enter a ZIP code to view matching contractors.</div>
+</div>
+</main>
 
-<div class="tools"><input id="search" type="search" placeholder="Search service"><select id="sort"><option value="newest">Newest first</option><option value="highest">Highest rating</option><option value="lowest">Lowest rating</option></select></div>
-<div id="reviews" class="list"><div class="empty">Loading approved reviews…</div></div>
-</main><footer>© 2026 ZELPX. Reviews are published after administrator approval.</footer>
+<section id="profilePage" class="profile-page" hidden>
+  <header class="profile-header">
+    <a class="profile-logo" href="#contractors" data-profile-back><span class="profile-logo-mark">Z</span>ZELPX</a>
+  </header>
+  <main class="profile-main">
+    <a class="profile-back" href="#contractors" data-profile-back>‹ Back to contractors</a>
+    <div class="profile-crumb">ZELPX <span>›</span> <b id="profileCrumb">Professional</b></div>
+    <section class="profile-hero">
+      <div class="profile-avatar" id="profileInitials">M</div>
+      <div><h1 id="profileName">Contractor</h1><div class="profile-profession" id="profileProfession">Profession</div>
+      <div class="profile-rating" id="profileRating"></div><div class="profile-location" id="profileLocation"></div></div>
+    </section>
+    <section class="profile-box">
+      <h2 id="profileServicesTitle">Services offered</h2>
+      <p class="profile-subtitle">Services this professional can provide</p>
+      <div id="profileServices" class="profile-services"></div>
+    </section>
+    <button type="button" class="profile-box reviews-open-card" id="openReviews">
+      <span class="profile-review-head"><span><strong class="reviews-title">Customer Reviews &amp; Comments</strong><span class="profile-subtitle">Tap to view reviews and scroll through comments</span></span><span id="profileReviewScore" class="profile-score"></span></span>
+      <span class="reviews-open-hint">View customer reviews <span aria-hidden="true">›</span></span>
+    </button>
+    <section class="profile-box">
+      <h2>Request an Estimate</h2>
+      <form id="profileEstimate" class="profile-estimate">
+        <h3 class="estimate-section-title">Your Contact Information</h3>
+        <label for="estimateAddress">Street Address</label>
+        <input id="estimateAddress" type="text" autocomplete="street-address" placeholder="Enter your street address" required>
+        <label for="estimateZip">ZIP Code</label>
+        <input id="estimateZip" type="text" maxlength="5" inputmode="numeric" autocomplete="postal-code" pattern="[0-9]{5}" placeholder="Enter your ZIP code" required>
+        <label for="estimatePhone">Phone Number</label>
+        <input id="estimatePhone" type="tel" autocomplete="tel" placeholder="(555) 555-5555" required>
+        <label for="estimateEmail">Email Address</label>
+        <input id="estimateEmail" type="email" autocomplete="email" placeholder="you@example.com" required>
+        <h3 class="estimate-section-title">Project Information</h3>
+        <label for="estimateWork">Select services (choose up to 6)</label>
+        <select id="estimateWork" multiple size="6" required aria-describedby="estimateWorkHint"></select>
+        <small id="estimateWorkHint">Select all services you need. You can choose 2, 3, 4, 5, or up to 6 services.</small>
+        <label for="estimatePreset">Project details</label>
+        <select id="estimatePreset" multiple size="6" aria-label="Choose project requests" required aria-describedby="estimatePresetHint">
+          <option value="I need a new installation. Please contact me to discuss the project and provide an estimate.">New installation</option>
+          <option value="I need a repair or replacement. Please review the work needed and provide an estimate.">Repair or replacement</option>
+          <option value="I would like to remove and replace the existing materials or equipment. Please provide an estimate.">Remove and replace</option>
+          <option value="I am planning a new project and would like to discuss the options and get an estimate.">New project</option>
+          <option value="I need someone to inspect the project and recommend the best solution.">Inspection</option>
+          <option value="I need maintenance or routine service. Please contact me with an estimate.">Maintenance</option>
+        </select>
+        <small id="estimatePresetHint" class="multi-select-hint">Select as many project requests as needed, up to 6.</small>
+        <button type="submit">Request estimate</button>
+        <p id="estimateMessage" class="estimate-message" hidden>This is a demo page. The estimate form is not connected to the live ZELPX system yet.</p>
+      </form>
+    </section>
+  </main>
+  <div class="reviews-overlay" id="reviewsOverlay" hidden role="dialog" aria-modal="true" aria-labelledby="reviewsOverlayTitle">
+    <div class="reviews-overlay-header">
+      <button type="button" id="closeReviews" class="reviews-close" aria-label="Close reviews">‹ Back</button>
+      <h2 id="reviewsOverlayTitle">Customer Reviews &amp; Comments</h2>
+      <span id="reviewsOverlayScore" class="profile-score"></span>
+    </div>
+    <div class="reviews-overlay-content" id="reviewsOverlayContent"></div>
+  </div>
+</section>
+
 <script>
-const menuButton=document.getElementById("menuBtn");
-const siteMenu=document.getElementById("siteMenu");
-menuButton.addEventListener("click",()=>{const open=siteMenu.classList.toggle("open");menuButton.setAttribute("aria-expanded",String(open));});
-document.addEventListener("click",event=>{if(!siteMenu.contains(event.target)&&!menuButton.contains(event.target)){siteMenu.classList.remove("open");menuButton.setAttribute("aria-expanded","false");}});
-const SUPABASE_URL="https://zsrnjkndgbchfxibxiyd.supabase.co";
-const SUPABASE_KEY="sb_publishable_prE7ENnFQaUGIq3h8U_uAQ_V9SjuBnb";
-const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
-let rows=[];
-function groupReviews(source){const groups=new Map();source.forEach(r=>{const name=(r.contractor_name||"ZELPX Contractor").trim(),key=name.toLocaleLowerCase();if(!groups.has(key))groups.set(key,{name,reviews:[],services:new Set(),latest:r.created_at});const g=groups.get(key);g.reviews.push(r);if(r.service_type)g.services.add(r.service_type.trim());if(new Date(r.created_at)>new Date(g.latest))g.latest=r.created_at;});return [...groups.values()].map(g=>({...g,rating:g.reviews.reduce((sum,r)=>sum+Number(r.rating||0),0)/g.reviews.length}));}
-function render(){const term=document.getElementById("search").value.trim().toLowerCase(),sort=document.getElementById("sort").value;let companies=groupReviews(rows).filter(g=>[g.name,...g.services,...g.reviews.map(r=>r.review_text)].join(" ").toLowerCase().includes(term));companies.sort((a,b)=>sort==="highest"?b.rating-a.rating:sort==="lowest"?a.rating-b.rating:new Date(b.latest)-new Date(a.latest));const root=document.getElementById("reviews");root.replaceChildren();if(!companies.length){const empty=document.createElement("div");empty.className="empty";empty.textContent=rows.length?"No reviews match your search.":"No approved reviews yet. Be the first customer to share feedback after your project.";root.append(empty);return;}companies.forEach(g=>{const card=document.createElement("article");card.className="company-card";const head=document.createElement("div");head.className="company-head";const name=document.createElement("h2");name.className="company-name";name.textContent="Services offered";const rating=document.createElement("div");rating.className="company-rating";const stars=document.createElement("span");stars.className="stars";stars.textContent="★".repeat(Math.round(g.rating))+"☆".repeat(5-Math.round(g.rating));const number=document.createElement("div");number.className="rating-number";number.textContent=g.rating.toFixed(1)+" / 5";const count=document.createElement("div");count.className="rating-count";count.textContent=g.reviews.length+" "+(g.reviews.length===1?"review":"reviews");rating.append(stars,number,count);head.append(name,rating);card.append(head);const label=document.createElement("div");label.className="profession-label";label.textContent="";label.hidden=true;const services=document.createElement("div");services.className="profession-list";[...g.services].sort().forEach(service=>{const tag=document.createElement("span");tag.className="profession";tag.textContent=service;services.append(tag);});if(!g.services.size){const tag=document.createElement("span");tag.className="profession";tag.textContent="Home services";services.append(tag);}card.append(label,services);const button=document.createElement("button");button.type="button";button.className="all-reviews-btn";button.textContent="Read all reviews ("+g.reviews.length+")";button.setAttribute("aria-expanded","false");const details=document.createElement("div");details.className="company-reviews";details.hidden=true;[...g.reviews].sort((a,b)=>new Date(b.created_at)-new Date(a.created_at)).forEach(r=>{const item=document.createElement("article");item.className="company-review";const top=document.createElement("div");top.className="company-review-top";const service=document.createElement("strong");service.textContent=r.service_type||"Home service";const score=document.createElement("span");score.className="stars";score.textContent="★".repeat(r.rating)+"☆".repeat(5-r.rating);top.append(service,score);const quote=document.createElement("p");quote.textContent=r.review_text;const date=document.createElement("time");date.dateTime=r.created_at;date.textContent=new Date(r.created_at).toLocaleDateString("en-US",{year:"numeric",month:"short",day:"numeric"});item.append(top,quote,date);details.append(item);});button.addEventListener("click",()=>{details.hidden=!details.hidden;button.setAttribute("aria-expanded",String(!details.hidden));button.textContent=details.hidden?"Read all reviews ("+g.reviews.length+")":"Hide reviews";});card.append(button,details);root.append(card);});}
-async function load(){try{const {data,error}=await db.from("contractor_reviews").select("id,contractor_name,service_type,rating,review_text,created_at").eq("status","approved").order("created_at",{ascending:false}).limit(1000);if(error)throw error;rows=data||[];render();}catch(e){document.getElementById("reviews").textContent="Reviews are temporarily unavailable.";}}
-document.getElementById("search").addEventListener("input",render);document.getElementById("sort").addEventListener("change",render);load();</script>
-</body></html>
+const contractors = [
+ {name:"Alex Morgan",service:"Tile Installer",zip:"97209",detail:"Bathroom tile • Floors • Showers",rating:"5.0",reviews:28},
+ {name:"Daniel Smith",service:"Electrician",zip:"97209",detail:"Electrical repairs • Lighting • Wiring",rating:"4.9",reviews:41},
+ {name:"Michael Brown",service:"Plumber",zip:"97209",detail:"Leaks • Fixtures • Water heaters",rating:"5.0",reviews:19},
+ {name:"James Wilson",service:"Painter",zip:"97209",detail:"Interior • Exterior • Cabinet painting",rating:"4.8",reviews:16},
+ {name:"Robert Davis",service:"Flooring Installer",zip:"97209",detail:"Hardwood • Laminate • Vinyl",rating:"4.9",reviews:33},
+ {name:"David Miller",service:"House Cleaner",zip:"97209",detail:"Recurring • Deep • Move-out cleaning",rating:"5.0",reviews:52},
+ {name:"Chris Taylor",service:"HVAC Technician",zip:"97209",detail:"Heating • Cooling • Maintenance",rating:"4.8",reviews:24},
+ {name:"Andrew White",service:"Handyman",zip:"97209",detail:"Home repairs • Assembly • Maintenance",rating:"4.9",reviews:37},
+ {name:"Ryan Johnson",service:"Tile Installer",zip:"98660",detail:"Tile floors • Backsplash • Repairs",rating:"4.9",reviews:22},
+ {name:"Brandon Lee",service:"Electrician",zip:"98660",detail:"Panels • Outlets • EV chargers",rating:"5.0",reviews:31},
+ {name:"Kevin Martin",service:"Plumber",zip:"98660",detail:"Drain cleaning • Pipe repair • Fixtures",rating:"4.8",reviews:18},
+ {name:"Jason Clark",service:"Roofing Contractor",zip:"98660",detail:"Roof repair • Roof replacement",rating:"4.9",reviews:27},
+ {name:"Brian Lewis",service:"Carpenter",zip:"98660",detail:"Trim • Framing • Custom woodwork",rating:"4.7",reviews:14},
+ {name:"Eric Walker",service:"Drywall Contractor",zip:"98660",detail:"Drywall repair • Texture • Installation",rating:"4.9",reviews:21},
+ {name:"Justin Hall",service:"Cabinet Installer",zip:"98660",detail:"Kitchen cabinets • Vanities • Hardware",rating:"5.0",reviews:12},
+ {name:"Matthew Allen",service:"General Contractor",zip:"97005",detail:"Home renovations • Project coordination",rating:"4.9",reviews:45},
+ {name:"Jose Young",service:"Bathroom Remodeler",zip:"97005",detail:"Bathroom renovations • Showers • Tile",rating:"5.0",reviews:29},
+ {name:"Anthony Hernandez",service:"Kitchen Remodeler",zip:"97005",detail:"Kitchen upgrades • Cabinets • Counters",rating:"4.8",reviews:20},
+ {name:"Thomas King",service:"Countertop Installer",zip:"97005",detail:"Quartz • Granite • Countertop replacement",rating:"4.9",reviews:17},
+ {name:"Charles Wright",service:"Carpet Installer",zip:"97005",detail:"Carpet installation • Carpet replacement",rating:"4.7",reviews:13},
+ {name:"Mark Lopez",service:"Window & Door Installer",zip:"97005",detail:"Windows • Entry doors • Sliding doors",rating:"4.9",reviews:26},
+ {name:"Steven Hill",service:"Fence Installer",zip:"97223",detail:"Wood • Vinyl • Fence repair",rating:"4.8",reviews:23},
+ {name:"Paul Scott",service:"Deck Builder",zip:"97223",detail:"Deck construction • Deck repairs",rating:"4.9",reviews:18},
+ {name:"Donald Green",service:"Landscaper",zip:"97223",detail:"Yard maintenance • Planting • Cleanup",rating:"4.8",reviews:35},
+ {name:"Kenneth Adams",service:"Concrete Contractor",zip:"97223",detail:"Patios • Walkways • Concrete repair",rating:"4.9",reviews:15},
+ {name:"Edward Baker",service:"Gutter Installer",zip:"97223",detail:"Gutter installation • Cleaning • Repair",rating:"4.7",reviews:11},
+ {name:"George Nelson",service:"Pressure Washing",zip:"97223",detail:"Driveways • Siding • Deck washing",rating:"5.0",reviews:32},
+ {name:"Timothy Carter",service:"Appliance Repair Technician",zip:"97223",detail:"Dishwashers • Ovens • Refrigerators",rating:"4.8",reviews:20},
+ {name:"Jose Mitchell",service:"AC Installation & Repair",zip:"98661",detail:"AC installation • AC repair • Tune-ups",rating:"4.9",reviews:24},
+ {name:"Larry Perez",service:"Heating System Technician",zip:"98661",detail:"Furnaces • Heat pumps • Diagnostics",rating:"4.8",reviews:16},
+ {name:"Frank Roberts",service:"Water Heater Installer",zip:"98661",detail:"Water heater repair • Replacement",rating:"4.9",reviews:19},
+ {name:"Raymond Turner",service:"Drain & Sewer Specialist",zip:"98661",detail:"Drain clearing • Sewer inspections",rating:"4.7",reviews:14},
+ {name:"Scott Phillips",service:"Insulation Contractor",zip:"98661",detail:"Attic • Wall • Crawl-space insulation",rating:"4.8",reviews:12},
+ {name:"Gregory Campbell",service:"Masonry Contractor",zip:"98661",detail:"Brick • Stone • Masonry repairs",rating:"4.9",reviews:17},
+ {name:"Joshua Parker",service:"Junk Removal",zip:"98661",detail:"Household junk • Garage cleanouts",rating:"4.8",reviews:28},
+ {name:"Jerry Evans",service:"Moving Service",zip:"98661",detail:"Local moves • Loading • Unloading",rating:"4.9",reviews:36},
+ {name:"Dennis Edwards",service:"Deep Cleaning Service",zip:"97209",detail:"Deep cleaning • Kitchens • Bathrooms",rating:"5.0",reviews:42},
+ {name:"Aaron Collins",service:"Window Cleaner",zip:"98660",detail:"Residential • Storefront window cleaning",rating:"4.8",reviews:15},
+ {name:"Patrick Stewart",service:"Pest Control Technician",zip:"97005",detail:"Inspection • Preventive pest treatments",rating:"4.7",reviews:21},
+ {name:"Peter Sanchez",service:"Garage Door Technician",zip:"97223",detail:"Garage door repair • Opener installation",rating:"4.9",reviews:25},
+ {name:"Walter Morris",service:"Siding Contractor",zip:"98661",detail:"Siding repair • Siding replacement",rating:"4.8",reviews:18},
+ {name:"Henry Rogers",service:"Shower & Tub Installer",zip:"97209",detail:"Shower surrounds • Tub replacement",rating:"4.9",reviews:16},
+ {name:"Douglas Reed",service:"Laminate & Vinyl Installer",zip:"97005",detail:"LVP • Laminate • Vinyl plank",rating:"4.8",reviews:22}
+];
+
+const serviceCatalog = {
+ "Tile Installer":["Floor tile installation","Bathroom tile installation","Shower walls & surrounds","Kitchen backsplash","Wall tile installation","Tile replacement","Tile repair","Grout & regrouting","Natural stone tile","Mosaic tile installation"],
+ "Electrician":["Electrical repairs","Outlet & switch installation","Lighting installation","Ceiling fan installation","Electrical panel upgrades","New wiring & rewiring","Circuit breaker replacement","Electrical troubleshooting","EV charger installation","Smoke detector installation"],
+ "Plumber":["Leak detection & repair","Drain cleaning","Pipe installation & repair","Faucet installation","Toilet repair & installation","Water heater installation","Garbage disposal installation","Sewer line repair"],
+ "Painter":["Interior painting","Exterior painting","Cabinet painting","Deck staining","Drywall patching","Wallpaper removal"],
+ "Flooring Installer":["Hardwood flooring","Laminate flooring","Luxury vinyl plank","Floor tile installation","Floor repair","Floor refinishing"],
+ "Carpet Installer":["Carpet installation","Carpet replacement","Carpet stretching","Carpet repair"],
+ "Hardwood Floor Specialist":["Hardwood installation","Sanding & refinishing","Hardwood repair"],
+ "Laminate & Vinyl Installer":["Laminate flooring","Vinyl plank flooring","Floor removal","Floor repairs"],
+ "Cabinet Installer":["Kitchen cabinet installation","Bathroom vanity installation","Cabinet replacement","Cabinet hardware"],
+ "Countertop Installer":["Quartz countertops","Granite countertops","Countertop replacement","Countertop repair"],
+ "Drywall Contractor":["Drywall installation","Drywall repair","Texture matching","Taping & finishing"],
+ "Wallpaper Installer":["Wallpaper installation","Wallpaper removal","Wall preparation"],
+ "Interior Remodeling Contractor":["Interior renovations","Room remodeling","Trim & finish work"],
+ "HVAC Technician":["HVAC repair","Heating system maintenance","Air conditioning service","Thermostat installation","Heat pump service"],
+ "AC Installation & Repair":["AC installation","AC repair","AC maintenance","Ductless mini-split systems"],
+ "Heating System Technician":["Furnace repair","Heat pump installation","Heating maintenance"],
+ "Water Heater Installer":["Water heater installation","Water heater replacement","Water heater repair"],
+ "Drain & Sewer Specialist":["Drain cleaning","Sewer line inspection","Sewer repair","Pipe unclogging"],
+ "Appliance Repair Technician":["Refrigerator repair","Dishwasher repair","Oven & range repair","Washer & dryer repair"],
+ "Bathroom Remodeler":["Bathroom renovation","Shower remodeling","Vanity installation","Bathroom tile"],
+ "Kitchen Remodeler":["Kitchen renovation","Cabinet installation","Countertop replacement","Backsplash installation"],
+ "Shower & Tub Installer":["Shower installation","Tub replacement","Shower surrounds","Shower door installation"],
+ "Window & Door Installer":["Window replacement","Entry door installation","Sliding door installation","Door repair"],
+ "Roofing Contractor":["Roof inspection","Roof repair","Roof replacement","Shingle installation"],
+ "Siding Contractor":["Siding installation","Siding replacement","Siding repair"],
+ "Gutter Installer":["Gutter installation","Gutter repair","Gutter cleaning","Downspout installation"],
+ "Insulation Contractor":["Attic insulation","Wall insulation","Crawl-space insulation"],
+ "Handyman":["General home repairs","Furniture assembly","Fixture installation","Minor carpentry"],
+ "General Contractor":["Home renovation","Project management","Remodeling","Repair coordination"],
+ "Carpenter":["Framing","Trim & molding","Custom carpentry","Door installation"],
+ "Fence Installer":["Wood fence installation","Vinyl fence installation","Fence repair","Gate installation"],
+ "Deck Builder":["Deck construction","Deck repair","Deck staining","Railing installation"],
+ "Concrete Contractor":["Concrete patios","Walkways","Concrete repair","Driveways"],
+ "Masonry Contractor":["Brick work","Stone work","Masonry repair","Block walls"],
+ "Landscaper":["Lawn maintenance","Planting","Mulching","Landscape cleanup"],
+ "Tree Service":["Tree trimming","Tree removal","Stump grinding"],
+ "Garage Door Technician":["Garage door repair","Opener installation","Spring replacement"],
+ "Pressure Washing":["Driveway washing","Siding washing","Deck washing"],
+ "Pest Control Technician":["Pest inspection","Preventive treatment","Rodent control"],
+ "House Cleaner":["Standard house cleaning","Recurring cleaning","Kitchen cleaning","Bathroom cleaning"],
+ "Deep Cleaning Service":["Deep house cleaning","Move-in cleaning","Move-out cleaning"],
+ "Carpet & Upholstery Cleaner":["Carpet cleaning","Upholstery cleaning","Stain removal"],
+ "Window Cleaner":["Interior window cleaning","Exterior window cleaning","Screen cleaning"],
+ "Move-In / Move-Out Cleaner":["Move-in cleaning","Move-out cleaning","Apartment cleaning"],
+ "Junk Removal":["Household junk removal","Garage cleanouts","Furniture removal"],
+ "Moving Service":["Local moving","Loading & unloading","Packing assistance"]
+};
+
+const results = document.getElementById("results");
+const count = document.getElementById("count");
+const form = document.getElementById("searchForm");
+const serviceSelect = document.getElementById("service");
+const zipInput = document.getElementById("zip");
+const listMain = document.querySelector("body > main");
+const profilePage = document.getElementById("profilePage");
+
+function render(list) {
+  count.textContent = `${list.length} sample contractor${list.length === 1 ? "" : "s"}`;
+  if (!list.length) {
+    results.innerHTML = '<div class="empty">No sample contractors match these filters. Try another profession or ZIP code.</div>';
+    return;
+  }
+  results.innerHTML = list.map(c => {
+    const id = contractors.indexOf(c);
+    return `<a class="master master-link" href="#profile" data-contractor-id="${id}">
+      <div class="avatar">${c.name.split(" ").map(part => part[0]).slice(0,2).join("")}</div>
+      <div class="details">
+        <div class="name">${c.name}</div>
+        <div class="profession">${c.service}</div>
+        <div class="meta">${c.detail} · ZIP ${c.zip}<br><span style="color:#c58b00;font-weight:700">★ ${c.rating}</span> · ${c.reviews} reviews</div>
+      </div><span class="view">View profile ›</span>
+    </a>`;
+  }).join("");
+}
+
+
+
+function closeProfile() {
+  profilePage.hidden = true;
+  listMain.hidden = false;
+  document.querySelector("body > header").hidden = false;
+  document.title = "ZELPX | Find Contractors";
+  document.getElementById("estimateMessage").hidden = true;
+  window.scrollTo(0, 0);
+}
+
+results.addEventListener("click", function(event) {
+  const link = event.target.closest("[data-contractor-id]");
+  if (!link) return;
+  event.preventDefault();
+  openProfile(link.dataset.contractorId);
+  window.scrollTo(0, 0);
+});
+
+document.querySelectorAll("[data-profile-back]").forEach(link => {
+  link.addEventListener("click", function(event) {
+    event.preventDefault();
+    closeProfile();
+  });
+});
+
+function filterContractors() {
+  const service = serviceSelect.value;
+  const zip = zipInput.value.trim();
+  if (zip && !/^\d{5}$/.test(zip)) {
+    zipInput.setCustomValidity("Enter a valid 5-digit ZIP code.");
+    zipInput.reportValidity();
+    return;
+  }
+  zipInput.setCustomValidity("");
+  const matches = contractors.filter(c =>
+    (service === "all" || c.service === service) &&
+    (!zip || c.zip === zip)
+  );
+  render(matches);
+}
+form.addEventListener("submit", function(event) { event.preventDefault(); filterContractors(); });
+serviceSelect.addEventListener("change", filterContractors);
+zipInput.addEventListener("input", function() { if (this.value.length === 5 || this.value.length === 0) filterContractors(); });
+
+function openProfile(id) {
+  const c = contractors[Number(id)];
+  if (!c) return;
+  listMain.hidden = true;
+  document.querySelector("body > header").hidden = true;
+  profilePage.hidden = false;
+  document.title = `ZELPX | ${c.service}`;
+  document.getElementById("profileName").textContent = c.name;
+  document.getElementById("profileProfession").textContent = c.service;
+  document.getElementById("profileCrumb").textContent = c.service;
+  document.getElementById("profileInitials").textContent = c.name.split(" ").map(part=>part[0]).slice(0,2).join("");
+  document.getElementById("profileRating").textContent = `★ ${c.rating} · ${c.reviews} reviews`;
+  document.getElementById("profileLocation").textContent = `ZIP Code ${c.zip}`;
+  document.getElementById("profileServicesTitle").textContent = `${c.service} Services`;
+  document.getElementById("profileReviewScore").textContent = `${c.rating} ★`;
+  const services = serviceCatalog[c.service] || [c.detail];
+  document.getElementById("profileServices").innerHTML = services.map(x=>`<div class="profile-service"><span class="profile-check">✓</span>${x}</div>`).join("");
+  document.getElementById("estimateWork").innerHTML = '<option value="">Select a service</option>' + services.map(x=>`<option>${x}</option>`).join("");
+  document.getElementById("estimateZip").value = "";
+  document.getElementById("reviewsOverlayScore").textContent = `${c.rating} ★`;
+  document.getElementById("reviewsOverlayContent").innerHTML = `
+    <div class="profile-comments">
+      <div class="profile-comment"><strong>Sample customer review</strong><span class="profile-comment-stars">★★★★★</span><br>Great communication and professional service. Work was completed as expected.</div>
+      <div class="profile-comment"><strong>Sample customer review</strong><span class="profile-comment-stars">★★★★★</span><br>Very helpful, arrived on time, and did a quality job.</div>
+      <div style="font-size:11px;color:#888">Demo comments only — real reviews must be loaded from ZELPX.</div>
+    </div>`;
+}
+
+const estimatePresetSelect = document.getElementById("estimatePreset");
+estimatePresetSelect.addEventListener("change", function() {
+  const chosen = Array.from(this.selectedOptions);
+  if (chosen.length > 6) {
+    chosen[chosen.length - 1].selected = false;
+    alert("Please select no more than 6 project requests.");
+  }
+});
+
+const reviewsOverlay = document.getElementById("reviewsOverlay");
+document.getElementById("openReviews").addEventListener("click", function() {
+  reviewsOverlay.hidden = false;
+  document.body.style.overflow = "hidden";
+  document.getElementById("closeReviews").focus();
+});
+function closeReviewsOverlay() {
+  reviewsOverlay.hidden = true;
+  document.body.style.overflow = "";
+  document.getElementById("openReviews").focus();
+}
+document.getElementById("closeReviews").addEventListener("click", closeReviewsOverlay);
+document.addEventListener("keydown", function(event) {
+  if (event.key === "Escape" && !reviewsOverlay.hidden) closeReviewsOverlay();
+});
+
+const estimateWorkSelect = document.getElementById("estimateWork");
+estimateWorkSelect.addEventListener("change", function() {
+  const chosen = Array.from(this.selectedOptions);
+  if (chosen.length > 6) {
+    chosen[chosen.length - 1].selected = false;
+    alert("Please select no more than 6 services.");
+  }
+});
+document.getElementById("profileEstimate").addEventListener("submit",function(e){
+  e.preventDefault();
+  if(!this.reportValidity()) return;
+  document.getElementById("estimateMessage").hidden = false;
+});
+const params = new URLSearchParams(location.search);
+if (params.has("contractor")) openProfile(params.get("contractor"));
+else render(contractors);
+</script>
+</body>
+</html>
