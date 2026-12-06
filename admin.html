@@ -678,6 +678,7 @@
           </label>
           <label for="dailyLeadLimitValue">Maximum purchased leads per contractor per day</label>
           <select id="dailyLeadLimitValue">
+            <option value="0">No limit</option>
             <option value="1">1 lead per day</option>
             <option value="2">2 leads per day</option>
             <option value="3">3 leads per day</option>
@@ -3454,8 +3455,8 @@
       return;
     }
     $("dailyLeadLimitEnabled").checked = data?.enabled !== false;
-    $("dailyLeadLimitValue").value = String(Math.min(5, Math.max(1, Number(data?.max_leads_per_day || 1))));
-    $("dailyLeadLimitValue").disabled = !$("dailyLeadLimitEnabled").checked;
+    $("dailyLeadLimitValue").value = data?.enabled === false ? "0" : String(Math.min(5, Math.max(1, Number(data?.max_leads_per_day || 1))));
+    $("dailyLeadLimitValue").disabled = false;
     $("dailyLeadLimitExplanation").textContent = $("dailyLeadLimitEnabled").checked
       ? "Each contractor can purchase up to " + $("dailyLeadLimitValue").value + " lead(s) per day. The counter resets at midnight Pacific Time."
       : "The daily purchase restriction is disabled. Contractors may purchase any number of available leads, subject to the normal account and wallet rules.";
@@ -3466,10 +3467,11 @@
     setBusy(button, true);
     clearMessage("dailyLeadLimitMessage");
     try {
-      const enabled = $("dailyLeadLimitEnabled").checked;
-      const max = Number($("dailyLeadLimitValue").value);
+      const selectedMax = Number($("dailyLeadLimitValue").value);
+      const enabled = $("dailyLeadLimitEnabled").checked && selectedMax > 0;
+      const max = selectedMax > 0 ? selectedMax : 1;
       const { data, error } = await db.rpc("admin_set_lead_purchase_limit", {
-        p_enabled: enabled, p_max_leads_per_day: max
+        p_enabled: enabled, p_max_leads_per_day: selectedMax
       });
       if (error) throw error;
       $("dailyLeadLimitCurrent").textContent = "Saved successfully.";
@@ -3770,6 +3772,11 @@
     });
     $("refreshRequestsBtn")?.addEventListener("click", () => { serviceRequestsEditing = false; loadServiceRequests(); });
     $("dailyLeadLimitEnabled")?.addEventListener("change", () => { $("dailyLeadLimitValue").disabled = !$("dailyLeadLimitEnabled").checked; });
+    $("dailyLeadLimitValue")?.addEventListener("change", () => {
+      if ($("dailyLeadLimitValue").value === "0") $("dailyLeadLimitEnabled").checked = false;
+      else $("dailyLeadLimitEnabled").checked = true;
+      $("dailyLeadLimitValue").disabled = false;
+    });
     $("refreshSubscribePrices")?.addEventListener("click", loadSubscribePrices);
     $("refreshSubscribersBtn")?.addEventListener("click", loadSubscribers);
     $("subscribersSearch")?.addEventListener("input", renderSubscribersTable);
