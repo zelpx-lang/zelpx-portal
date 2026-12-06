@@ -769,7 +769,7 @@
           <input id="adminFindContractorsInput" type="search" placeholder="Enter name, business, email or phone" autocomplete="off">
           <div class="actions"><button id="adminFindContractorsRefresh" type="button" class="secondary">Refresh contractors</button><span id="adminFindContractorsCount" class="muted" aria-live="polite"></span></div>
           <div id="adminFindContractorsMessage" class="message hidden" role="status" aria-live="polite"></div>
-          <div id="adminFindContractorsResults"><p class="muted">Enter a search term to find contractors.</p></div>
+          
         </section>
         <div id="unlicensedContractorAlert" class="message hidden" role="status" aria-live="polite"></div>
         <div class="actions"><button id="refreshUnlicensedContractorsBtn" type="button" class="secondary">Refresh unlicensed contractors</button></div>
@@ -1552,7 +1552,7 @@
     }
   }
   function filterAdminContractorDirectory() {
-    const input = $("adminFindContractorsInput"), results = $("adminFindContractorsResults"), count = $("adminFindContractorsCount");
+    const input = $("adminFindContractorsInput"), results = $("unlicensedContractorsList"), count = $("adminFindContractorsCount");
     if (!input || !results) return;
     const term = input.value.trim().toLocaleLowerCase();
     if (!term) { results.textContent = "Enter a name, business name, email or phone number to search."; if (count) count.textContent = "Total accounts: " + adminContractorDirectory.length; return; }
