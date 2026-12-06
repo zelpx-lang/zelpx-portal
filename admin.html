@@ -710,6 +710,7 @@
               <select id="subscribersStatusFilter" aria-label="Filter subscriptions">
                 <option value="all">All subscriptions</option>
                 <option value="active">Active</option>
+                <option value="canceled_renewal">Canceled renewal</option>
                 <option value="expired">Expired</option>
                 <option value="other">Other status</option>
               </select>
@@ -720,8 +721,8 @@
           <div id="subscribersMessage" class="message hidden" role="status" aria-live="polite"></div>
           <div class="tablewrap">
             <table>
-              <thead><tr><th>Contractor</th><th>Company / Email</th><th>Plan</th><th>Paid</th><th>Term</th><th>Started</th><th>Expires</th><th>Status</th></tr></thead>
-              <tbody id="subscribersTableBody"><tr><td colspan="8">Open this page to load subscriptions.</td></tr></tbody>
+              <thead><tr><th>Contractor</th><th>Company / Email</th><th>Plan</th><th>Paid</th><th>Term</th><th>Started</th><th>Expires</th><th>Status</th><th>Renewal</th></tr></thead>
+              <tbody id="subscribersTableBody"><tr><td colspan="9">Open this page to load subscriptions.</td></tr></tbody>
             </table>
           </div>
         </section>
@@ -3554,26 +3555,30 @@
     const term = ($("subscribersSearch")?.value || "").trim().toLowerCase();
     const filtered = subscriberRowsCache.filter(row => {
       const status = subscriberStatus(row, now);
-      if (filter === "active" && status !== "active") return false;
+      if (filter === "active" && (status !== "active" || row.cancel_at_period_end === true)) return false;
+      if (filter === "canceled_renewal" && row.cancel_at_period_end !== true) return false;
       if (filter === "expired" && status !== "expired") return false;
       if (filter === "other" && ["active","expired"].includes(status)) return false;
-      const haystack = [row.full_name,row.company_name,row.email,row.plan_code,row.status].join(" ").toLowerCase();
+      const haystack = [row.full_name,row.company_name,row.email,row.plan_code,row.status,row.cancel_at_period_end ? "canceled renewal auto renewal canceled" : "renews"].join(" ").toLowerCase();
       return !term || haystack.includes(term);
     });
     $("subscribersCount").textContent = filtered.length + " of " + subscriberRowsCache.length + " subscription records";
     const body = $("subscribersTableBody");
     if (!filtered.length) {
-      body.innerHTML = '<tr><td colspan="8">No subscription records match this filter.</td></tr>';
+      body.innerHTML = '<tr><td colspan="9">No subscription records match this filter.</td></tr>';
       return;
     }
     body.innerHTML = filtered.map(row => {
       const status = subscriberStatus(row, now);
-      const label = status === "active" ? "Active" : status === "expired" ? "Expired" : status.charAt(0).toUpperCase()+status.slice(1);
+      const label = status === "active" ? (row.cancel_at_period_end ? "Active · renewal canceled" : "Active") : status === "expired" ? "Expired" : status.charAt(0).toUpperCase()+status.slice(1);
+      const renewalLabel = row.duration_months === 1
+        ? (row.cancel_at_period_end ? "Canceled — access until expiry" : "Renews monthly")
+        : "One-time payment";
       const name = row.full_name || "Contractor";
       const company = row.company_name || "—";
       const email = row.email || "—";
       const amount = Number.isInteger(row.amount_cents) ? new Intl.NumberFormat("en-US",{style:"currency",currency:row.currency || "USD"}).format(row.amount_cents/100) : "—";
-      return '<tr><td><strong>'+subscriberEscape(name)+'</strong></td><td>'+subscriberEscape(company)+'<br><span class="muted">'+subscriberEscape(email)+'</span></td><td>'+subscriberEscape(String(row.plan_code || "—").toUpperCase())+'<br><span class="muted">'+subscriberEscape(row.leads_per_day)+' leads/day</span></td><td>'+subscriberEscape(amount)+'</td><td>'+subscriberEscape(row.duration_months)+' months</td><td>'+subscriberEscape(subscriberDate(row.starts_at))+'</td><td>'+subscriberEscape(subscriberDate(row.ends_at))+'</td><td><strong>'+subscriberEscape(label)+'</strong></td></tr>';
+      return '<tr><td><strong>'+subscriberEscape(name)+'</strong></td><td>'+subscriberEscape(company)+'<br><span class="muted">'+subscriberEscape(email)+'</span></td><td>'+subscriberEscape(String(row.plan_code || "—").toUpperCase())+'<br><span class="muted">'+subscriberEscape(row.leads_per_day)+' leads/day</span></td><td>'+subscriberEscape(amount)+'</td><td>'+subscriberEscape(row.duration_months)+' months</td><td>'+subscriberEscape(subscriberDate(row.starts_at))+'</td><td>'+subscriberEscape(subscriberDate(row.ends_at))+'</td><td><strong>'+subscriberEscape(label)+'</strong></td><td>'+subscriberEscape(renewalLabel)+'</td></tr>';
     }).join("");
   }
   async function loadSubscribers() {
@@ -3582,13 +3587,13 @@
     if (button) setBusy(button,true);
     const messageBox = $("subscribersMessage");
     if (messageBox) { messageBox.textContent=""; messageBox.className="message hidden"; }
-    $("subscribersTableBody").innerHTML = '<tr><td colspan="8">Loading subscription records…</td></tr>';
+    $("subscribersTableBody").innerHTML = '<tr><td colspan="9">Loading subscription records…</td></tr>';
     try {
       let allSubs = [];
       const pageSize = 500;
       for (let start = 0; ; start += pageSize) {
         const {data,error} = await db.from("contractor_subscriptions")
-          .select("id,contractor_id,plan_code,leads_per_day,duration_months,amount_cents,currency,starts_at,ends_at,status,created_at")
+          .select("id,contractor_id,plan_code,leads_per_day,duration_months,amount_cents,currency,starts_at,ends_at,status,cancel_at_period_end,created_at")
           .order("created_at",{ascending:false}).range(start,start+pageSize-1);
         if (error) throw error;
         allSubs = allSubs.concat(data || []);
@@ -3632,7 +3637,7 @@
         message("subscribersMessage","No paid subscriptions have been recorded yet. A contractor will appear here after Stripe confirms the first successful subscription payment.","success");
       }
     } catch(error) {
-      $("subscribersTableBody").innerHTML='<tr><td colspan="8">Could not load subscriptions.</td></tr>';
+      $("subscribersTableBody").innerHTML='<tr><td colspan="9">Could not load subscriptions.</td></tr>';
       message("subscribersMessage","Could not load subscriber records: "+(error.message||"Unknown error"),"error");
     } finally { if(button) setBusy(button,false); }
   }
