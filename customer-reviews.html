@@ -7,20 +7,32 @@
 <style>
 :root{--orange:#f36b2f;--ink:#15171c;--muted:#716c65;--line:#eee5dc;--paper:#fff;--soft:#fff4ec}
 *{box-sizing:border-box}body{margin:0;background:#fff;color:var(--ink);font:16px/1.5 ui-sans-serif,-apple-system,"Segoe UI",Arial,sans-serif}
-header{height:72px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 max(18px,calc((100% - 1100px)/2));position:sticky;top:0;background:#ffffffed;z-index:2}
-.logo{font-size:25px;font-weight:900;letter-spacing:.03em;color:var(--ink);text-decoration:none}.logo span{color:var(--orange)}
-header nav{display:flex;gap:20px}a{color:inherit}header nav a{text-decoration:none;font-weight:700;font-size:14px}
+.topbar{height:70px;background:#fff;border-bottom:1px solid #e8e8e8;display:grid;grid-template-columns:54px 1fr 54px;align-items:center;padding:0 18px;position:sticky;top:0;z-index:10;box-shadow:0 2px 7px #00000008}
+.menu-btn{border:0;background:transparent;color:#111;display:grid;place-items:center;padding:5px}
+.menu-btn svg{width:28px;height:28px;stroke:currentColor;fill:none;stroke-width:2}
+.brand{display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;color:#090909;font-size:34px;font-weight:950;letter-spacing:-1.5px}
+.brand svg{width:43px;height:43px;fill:var(--orange)}
+.site-menu{display:none;position:absolute;top:69px;left:10px;background:#fff;border:1px solid var(--line);box-shadow:0 8px 30px #0002;border-radius:14px;padding:8px;min-width:220px}
+.site-menu.open{display:grid}.site-menu a{padding:12px;text-decoration:none;color:#111;font-weight:700;border-radius:8px}.site-menu a:hover{background:var(--soft)}
+a{color:inherit}
 main{max-width:1050px;margin:34px auto;padding:0 18px}.eyebrow{color:var(--orange);font-weight:850;text-transform:uppercase;letter-spacing:.09em;font-size:12px}
 h1{font-size:clamp(30px,5vw,44px);line-height:1.08;margin:8px 0}.intro{color:var(--muted);max-width:720px;margin:10px 0 24px}
 .summary{display:flex;gap:12px;flex-wrap:wrap;margin:22px 0}.stat{border:1px solid var(--line);border-radius:16px;padding:14px 18px;background:#fffdfa;min-width:155px}.stat strong{display:block;font-size:25px}.stars{color:#e5a400;letter-spacing:2px}
 .tools{display:flex;gap:10px;flex-wrap:wrap;margin:20px 0}.tools input,.tools select{min-height:46px;border:1px solid #e5d9cf;border-radius:13px;padding:10px 13px;background:#fff;font:inherit}.tools input{flex:1;min-width:210px}
 .list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.review{border:1px solid var(--line);border-radius:19px;padding:18px;background:#fff;box-shadow:0 8px 26px #4025150b}.review-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}.review h2{font-size:18px;margin:0}.service{color:var(--muted);font-size:13px;margin-top:3px}.review-text{margin:15px 0 12px;font-weight:650}.date{color:#8a837b;font-size:12px}.empty{border:1px dashed #e9d6c9;border-radius:18px;padding:28px;text-align:center;color:var(--muted);background:#fffaf6}
 footer{border-top:1px solid var(--line);padding:24px 18px;margin-top:50px;color:var(--muted);text-align:center;font-size:13px}
-@media(max-width:650px){header{height:62px}header nav{gap:10px}header nav a{font-size:12px}.list{grid-template-columns:1fr}main{margin:25px auto}.summary{gap:8px}.stat{flex:1;min-width:125px;padding:12px}}
+@media(max-width:650px){.topbar{height:70px;padding:0 15px;grid-template-columns:45px 1fr 45px}.brand{font-size:32px}.brand svg{width:40px;height:40px}.list{grid-template-columns:1fr}main{margin:25px auto}.summary{gap:8px}.stat{flex:1;min-width:125px;padding:12px}}
 </style>
 </head>
 <body>
-<header><a class="logo" href="/"> <span>⌂</span> ZELPX</a><nav><a href="/">Home</a><a href="/customer">Customer Portal</a></nav></header>
+<header class="topbar">
+<button class="menu-btn" id="menuBtn" type="button" aria-label="Open site menu" aria-expanded="false" aria-controls="siteMenu"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+<a class="brand" href="/"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 2 3 19v26h16V29h10v16h16V19L24 2Zm0 8 13 11v17h-3V24H14v14h-3V21L24 10Z"/></svg>ZELPX</a>
+<div></div>
+<nav class="site-menu" id="siteMenu" aria-label="Website menu">
+<a href="/">Home</a><a href="/find-contractor.html">Find a Contractor</a><a href="/browse-jobs">Browse jobs</a><a href="/customer-reviews.html">Customer Reviews</a><a href="/contractor">Contractor Login</a><a href="/customer">Customer Login</a>
+</nav>
+</header>
 <main>
 <div class="eyebrow">Real customer feedback</div><h1>Customer Reviews</h1>
 <p class="intro">Reviews are submitted by customers who had a contractor purchase their service request. Every review is checked by the ZELPX team before it appears here.</p>
@@ -29,6 +41,10 @@ footer{border-top:1px solid var(--line);padding:24px 18px;margin-top:50px;color:
 <div id="reviews" class="list"><div class="empty">Loading approved reviews…</div></div>
 </main><footer>© 2026 ZELPX. Reviews are published after administrator approval.</footer>
 <script>
+const menuButton=document.getElementById("menuBtn");
+const siteMenu=document.getElementById("siteMenu");
+menuButton.addEventListener("click",()=>{const open=siteMenu.classList.toggle("open");menuButton.setAttribute("aria-expanded",String(open));});
+document.addEventListener("click",event=>{if(!siteMenu.contains(event.target)&&!menuButton.contains(event.target)){siteMenu.classList.remove("open");menuButton.setAttribute("aria-expanded","false");}});
 const SUPABASE_URL="https://zsrnjkndgbchfxibxiyd.supabase.co";
 const SUPABASE_KEY="sb_publishable_prE7ENnFQaUGIq3h8U_uAQ_V9SjuBnb";
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
