@@ -98,67 +98,95 @@ h1{font-size:clamp(29px,5vw,40px);letter-spacing:-1.1px;line-height:1.1;margin:0
  .service-item{font-size:13px}
 }
 
-/* Compact contractor directory layout */
-main{max-width:780px;padding-top:10px}
-h1{font-size:32px}
-.subhead{font-size:15px;margin-bottom:12px}
-.searchbox{gap:8px}
-.search-input-wrap{height:44px;border-radius:14px}
-.filters{gap:8px}
-.filter-box{height:56px;border-radius:14px}
-.search-btn{height:47px;border-radius:14px;font-size:21px}
-.sort-row{margin:9px 0 10px}
-.sort-select{height:42px}
-.chips{gap:7px;padding-bottom:9px}
-.chip{padding:8px 17px;min-width:72px;font-size:14px}
-.contractor-list{gap:8px}
-.contractor-card{padding:10px 12px;border-radius:17px}
-.card-top{grid-template-columns:48px minmax(0,1fr) auto;gap:9px}
-.service-icon{width:46px;height:48px;font-size:37px}
-.card-name{font-size:21px;margin:0 0 3px}
-.location{font-size:13px;gap:5px}
-.location .pin{font-size:16px}
-.rating{gap:3px}
-.rating .star{font-size:23px}
-.rating strong{font-size:20px}
-.rating small{font-size:12px}
-.services-box{margin:7px 0 8px;padding:7px 10px;border-radius:12px}
-.services-title{font-size:14px;margin-bottom:2px}
-.services-grid{column-gap:9px;row-gap:2px}
-.service-item{font-size:13px;gap:6px;line-height:1.25}
-.check{font-size:16px}
-.choose-btn{height:40px;border-radius:12px;font-size:17px}
+/* Refined ZELPX contractor directory */
+:root{--orange:#f06423;--orange2:#e94b08;--ink:#17191d;--muted:#68717d;--line:#e8e9ec;--soft:#fff4eb}
+body{background:#f5f6f8;color:var(--ink);font-family:Inter,Arial,Helvetica,sans-serif}
+.topbar{height:66px;padding:0 max(18px,calc((100% - 1120px)/2));grid-template-columns:48px 1fr 100px;box-shadow:0 1px 0 #1616160b}
+.brand{font-size:30px;letter-spacing:-1.2px}
+.brand svg{width:38px;height:38px}
+main{max-width:1040px;padding:26px 22px 48px}
+h1{font-size:clamp(30px,4vw,38px);letter-spacing:-1.4px;margin-bottom:7px}
+.subhead{max-width:760px;font-size:15px;color:#626a75;margin-bottom:20px}
+#searchForm{background:#fff;border:1px solid #e8e9ec;border-radius:20px;padding:14px;box-shadow:0 5px 20px #1d29390a;gap:10px}
+.search-input-wrap{height:48px;border:1px solid #e2e4e8;border-radius:12px;background:#fafbfc;padding:0 13px}
+.search-input-wrap svg{width:22px;height:22px}
+.search-input-wrap input{font-size:15px}
+.filters{gap:10px}
+.filter-box{height:57px;border:1px solid #e2e4e8;border-radius:12px;padding:6px 12px}
+.filter-box .filter-icon{width:27px;font-size:23px}
+.filter-box label{font-size:11px;color:#78818c;font-weight:700;letter-spacing:.2px}
+.filter-box input,.filter-box select{font-size:16px;font-weight:750}
+.clear-zip{font-size:23px}
+.chevron{font-size:20px}
+.search-btn{height:46px;border-radius:12px;font-size:16px;box-shadow:none}
+.search-btn span{font-size:19px}
+.sort-row{margin:18px 0 12px;padding:0;gap:10px}
+.sort-row strong{font-size:13px;color:#59616d}
+.sort-select{height:39px;max-width:270px;border:1px solid #e1e4e8;border-radius:10px;padding:0 12px;font-size:13px;background:#fff}
+.chips{gap:7px;padding:0 0 12px}
+.chip{min-width:0;padding:8px 16px;border-radius:10px;border:1px solid #e5e7eb;box-shadow:none;font-size:13px;font-weight:700}
+.chip.active{background:#fff0e6;border-color:#ffd4bd;color:#d94d0c}
+.results-meta{font-size:12px;font-weight:650;color:#7b8490;padding:0 2px 9px}
+.contractor-list{gap:10px}
+.contractor-card{padding:15px 16px 14px;border:1px solid #e7e9ed;border-radius:17px;box-shadow:0 3px 12px #17203308;transition:box-shadow .18s,border-color .18s}
+.contractor-card:hover{border-color:#f3c2a8;box-shadow:0 6px 20px #17203310}
+.card-top{grid-template-columns:48px minmax(0,1fr) auto;gap:12px;align-items:center}
+.service-icon{width:46px;height:46px;border-radius:13px;background:#fff1e7;font-size:27px}
+.card-name{font-size:19px;letter-spacing:-.45px;margin:0 0 4px}
+.location{font-size:12px;color:#68717d;gap:5px}
+.location .pin{font-size:14px}
+.rating{padding:6px 9px;border-radius:10px;background:#fff9e9;gap:4px}
+.rating .star{font-size:17px}
+.rating strong{font-size:15px}
+.rating small{font-size:11px;color:#68717d}
+.services-box{margin:12px 0 11px;padding:10px 12px;border-radius:12px;background:#fff8f2}
+.services-title{font-size:12px;letter-spacing:.15px;margin-bottom:6px}
+.services-grid{column-gap:18px;row-gap:5px}
+.service-item{font-size:12px;color:#424a55;gap:7px;line-height:1.35}
+.check{font-size:14px}
+.choose-btn{height:41px;border-radius:11px;font-size:14px;font-weight:800;letter-spacing:.1px;box-shadow:0 2px 4px #e94b081a}
+.empty{border:1px dashed #d9dde3;border-radius:15px;padding:28px;background:#fff}
+.notice{font-size:11px;color:#7d8590;margin:13px 2px 0}
 @media(max-width:600px){
- main{padding:10px 10px 24px}
+ .topbar{height:62px;padding:0 12px;grid-template-columns:40px 1fr 82px}
+ .brand{font-size:27px}.brand svg{width:34px;height:34px}
+ .top-actions{gap:9px}.top-actions svg{width:24px;height:24px}
+ main{padding:18px 12px 30px}
  h1{font-size:29px}
- .subhead{font-size:14px;line-height:1.3;margin-bottom:11px}
- .filter-box{height:54px}
- .filter-box input,.filter-box select{font-size:17px}
- .search-btn{height:46px;font-size:20px}
- .sort-row{margin:8px 0}
- .sort-select{height:40px;font-size:14px}
- .chip{padding:8px 15px;font-size:14px}
- .contractor-card{padding:9px 10px;border-radius:16px}
- .card-top{grid-template-columns:43px minmax(0,1fr) auto;gap:7px}
- .service-icon{width:42px;height:44px;font-size:34px}
- .card-name{font-size:19px}
- .location{font-size:12px}
- .rating .star{font-size:21px}
- .rating strong{font-size:18px}
- .rating small{font-size:11px}
- .services-box{margin:6px 0 7px;padding:6px 8px}
- .services-title{font-size:13px}
- .service-item{font-size:12px;gap:5px}
- .choose-btn{height:38px;font-size:16px}
+ .subhead{font-size:13px;line-height:1.4;margin-bottom:14px}
+ #searchForm{padding:10px;border-radius:15px;gap:8px}
+ .search-input-wrap{height:43px}
+ .filters{gap:7px}
+ .filter-box{height:53px;padding:5px 8px;gap:5px}
+ .filter-box .filter-icon{width:22px;font-size:19px}
+ .filter-box label{font-size:10px}
+ .filter-box input,.filter-box select{font-size:14px}
+ .search-btn{height:43px;font-size:15px}
+ .sort-row{margin:13px 0 9px;gap:8px}
+ .sort-row strong{font-size:12px}
+ .sort-select{height:36px;font-size:12px}
+ .chip{padding:7px 12px;font-size:12px}
+ .contractor-card{padding:11px;border-radius:14px}
+ .card-top{grid-template-columns:40px minmax(0,1fr) auto;gap:8px}
+ .service-icon{width:39px;height:39px;border-radius:11px;font-size:23px}
+ .card-name{font-size:16px}
+ .location{font-size:10px;flex-wrap:wrap}
+ .rating{padding:5px 6px}
+ .rating .star{font-size:14px}
+ .rating strong{font-size:13px}
+ .rating small{font-size:9px}
+ .services-box{margin:9px 0;padding:8px 9px}
+ .services-title{font-size:11px;margin-bottom:5px}
+ .services-grid{column-gap:9px;row-gap:4px}
+ .service-item{font-size:10.5px;gap:5px}
+ .choose-btn{height:37px;font-size:13px}
 }
-@media(max-width:390px){
- .card-top{grid-template-columns:38px minmax(0,1fr);gap:6px}
- .service-icon{width:37px;font-size:31px}
- .rating{grid-column:2;grid-row:2;margin-top:0}
- .services-grid{column-gap:6px}
- .service-item{font-size:11px}
+@media(max-width:370px){
+ .card-top{grid-template-columns:34px minmax(0,1fr);gap:7px}
+ .service-icon{width:33px;height:34px;font-size:20px}
+ .rating{grid-column:2;grid-row:2;justify-self:start;margin-top:3px}
+ .services-grid{grid-template-columns:1fr}
 }
-
 </style>
 </head>
 <body>
