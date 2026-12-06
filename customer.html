@@ -2881,7 +2881,13 @@ html.zelpx-maintenance-check body{visibility:hidden!important}
 
           const status = document.createElement("span");
           status.className = "status";
-          status.textContent = request.status;
+          // Customer-facing status is based on the actual purchase assignment,
+          // not the internal publishing workflow label.
+          const hasBuyer = !!request.purchased_by;
+          const rawStatus = String(request.status || "").toLowerCase();
+          status.textContent = hasBuyer || rawStatus === "sold"
+            ? "Purchased"
+            : (rawStatus === "published" ? "Available" : request.status);
 
           const address = document.createElement("p");
           const addressLabel = document.createElement("span"); addressLabel.className = "request-label"; addressLabel.textContent = "Address: ";
