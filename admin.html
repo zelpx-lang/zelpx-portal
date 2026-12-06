@@ -628,6 +628,7 @@
         <button type="button" data-admin-page="adminLeadPurchaseLimitPage">Daily lead limit</button>
         <button type="button" data-admin-page="adminSubscribePriceLeadPage">Subscribe Price / Lead</button>
         <button type="button" data-admin-page="adminSubscribersPage">Subscribers / Subscription Management</button>
+        <button type="button" data-admin-page="adminReviewModerationPage">Review Moderation <span id="reviewModerationBadge" class="badge hidden">0</span></button>
         <button type="button" data-admin-page="adminPlatformOperationsPage">Platform Operations</button>
       </nav>
       <section id="adminSubscribePriceLeadPage" class="admin-page hidden">
@@ -725,6 +726,25 @@
               <tbody id="subscribersTableBody"><tr><td colspan="9">Open this page to load subscriptions.</td></tr></tbody>
             </table>
           </div>
+        </section>
+      </section>
+      <section id="adminReviewModerationPage" class="admin-page hidden">
+        <button type="button" class="secondary" data-admin-home>← Admin menu</button>
+        <section class="lead">
+          <h2>Review Moderation</h2>
+          <p>Customer reviews stay private until an administrator approves them. Only approved reviews appear on the public ZELPX reviews page and count toward contractor ratings.</p>
+          <div class="actions" style="justify-content:space-between;align-items:center;flex-wrap:wrap">
+            <select id="reviewModerationFilter" aria-label="Filter customer reviews" style="max-width:240px">
+              <option value="pending">Pending approval</option>
+              <option value="all">All reviews</option>
+              <option value="approved">Approved</option>
+              <option value="rejected">Rejected</option>
+            </select>
+            <button id="refreshReviewModeration" type="button" class="secondary">Refresh reviews</button>
+          </div>
+          <p id="reviewModerationCount" class="muted" aria-live="polite"></p>
+          <div id="reviewModerationMessage" class="message hidden" role="status" aria-live="polite"></div>
+          <div id="reviewModerationList" style="display:grid;gap:12px"></div>
         </section>
       </section>
       <section id="adminPlatformOperationsPage" class="admin-page hidden">
@@ -3642,6 +3662,96 @@
     } finally { if(button) setBusy(button,false); }
   }
 
+  let reviewModerationRows = [];
+  async function loadReviewModeration() {
+    if (!isAdmin) return;
+    const list = $("reviewModerationList");
+    const msg = $("reviewModerationMessage");
+    list.textContent = "Loading reviews…";
+    if (msg) { msg.textContent=""; msg.className="message hidden"; }
+    try {
+      const {data:reviews,error} = await db.from("contractor_reviews")
+        .select("id,service_request_id,customer_id,contractor_id,rating,review_text,status,created_at")
+        .order("created_at",{ascending:false}).limit(500);
+      if(error) throw error;
+      const requestIds=[...new Set((reviews||[]).map(x=>x.service_request_id).filter(Boolean))];
+      const contractorIds=[...new Set((reviews||[]).map(x=>x.contractor_id).filter(Boolean))];
+      const customerIds=[...new Set((reviews||[]).map(x=>x.customer_id).filter(Boolean))];
+      const [requestsResult,contractorsResult,profilesResult]=await Promise.all([
+        requestIds.length ? db.from("service_requests").select("id,service_type").in("id",requestIds) : Promise.resolve({data:[],error:null}),
+        contractorIds.length ? db.from("contractors").select("id,company_name").in("id",contractorIds) : Promise.resolve({data:[],error:null}),
+        customerIds.length ? db.from("profiles").select("id,full_name").in("id",customerIds) : Promise.resolve({data:[],error:null})
+      ]);
+      if(requestsResult.error) throw requestsResult.error;
+      if(contractorsResult.error) throw contractorsResult.error;
+      if(profilesResult.error) throw profilesResult.error;
+      const requestMap=new Map((requestsResult.data||[]).map(x=>[x.id,x]));
+      const contractorMap=new Map((contractorsResult.data||[]).map(x=>[x.id,x]));
+      const profileMap=new Map((profilesResult.data||[]).map(x=>[x.id,x]));
+      reviewModerationRows=(reviews||[]).map(x=>({...x,service_type:requestMap.get(x.service_request_id)?.service_type,company_name:contractorMap.get(x.contractor_id)?.company_name,customer_name:profileMap.get(x.customer_id)?.full_name}));
+      const pending=reviewModerationRows.filter(x=>x.status==="pending").length;
+      const badge=$("reviewModerationBadge");
+      if(badge){badge.textContent=String(pending);badge.classList.toggle("hidden",pending===0);}
+      renderReviewModeration();
+    } catch(error) {
+      list.textContent="Could not load customer reviews.";
+      message("reviewModerationMessage","Could not load reviews: "+(error.message||"Unknown error"),"error");
+    }
+  }
+  function renderReviewModeration() {
+    const list=$("reviewModerationList");
+    const filter=$("reviewModerationFilter")?.value||"pending";
+    const rows=reviewModerationRows.filter(x=>filter==="all"||x.status===filter);
+    $("reviewModerationCount").textContent=rows.length+" review"+(rows.length===1?"":"s");
+    list.replaceChildren();
+    if(!rows.length){list.textContent="No reviews in this filter.";return;}
+    rows.forEach(row=>{
+      const card=document.createElement("article");
+      card.style.cssText="padding:16px;border:1px solid var(--line);border-radius:16px;background:#fff";
+      const head=document.createElement("div");
+      head.style.cssText="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap";
+      const title=document.createElement("strong");
+      title.textContent=(row.company_name||"Contractor")+" · "+(row.service_type||"Service");
+      const stars=document.createElement("strong");
+      stars.textContent="★".repeat(row.rating)+"☆".repeat(5-row.rating)+" ("+row.rating+"/5)";
+      stars.style.color="#d99a00";
+      head.append(title,stars);
+      const customer=document.createElement("p");
+      customer.textContent="Customer: "+(row.customer_name||"Customer")+" · "+new Date(row.created_at).toLocaleString();
+      const review=document.createElement("p");
+      review.textContent=row.review_text;
+      review.style.cssText="margin:8px 0;color:var(--ink);font-weight:650";
+      const status=document.createElement("span");
+      status.textContent=row.status.toUpperCase();
+      status.style.cssText="display:inline-block;padding:4px 10px;border-radius:999px;background:"+(row.status==="approved"?"#e7f7ed":row.status==="rejected"?"#fff0ee":"#fff4df")+";color:#333;font-size:12px;font-weight:800";
+      card.append(head,customer,review,status);
+      if(row.status==="pending"){
+        const actions=document.createElement("div");
+        actions.className="actions";
+        actions.style.marginTop="12px";
+        const approve=document.createElement("button");
+        approve.type="button";approve.textContent="Approve";
+        const reject=document.createElement("button");
+        reject.type="button";reject.className="danger";reject.textContent="Reject";
+        const moderate=async decision=>{
+          approve.disabled=true;reject.disabled=true;
+          try{
+            const {error}=await db.from("contractor_reviews").update({status:decision,reviewed_at:new Date().toISOString(),reviewed_by:currentUser.id}).eq("id",row.id);
+            if(error) throw error;
+            await loadReviewModeration();
+          }catch(error){
+            approve.disabled=false;reject.disabled=false;
+            message("reviewModerationMessage","Could not update review: "+(error.message||"Unknown error"),"error");
+          }
+        };
+        approve.addEventListener("click",()=>moderate("approved"));
+        reject.addEventListener("click",()=>moderate("rejected"));
+        actions.append(approve,reject);card.append(actions);
+      }
+      list.append(card);
+    });
+  }
+
   async function loadPlatformOperations() {
     if (!isAdmin) return;
     const toggle = $("platformTestModeToggle");
@@ -3723,6 +3833,7 @@
     if (pageId === "adminLeadPurchaseLimitPage") loadDailyLeadPurchaseLimit();
     if (pageId === "adminSubscribePriceLeadPage") loadSubscribePrices();
     if (pageId === "adminSubscribersPage") loadSubscribers();
+    if (pageId === "adminReviewModerationPage") loadReviewModeration();
     if (pageId === "adminPlatformOperationsPage") { loadPlatformOperations(); }
   }
   function switchTab(tabId) {
@@ -3784,6 +3895,8 @@
     });
     $("refreshSubscribePrices")?.addEventListener("click", loadSubscribePrices);
     $("refreshSubscribersBtn")?.addEventListener("click", loadSubscribers);
+    $("refreshReviewModeration")?.addEventListener("click", loadReviewModeration);
+    $("reviewModerationFilter")?.addEventListener("change", renderReviewModeration);
     $("subscribersSearch")?.addEventListener("input", renderSubscribersTable);
     $("subscribersStatusFilter")?.addEventListener("change", renderSubscribersTable);
     $("saveSubscribePrices")?.addEventListener("click", saveSubscribePrices);
