@@ -120,7 +120,7 @@ h1{font-size:clamp(29px,5vw,40px);letter-spacing:-1.1px;line-height:1.1;margin:0
   </div>
   <button class="search-btn" type="submit"><span>⌕</span>Search</button>
  </form>
- <div class="sort-row"><strong>Sort by:</strong><select class="sort-select" id="sortBy"><option value="rating">⭐ Rating (Highest to Lowest)</option><option value="reviews">Most Reviews</option><option value="jobs">Most Completed Jobs</option><option value="name">Company Name</option></select></div>
+ <div class="sort-row"><strong>Sort by:</strong><select class="sort-select" id="sortBy"><option value="rating">⭐ Rating (Highest to Lowest)</option><option value="reviews">Most Reviews</option><option value="jobs">Most Completed Jobs</option><option value="services">Most Services Offered</option></select></div>
  <div class="chips" id="categoryChips"><button class="chip active" type="button" data-category="">All</button><button class="chip" type="button" data-category="Painting">Painting</button><button class="chip" type="button" data-category="Remodeling">Remodeling</button><button class="chip" type="button" data-category="Tile">Tile</button><button class="chip" type="button" id="moreChip">More⌄</button></div>
  <div class="results-meta" id="resultsMeta" aria-live="polite">Loading verified contractors…</div>
  <section class="contractor-list" id="contractorList"><div class="empty">Loading contractors…</div></section>
@@ -134,7 +134,7 @@ const $=id=>document.getElementById(id);
 let rows=[],selectedCategory="",allServices=[];
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function serviceIcon(name){const n=(name||"").toLowerCase();if(n.includes("paint"))return"🖌️";if(n.includes("tile"))return"▰";if(n.includes("clean"))return"🧹";if(n.includes("plumb"))return"🔧";if(n.includes("electric"))return"⚡";if(n.includes("floor"))return"▱";if(n.includes("roof"))return"🏠";if(n.includes("remodel"))return"🛠️";return"🔨";}
-function serviceMatches(row,term){return !term||row.company_name.toLowerCase().includes(term)||row.services.some(x=>x.toLowerCase().includes(term));}
+function serviceMatches(row,term){return !term||row.services.some(x=>x.toLowerCase().includes(term));}
 function render(){
  const term=$("serviceSearch").value.trim().toLowerCase();
  const zip=$("zipCode").value.trim();
@@ -144,7 +144,7 @@ function render(){
  if(service)data=data.filter(r=>r.services.some(x=>x.toLowerCase().includes(service.toLowerCase())));
  if(category)data=data.filter(r=>r.services.some(x=>x.toLowerCase().includes(category)));
  const sort=$("sortBy").value;
- data.sort((a,b)=>sort==="reviews"?b.review_count-a.review_count:sort==="jobs"?b.completed_jobs-a.completed_jobs:sort==="name"?a.company_name.localeCompare(b.company_name):b.average_rating-a.average_rating);
+ data.sort((a,b)=>sort==="reviews"?b.review_count-a.review_count:sort==="jobs"?b.completed_jobs-a.completed_jobs:sort==="services"?b.services.length-a.services.length:b.average_rating-a.average_rating);
  $("resultsMeta").textContent=data.length+" verified contractor"+(data.length===1?"":"s")+" found"+(zip?" for ZIP "+zip:"");
  const root=$("contractorList");root.replaceChildren();
  if(!data.length){const e=document.createElement("div");e.className="empty";e.textContent=rows.length?"No verified contractors match these filters yet. Try another service or ZIP code.":"No verified contractors are listed yet. Check back soon.";root.append(e);return;}
@@ -152,7 +152,7 @@ function render(){
   const card=document.createElement("article");card.className="contractor-card";
   const top=document.createElement("div");top.className="card-top";
   const ico=document.createElement("div");ico.className="service-icon";ico.textContent=serviceIcon(r.services[0]||"");
-  const info=document.createElement("div");const title=document.createElement("div");title.className="card-name";title.textContent=r.company_name;
+  const info=document.createElement("div");const title=document.createElement("div");title.className="card-name";title.textContent=($( "profession").value||selectedCategory||r.services[0]||"Home Services");
   const loc=document.createElement("div");loc.className="location";loc.innerHTML='<span class="pin">📍</span><span>'+esc([r.city,r.state].filter(Boolean).join(", ")||"Service area")+'</span><span>·</span><span>Up to '+esc(r.service_radius_miles||25)+' miles</span>';
   const jobs=document.createElement("div");jobs.className="jobs";jobs.innerHTML='<span class="briefcase">▣</span><span>'+esc(r.completed_jobs)+' completed jobs on ZELPX</span>';
   info.append(title,loc,jobs);
@@ -165,7 +165,7 @@ function render(){
   (r.services.length?r.services.slice(0,8):["Home services"]).forEach(name=>{const item=document.createElement("div");item.className="service-item";item.innerHTML='<span class="check">✓</span><span>'+esc(name)+'</span>';grid.append(item);});
   services.append(st,grid);
   const choose=document.createElement("button");choose.className="choose-btn";choose.type="button";choose.textContent="Choose Contractor";
-  choose.addEventListener("click",()=>{const params=new URLSearchParams({contractor:r.contractor_id,company:r.company_name,service:$("profession").value||r.services[0]||""});window.location.href="/customer?"+params.toString();});
+  choose.addEventListener("click",()=>{const params=new URLSearchParams({contractor:r.contractor_id,service:$("profession").value||selectedCategory||r.services[0]||""});window.location.href="/customer?"+params.toString();});
   card.append(top,services,choose);root.append(card);
  });
 }
@@ -178,7 +178,7 @@ async function load(){
   ]);
   if(contractors.error)throw contractors.error;
   if(categories.error)throw categories.error;
-  rows=(contractors.data||[]).map(r=>({...r,company_name:r.company_name||"ZELPX Contractor",services:r.services||[],average_rating:Number(r.average_rating)||0,review_count:Number(r.review_count)||0,completed_jobs:Number(r.completed_jobs)||0}));
+  rows=(contractors.data||[]).map(r=>({...r,services:r.services||[],average_rating:Number(r.average_rating)||0,review_count:Number(r.review_count)||0,completed_jobs:Number(r.completed_jobs)||0}));
   allServices=(categories.data||[]).map(x=>x.name);
   const select=$("profession");const current=select.value;
   select.innerHTML='<option value="">All services</option>'+allServices.map(x=>'<option value="'+esc(x)+'">'+esc(x)+'</option>').join("");
