@@ -1522,8 +1522,8 @@
   let adminContractorDirectory = [];
   async function loadAdminContractorDirectory() {
     if (!isAdmin) return;
-    const results = $("adminFindContractorsResults"), count = $("adminFindContractorsCount");
-    results.textContent = "Loading contractors…";
+    const results = $("unlicensedContractorsList"), count = $("adminFindContractorsCount");
+    if (count) count.textContent = "Loading contractors…";
     try {
       const { data: contractors, error } = await db.from("contractors").select("*").order("created_at", { ascending: false }).limit(1000);
       if (error) throw error;
@@ -1545,9 +1545,11 @@
       const professionNames=new Map((professionNamesResult.data||[]).map(x=>[x.id,x.profession_name]));
       const dateUS=(key,value)=>{if(!value)return "";if(/(?:expiration_date|_date)$/.test(key)&&/^\\d{4}-\\d{2}-\\d{2}$/.test(String(value)))return String(value).slice(5,7)+"/"+String(value).slice(8,10)+"/"+String(value).slice(0,4);if(/_at$/.test(key)){const d=new Date(value);return Number.isNaN(d.getTime())?String(value):d.toLocaleString("en-US");}return String(value);};
       adminContractorDirectory=(contractors||[]).map(c=>{const p=profileMap.get(c.user_id)||{};return {...c,full_name:p.full_name||"",phone:c.contractor_phone||p.phone||"",profile:p,state_licenses:licensesBy.get(c.id)||[],professions:professionsBy.get(c.id)||[],categories:categoriesBy.get(c.id)||[],change_requests:changesBy.get(c.id)||[],professionNames,search_text:(()=>{const values=[p.full_name,c.company_name,c.email,p.email,p.phone,c.contractor_phone,c.service_address,c.service_city,c.service_state,c.service_zip_code,c.license_number,c.license_number_2,...(licensesBy.get(c.id)||[]).flatMap(x=>[x.license_number,x.state_code,x.license_type])].filter(Boolean).map(v=>String(v));return values.join(" ").toLocaleLowerCase()+" "+values.map(v=>v.replace(/\D/g,"")).filter(Boolean).join(" ");})()};});
-      filterAdminContractorDirectory();
+      const searchInput=$("adminFindContractorsInput");
+      if(searchInput && searchInput.value.trim()) filterAdminContractorDirectory();
+      else if(count) count.textContent="Total accounts: "+adminContractorDirectory.length;
     } catch (e) {
-      results.textContent = "Could not load contractors: " + (e.message || "Unknown error");
+      message("adminFindContractorsMessage","Could not load contractors: " + (e.message || "Unknown error"),"error");
       if (count) count.textContent = "";
     }
   }
@@ -1555,7 +1557,7 @@
     const input = $("adminFindContractorsInput"), results = $("unlicensedContractorsList"), count = $("adminFindContractorsCount");
     if (!input || !results) return;
     const term = input.value.trim().toLocaleLowerCase();
-    if (!term) { results.textContent = "Enter a name, business name, email or phone number to search."; if (count) count.textContent = "Total accounts: " + adminContractorDirectory.length; return; }
+    if (!term) { if (count) count.textContent = "Total accounts: " + adminContractorDirectory.length; loadUnlicensedContractors(); return; }
     const digits = term.replace(/\D/g, "");
     const terms = term.split(/\s+/).filter(Boolean);
     const matches = adminContractorDirectory.filter(c =>
