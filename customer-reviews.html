@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#fff"><title>Customer Reviews | ZELPX</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--orange:#f36b2f;--ink:#15171c;--muted:#716c65;--line:#eee5dc;--paper:#fff;--soft:#fff4ec}
+*{box-sizing:border-box}body{margin:0;background:#fff;color:var(--ink);font:16px/1.5 ui-sans-serif,-apple-system,"Segoe UI",Arial,sans-serif}
+header{height:72px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 max(18px,calc((100% - 1100px)/2));position:sticky;top:0;background:#ffffffed;z-index:2}
+.logo{font-size:25px;font-weight:900;letter-spacing:.03em;color:var(--ink);text-decoration:none}.logo span{color:var(--orange)}
+header nav{display:flex;gap:20px}a{color:inherit}header nav a{text-decoration:none;font-weight:700;font-size:14px}
+main{max-width:1050px;margin:34px auto;padding:0 18px}.eyebrow{color:var(--orange);font-weight:850;text-transform:uppercase;letter-spacing:.09em;font-size:12px}
+h1{font-size:clamp(30px,5vw,44px);line-height:1.08;margin:8px 0}.intro{color:var(--muted);max-width:720px;margin:10px 0 24px}
+.summary{display:flex;gap:12px;flex-wrap:wrap;margin:22px 0}.stat{border:1px solid var(--line);border-radius:16px;padding:14px 18px;background:#fffdfa;min-width:155px}.stat strong{display:block;font-size:25px}.stars{color:#e5a400;letter-spacing:2px}
+.tools{display:flex;gap:10px;flex-wrap:wrap;margin:20px 0}.tools input,.tools select{min-height:46px;border:1px solid #e5d9cf;border-radius:13px;padding:10px 13px;background:#fff;font:inherit}.tools input{flex:1;min-width:210px}
+.list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.review{border:1px solid var(--line);border-radius:19px;padding:18px;background:#fff;box-shadow:0 8px 26px #4025150b}.review-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}.review h2{font-size:18px;margin:0}.service{color:var(--muted);font-size:13px;margin-top:3px}.review-text{margin:15px 0 12px;font-weight:650}.date{color:#8a837b;font-size:12px}.empty{border:1px dashed #e9d6c9;border-radius:18px;padding:28px;text-align:center;color:var(--muted);background:#fffaf6}
+footer{border-top:1px solid var(--line);padding:24px 18px;margin-top:50px;color:var(--muted);text-align:center;font-size:13px}
+@media(max-width:650px){header{height:62px}header nav{gap:10px}header nav a{font-size:12px}.list{grid-template-columns:1fr}main{margin:25px auto}.summary{gap:8px}.stat{flex:1;min-width:125px;padding:12px}}
+</style>
+</head>
+<body>
+<header><a class="logo" href="/"> <span>⌂</span> ZELPX</a><nav><a href="/find-contractor.html">Find a Contractor</a><a href="/customer">Customer Portal</a></nav></header>
+<main>
+<div class="eyebrow">Real customer feedback</div><h1>Customer Reviews</h1>
+<p class="intro">Reviews are submitted by customers who had a contractor purchase their service request. Every review is checked by the ZELPX team before it appears here.</p>
+<div class="summary"><div class="stat"><strong id="totalReviews">—</strong><span>Approved reviews</span></div><div class="stat"><strong id="overallRating">—</strong><span>Average rating</span></div></div>
+<div class="tools"><input id="search" type="search" placeholder="Search contractor or service"><select id="sort"><option value="newest">Newest first</option><option value="highest">Highest rating</option><option value="lowest">Lowest rating</option></select></div>
+<div id="reviews" class="list"><div class="empty">Loading approved reviews…</div></div>
+</main><footer>© 2026 ZELPX. Reviews are published after administrator approval.</footer>
+<script>
+const SUPABASE_URL="https://zsrnjkndgbchfxibxiyd.supabase.co";
+const SUPABASE_KEY="SUPABASE_ANON_KEY_PLACEHOLDER";
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+let rows=[];
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function render(){
+ const term=document.getElementById("search").value.trim().toLowerCase();
+ const sort=document.getElementById("sort").value;
+ let data=rows.filter(r=>!term||[r.contractor_name,r.service_type,r.review_text].join(" ").toLowerCase().includes(term));
+ data.sort((a,b)=>sort==="highest"?b.rating-a.rating:sort==="lowest"?a.rating-b.rating:new Date(b.created_at)-new Date(a.created_at));
+ const root=document.getElementById("reviews");root.replaceChildren();
+ if(!data.length){const empty=document.createElement("div");empty.className="empty";empty.textContent=rows.length?"No reviews match your search.":"No approved reviews yet. Be the first customer to share feedback after your project.";root.append(empty);return;}
+ data.forEach(r=>{const card=document.createElement("article");card.className="review";const head=document.createElement("div");head.className="review-head";const info=document.createElement("div");const name=document.createElement("h2");name.textContent=r.contractor_name||"ZELPX Contractor";const service=document.createElement("div");service.className="service";service.textContent=r.service_type||"Home service";info.append(name,service);const stars=document.createElement("strong");stars.className="stars";stars.textContent="★".repeat(r.rating)+"☆".repeat(5-r.rating);head.append(info,stars);const quote=document.createElement("p");quote.className="review-text";quote.textContent=r.review_text;const date=document.createElement("div");date.className="date";date.textContent=new Date(r.created_at).toLocaleDateString("en-US",{year:"numeric",month:"short",day:"numeric"});card.append(head,quote,date);root.append(card);});
+}
+async function load(){
+ try{const {data,error}=await db.from("contractor_reviews").select("id,contractor_name,service_type,rating,review_text,created_at").eq("status","approved").order("created_at",{ascending:false}).limit(500);if(error)throw error;rows=data||[];document.getElementById("totalReviews").textContent=String(rows.length);document.getElementById("overallRating").textContent=rows.length?(rows.reduce((n,r)=>n+r.rating,0)/rows.length).toFixed(1)+" ★":"—";render();}
+ catch(e){document.getElementById("reviews").textContent="Reviews are temporarily unavailable.";}
+}
+document.getElementById("search").addEventListener("input",render);document.getElementById("sort").addEventListener("change",render);load();
+</script>
+</body></html>
