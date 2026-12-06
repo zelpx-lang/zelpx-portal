@@ -163,7 +163,7 @@
     if(checkoutBtn.disabled)return;
     checkoutBtn.disabled=true;checkoutBtn.textContent="Connecting to Stripe…";message("");
     try{
-      const {data,error}=await db.functions.invoke("create-subscription-checkout",{body:{plan_code:selectedPlan,duration_months:selectedTerm}});
+      const {data,error}=await db.functions.invoke("create-subscription-checkout",{body:{plan_code:selectedPlan,duration_months:selectedTerm,stripe_mode:"test"}});
       if(error)throw error;
       if(!data?.url)throw new Error(data?.error||"Stripe checkout URL was not returned.");
       window.location.assign(data.url);
