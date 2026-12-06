@@ -2817,18 +2817,19 @@ html.zelpx-maintenance-check body{visibility:hidden!important}
 
         if (error) throw error;
 
-        // A package request can remain "published" in service_requests even
-        // after its linked lead has been purchased. Use the authoritative
-        // linked leads.status so the customer sees the actual sale state.
-        const linkedLeadIds = [...new Set((data || []).map(row => row.lead_id).filter(Boolean))];
+        // Read linked lead sale states through a customer-scoped SECURITY
+        // DEFINER RPC. Direct reads from leads can be hidden by RLS policies.
         const linkedLeadStatusById = new Map();
-        if (linkedLeadIds.length) {
-          const { data: linkedLeads, error: linkedLeadsError } = await db
-            .from("leads")
-            .select("id,status")
-            .in("id", linkedLeadIds);
-          if (linkedLeadsError) console.warn("Linked lead statuses could not be loaded:", linkedLeadsError.message);
-          else (linkedLeads || []).forEach(row => linkedLeadStatusById.set(row.id, String(row.status || "").toLowerCase()));
+        const { data: linkedLeadRows, error: linkedLeadStatusError } =
+          await db.rpc("customer_get_my_lead_statuses");
+        if (linkedLeadStatusError) {
+          console.warn("Linked lead statuses could not be loaded:", linkedLeadStatusError.message);
+        } else {
+          (linkedLeadRows || []).forEach(row => linkedLeadStatusById.set(row.lead_id, {
+            status: String(row.lead_status || "").toLowerCase(),
+            purchasedAt: row.purchased_at || null,
+            companyName: row.contractor_company_name || null
+          }));
         }
 
         const { data: myReviewRows, error: myReviewsError } = await db
@@ -2899,10 +2900,11 @@ html.zelpx-maintenance-check body{visibility:hidden!important}
           // not the internal publishing workflow label.
           const hasBuyer = !!request.purchased_by;
           const rawStatus = String(request.status || "").toLowerCase();
-          const linkedLeadStatus = request.lead_id ? linkedLeadStatusById.get(request.lead_id) : "";
+          const linkedLeadInfo = request.lead_id ? linkedLeadStatusById.get(request.lead_id) : null;
+          const linkedLeadStatus = linkedLeadInfo?.status || "";
           const isPurchased = hasBuyer || rawStatus === "sold" || linkedLeadStatus === "sold";
           status.textContent = isPurchased
-            ? "Purchased"
+            ? "Sold"
             : (rawStatus === "published" ? "Available" : request.status);
 
           const address = document.createElement("p");
