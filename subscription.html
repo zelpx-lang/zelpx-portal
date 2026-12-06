@@ -13,7 +13,7 @@
 .hero{text-align:center;max-width:720px;margin:0 auto 30px}.eyebrow{display:inline-block;color:var(--orange-dark);background:#ffedd5;border-radius:999px;padding:7px 12px;font-size:11px;font-weight:850;letter-spacing:1px;text-transform:uppercase}.hero h1{font-size:clamp(30px,5vw,46px);line-height:1.08;margin:16px 0 12px;letter-spacing:-1.5px}.hero p{margin:0;color:var(--muted);font-size:16px;line-height:1.6}
 .section-title{font-size:17px;font-weight:800;margin:28px 0 14px}.plans{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}.plan{position:relative;text-align:left;background:var(--surface);border:1.5px solid var(--line);border-radius:18px;padding:20px;cursor:pointer;transition:.18s;min-height:180px;color:inherit;font:inherit}.plan:hover{border-color:#fdba74;transform:translateY(-2px)}.plan.selected{border:2px solid var(--orange);background:#fffaf5;box-shadow:0 8px 24px #f9731614;padding:19.5px}.plan .check{position:absolute;right:15px;top:15px;width:21px;height:21px;border:1.5px solid #d4d4d4;border-radius:50%;display:grid;place-items:center;color:white;font-size:12px}.plan.selected .check{background:var(--orange);border-color:var(--orange)}.plan-name{font-size:17px;font-weight:850;margin:0 0 9px}.plan-count{font-size:29px;font-weight:900;letter-spacing:-1px}.plan-count small{font-size:13px;letter-spacing:0;color:var(--muted);font-weight:650}.plan-desc{font-size:12px;color:var(--muted);line-height:1.5;margin-top:9px}.plan-price{display:flex;align-items:baseline;gap:6px;margin-top:13px;color:var(--orange-dark);font-weight:800}.plan-price .price-value{font-size:21px;letter-spacing:-.5px;min-width:64px;display:inline-block}.plan-price .price-term{font-size:10px;color:var(--muted);font-weight:650}
 .term-wrap{background:white;border:1px solid var(--line);border-radius:18px;padding:20px;margin-top:24px}.term-options{display:grid;grid-template-columns:1fr 1fr;gap:12px}.term{display:flex;align-items:center;gap:12px;border:1.5px solid var(--line);border-radius:14px;padding:16px;cursor:pointer}.term.selected{border-color:var(--orange);background:#fffaf5}.radio{width:19px;height:19px;border:1.5px solid #a3a3a3;border-radius:50%;flex:none;display:grid;place-items:center}.term.selected .radio{border:6px solid var(--orange)}.term strong{display:block;font-size:15px}.term span.note{display:block;color:var(--muted);font-size:12px;margin-top:4px}.term .tag{margin-left:auto;color:var(--green);font-size:11px;font-weight:850;background:#f0fdf4;padding:6px 8px;border-radius:999px}
-.summary{margin-top:20px;background:#171717;color:white;border-radius:18px;padding:22px;display:grid;grid-template-columns:1fr auto;gap:18px;align-items:center}.summary h3{margin:0 0 7px;font-size:17px}.summary p{margin:0;color:#d4d4d4;font-size:13px;line-height:1.5}.amount{text-align:right}.amount strong{display:block;font-size:20px;color:#fdba74}.amount span{display:block;font-size:11px;color:#a3a3a3;margin-top:5px}.checkout{grid-column:1/-1;border:0;border-radius:12px;padding:15px 18px;background:var(--orange);color:white;font-size:14px;font-weight:850;cursor:pointer}.checkout:disabled{background:#525252;color:#d4d4d4;cursor:not-allowed}.footnote{font-size:12px;color:var(--muted);line-height:1.6;margin:15px 2px 0}.footnote strong{color:#525252}.status{margin-top:14px;padding:12px 14px;border-radius:12px;background:#fff7ed;color:#9a3412;font-size:13px;line-height:1.5}.status:empty{display:none}.fine{margin-top:28px;text-align:center;color:#a3a3a3;font-size:11px}
+.summary{margin-top:20px;background:#171717;color:white;border-radius:18px;padding:22px;display:grid;grid-template-columns:1fr auto;gap:18px;align-items:center}.summary h3{margin:0 0 7px;font-size:17px}.summary p{margin:0;color:#d4d4d4;font-size:13px;line-height:1.5}.amount{text-align:right}.amount strong{display:block;font-size:20px;color:#fdba74}.amount span{display:block;font-size:11px;color:#a3a3a3;margin-top:5px}.checkout{grid-column:1/-1;border:0;border-radius:12px;padding:15px 18px;background:var(--orange);color:white;font-size:14px;font-weight:850;cursor:pointer}.checkout:disabled{background:#525252;color:#d4d4d4;cursor:not-allowed}.footnote{font-size:12px;color:var(--muted);line-height:1.6;margin:15px 2px 0}.footnote strong{color:#525252}.status{margin-top:14px;padding:12px 14px;border-radius:12px;background:#fff7ed;color:#9a3412;font-size:13px;line-height:1.5}.status:empty{display:none} #currentSubscriptionCard[hidden]{display:none!important}.fine{margin-top:28px;text-align:center;color:#a3a3a3;font-size:11px}
 @media(max-width:760px){.plans{grid-template-columns:repeat(2,minmax(0,1fr))}.shell{padding:20px 15px 40px}.top{margin-bottom:28px}.plan{padding:17px}.plan.selected{padding:16.5px}}
 @media(max-width:420px){.plans{gap:9px}.plan{padding:14px;min-height:168px}.plan.selected{padding:13.5px}.plan-count{font-size:25px}.term-wrap{padding:15px}.term-options{grid-template-columns:1fr}.summary{grid-template-columns:1fr}.amount{text-align:left}.checkout{grid-column:auto}}
 </style>
@@ -34,7 +34,12 @@
     <div class="term selected" role="button" tabindex="0" data-term="6" aria-pressed="true"><span class="radio"></span><div><strong>6 months</strong><span class="note">One payment for the full term</span></div></div>
     <div class="term" role="button" tabindex="0" data-term="12" aria-pressed="false"><span class="radio"></span><div><strong>12 months</strong><span class="note">One payment for the full term</span></div><span class="tag">Annual plan</span></div>
   </div></section>
-  <section class="summary" aria-live="polite"><div><h3 id="summary-title">Standard · 2 leads per day</h3><p id="summary-term">6-month subscription · One payment for the full term</p></div><div class="amount"><strong id="summary-price">Price to be set</strong><span id="summary-period">6 months</span></div><button id="checkoutBtn" class="checkout" type="button" disabled>Loading subscription prices…</button><button id="cancelSubscriptionBtn" class="checkout" type="button" style="display:none;background:#525252">Cancel automatic renewal</button></section>
+  <section id="currentSubscriptionCard" class="term-wrap" hidden aria-live="polite">
+    <div class="section-title" style="margin:0 0 12px">My Subscription</div>
+    <div id="currentSubscriptionDetails" style="font-size:14px;line-height:1.8"></div>
+    <button id="cancelSubscriptionBtn" class="checkout" type="button" style="display:none;background:#525252;margin-top:14px">Cancel automatic renewal</button>
+  </section>
+  <section class="summary" aria-live="polite"><div><h3 id="summary-title">Standard · 2 leads per day</h3><p id="summary-term">6-month subscription · One payment for the full term</p></div><div class="amount"><strong id="summary-price">Price to be set</strong><span id="summary-period">6 months</span></div><button id="checkoutBtn" class="checkout" type="button" disabled>Loading subscription prices…</button></section>
   <div id="statusMessage" class="status" role="status" aria-live="polite"></div>
   <p class="footnote"><strong>Important:</strong> The subscription sets your daily lead-purchase limit. Individual leads are still purchased separately using your ZELPX credit balance. The daily limit automatically returns to 1 lead per day after the paid term expires. Monthly subscriptions renew automatically until canceled. 6- and 12-month subscriptions are one-time payments and do not renew automatically.</p>
   <div class="fine">© ZELPX · Contractor Subscription Plans</div>
@@ -102,9 +107,25 @@
     document.getElementById("summary-price").textContent=Number.isInteger(cents)&&cents>0?money(cents):"Price to be set";
     document.getElementById("summary-period").textContent=selectedTerm===1?"Billed monthly":selectedTerm+" months";
     checkoutBtn.disabled=!session||!!subscriptionLock||!Number.isInteger(cents)||cents<100;
+    const currentCard=document.getElementById("currentSubscriptionCard");
+    const currentDetails=document.getElementById("currentSubscriptionDetails");
     const cancelBtn=document.getElementById("cancelSubscriptionBtn");
+    if(subscriptionLock){
+      currentCard.hidden=false;
+      const end=new Date(subscriptionLock.ends_at);
+      const start=new Date(subscriptionLock.starts_at);
+      const dateOptions={year:"numeric",month:"long",day:"numeric"};
+      const plan=names[subscriptionLock.plan_code]||String(subscriptionLock.plan_code||"").toUpperCase();
+      const price=Number.isInteger(subscriptionLock.amount_cents)?money(subscriptionLock.amount_cents):"—";
+      const renewal=subscriptionLock.duration_months===1
+        ? (subscriptionLock.cancel_at_period_end?"Canceled — access remains active until the paid period ends":"Renews monthly until canceled")
+        : "One-time payment — no automatic renewal";
+      currentDetails.innerHTML="<strong>"+plan+"</strong> · "+Number(subscriptionLock.leads_per_day||0)+" leads per day<br>Amount: "+price+"<br>Billing: "+renewal+"<br>Starts: "+(Number.isNaN(start.getTime())?"—":start.toLocaleDateString("en-US",dateOptions))+"<br>Valid through: "+(Number.isNaN(end.getTime())?"—":end.toLocaleDateString("en-US",dateOptions))+"<br>Status: "+String(subscriptionLock.status||"active").replace(/</g,"&lt;");
+    }else{
+      currentCard.hidden=true;
+      currentDetails.textContent="";
+    }
     cancelBtn.style.display=subscriptionLock?.duration_months===1 && subscriptionLock?.stripe_subscription_id && !subscriptionLock?.cancel_at_period_end ? "block":"none";
-    if(subscriptionLock?.cancel_at_period_end) cancelBtn.style.display="none";
     checkoutBtn.textContent=!session?"Sign in through Contractor Portal":(subscriptionLock?"Current subscription already paid":(!Number.isInteger(cents)||cents<100?"Price not configured yet":"Continue to secure Stripe checkout"));
   }
   async function load(){
