@@ -381,6 +381,10 @@ button:focus-visible,a:focus-visible,[role="button"]:focus-visible{outline:2px s
     #requestsList .request-details .request-actions .request-delete-button { margin:0; }
     #requestsList .request-details .customer-chat { margin-top:8px; padding:9px; border-radius:10px; }
     @media(max-width:600px) { #requestsList .request-summary { min-height:44px; padding:7px 8px; } #requestsList .request-details { padding:7px 8px 10px; } }
+    .customer-order-group { margin:14px 0 22px; padding:14px 15px 8px; border:1px solid var(--customer-line); border-radius:16px; background:#fffdfa; }
+    .customer-order-group-title { display:flex; align-items:center; justify-content:space-between; gap:10px; margin:0 0 8px; padding:0 2px 10px; border-bottom:1px solid var(--customer-line); font-size:16px; font-weight:800; }
+    .customer-order-count { display:inline-grid; place-items:center; min-width:25px; height:25px; padding:0 7px; border-radius:999px; background:#fff0e8; color:#b94717; font-size:12px; }
+    .customer-order-group[hidden] { display:none!important; }
     #requestsList > .request-card:last-child { border-bottom:0; }
     #requestsList .request-delete-button { min-height:36px; padding:7px 13px; font-size:12px; }
     #requestsList .customer-chat > button { min-height:40px; padding:8px 14px; font-size:13px; }
@@ -2964,6 +2968,13 @@ html.zelpx-maintenance-check body{visibility:hidden!important}
         }
 
         list.replaceChildren();
+        const soldSection = document.createElement("section");
+        soldSection.className = "customer-order-group";
+        soldSection.innerHTML = '<h3 class="customer-order-group-title">Sold Orders <span class="customer-order-count" id="soldOrderCount">0</span></h3><div id="soldOrdersList"></div>';
+        const unsoldSection = document.createElement("section");
+        unsoldSection.className = "customer-order-group";
+        unsoldSection.innerHTML = '<h3 class="customer-order-group-title">Not Sold Yet <span class="customer-order-count" id="unsoldOrderCount">0</span></h3><div id="unsoldOrdersList"></div>';
+        list.append(soldSection, unsoldSection);
 
         if (!data || data.length === 0) {
           const empty = document.createElement("p");
@@ -2995,6 +3006,7 @@ html.zelpx-maintenance-check body{visibility:hidden!important}
           const linkedLeadInfo = request.lead_id ? linkedLeadStatusById.get(request.lead_id) : null;
           const linkedLeadStatus = linkedLeadInfo?.status || "";
           const isPurchased = hasBuyer || rawStatus === "sold" || linkedLeadStatus === "sold";
+          card.dataset.isSold = isPurchased ? "1" : "0";
           status.textContent = isPurchased
             ? "Sold"
             : (rawStatus === "published" ? "Available" : request.status);
@@ -3369,7 +3381,7 @@ html.zelpx-maintenance-check body{visibility:hidden!important}
             summary.setAttribute("aria-expanded", String(opening));
             chevron.textContent = opening ? "−" : "＋";
           });
-          list.appendChild(card);
+          $(isPurchased ? "soldOrdersList" : "unsoldOrdersList").appendChild(card);
         });
         applyRequestFilters();
 
@@ -3468,8 +3480,15 @@ html.zelpx-maintenance-check body{visibility:hidden!important}
         const matchesStatus = !statusFilter || card.dataset.requestStatus.includes(statusFilter);
         const matchesUnread = !customerUnreadOnly || Number(card.dataset.unreadCount || 0) > 0;
         card.hidden = !(matchesService && matchesStatus && matchesUnread);
-        list.appendChild(card);
+        const target = card.dataset.isSold === "1" ? $("soldOrdersList") : $("unsoldOrdersList");
+        if (target) target.appendChild(card);
       });
+      const soldCards = cards.filter(card => card.dataset.isSold === "1");
+      const unsoldCards = cards.filter(card => card.dataset.isSold !== "1");
+      $("soldOrderCount").textContent = soldCards.length;
+      $("unsoldOrderCount").textContent = unsoldCards.length;
+      $("soldOrdersList").parentElement.hidden = soldCards.length === 0;
+      $("unsoldOrdersList").parentElement.hidden = unsoldCards.length === 0;
       const visibleCount = cards.filter(card => !card.hidden).length;
       const unreadFilterButton = $("customerUnreadFilter");
       if (unreadFilterButton) {
