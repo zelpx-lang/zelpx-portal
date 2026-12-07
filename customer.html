@@ -3053,6 +3053,15 @@ html.zelpx-maintenance-check body{visibility:hidden!important}
           if (reviewTargetsError) console.warn("Purchased contractor details unavailable:", reviewTargetsError.message);
           (reviewTargets || []).forEach(target => reviewTargetsByRequest.set(target.service_request_id, target));
         }
+        const purchasedContractorByRequest = new Map();
+        if (requestIdsForReviews.length) {
+          const { data: contractorDetails, error: contractorDetailsError } = await db.rpc(
+            "customer_get_purchased_contractor_details",
+            { p_request_ids: requestIdsForReviews }
+          );
+          if (contractorDetailsError) console.warn("Purchased contractor contact details unavailable:", contractorDetailsError.message);
+          (contractorDetails || []).forEach(item => purchasedContractorByRequest.set(item.service_request_id, item));
+        }
 
         const { data: myReviewRows, error: myReviewsError } = await db
           .from("contractor_reviews")
@@ -3182,6 +3191,33 @@ html.zelpx-maintenance-check body{visibility:hidden!important}
           summary.append(summaryText, unreadBell, chevron); card.appendChild(summary);
           const details = document.createElement("div"); details.className = "request-details hidden";
           details.append(address, description, date);
+
+          const purchasedContractor = purchasedContractorByRequest.get(request.id);
+          if (isPurchased && purchasedContractor) {
+            const contractorCard = document.createElement("section");
+            contractorCard.className = "request-card";
+            contractorCard.style.cssText = "margin:14px 0;padding:15px;border:1px solid #e7d5c7;border-radius:14px;background:#fff8f1";
+            const contractorHeading = document.createElement("strong");
+            contractorHeading.textContent = "Contractor Information";
+            contractorHeading.style.cssText = "display:block;font-size:18px;margin-bottom:10px;color:#a94f25";
+            contractorCard.appendChild(contractorHeading);
+            const addContractorField = (label, value) => {
+              const row = document.createElement("p");
+              row.style.margin = "7px 0";
+              const caption = document.createElement("strong");
+              caption.textContent = label + ": ";
+              row.append(caption, document.createTextNode(value || "Not provided"));
+              contractorCard.appendChild(row);
+            };
+            addContractorField("Company name", purchasedContractor.company_name);
+            addContractorField("Contractor name", purchasedContractor.contractor_name);
+            addContractorField("Phone", purchasedContractor.phone);
+            addContractorField("Email", purchasedContractor.email);
+            addContractorField("License number", purchasedContractor.license_number);
+            addContractorField("License state", purchasedContractor.license_state);
+            if (purchasedContractor.license_type) addContractorField("License type", purchasedContractor.license_type);
+            details.appendChild(contractorCard);
+          }
 
           if (request.customer_budget_choice) {
             const budgetChoice = document.createElement("p");
