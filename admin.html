@@ -2517,6 +2517,14 @@
       // This avoids customer-request RLS differences hiding valid submissions.
       const { data: requests, error } = await db.rpc("admin_list_service_requests");
       if (error) throw error;
+      const selectedContractorIds = [...new Set((requests || []).map(r => r.selected_contractor_id).filter(Boolean))];
+      let selectedContractorsById = {};
+      if (selectedContractorIds.length) {
+        const { data: selectedContractors, error: selectedContractorsError } = await db
+          .from("contractors").select("id,company_name").in("id", selectedContractorIds);
+        if (selectedContractorsError) console.warn("Selected contractor names could not be loaded:", selectedContractorsError.message);
+        else (selectedContractors || []).forEach(c => { selectedContractorsById[c.id] = c.company_name || "Contractor"; });
+      }
       refreshIncomingLeadBadge();
       // New leads contains only requests that have not been published for sale.
       // Once a request has a linked lead or published status, it belongs in Verified leads.
@@ -2593,8 +2601,11 @@
         const heading = document.createElement("div"); heading.className = "leadhead";
         const titleWrap = document.createElement("div");
         const title = document.createElement("h3");
-        title.textContent = isPackage ? "Multi-Service Home Project" : (request.service_type || "Home service request");
-        if (isPackage) title.style.cssText = "font-size:18px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;line-height:1.4;margin:0 0 8px;color:#58534b;";
+        const isFindContractorLead = request.source === "find_contractor" && !!request.selected_contractor_id;
+        title.textContent = isFindContractorLead
+          ? "Find Contractor lead"
+          : (isPackage ? "Multi-Service Home Project" : (request.service_type || "Home service request"));
+        if (isPackage || isFindContractorLead) title.style.cssText = "font-size:18px;font-weight:800;letter-spacing:.02em;line-height:1.4;margin:0 0 8px;color:#bd5b2c;";
         const meta = document.createElement("p"); meta.className = "muted";
         meta.textContent = "Submitted: " + (request.created_at ? new Date(request.created_at).toLocaleString() : "Unknown date");
         titleWrap.append(title, meta);
@@ -2605,6 +2616,13 @@
           packageBadge.className = "pill package-pill";
           packageBadge.textContent = "Package Lead";
           headingBadges.append(packageBadge);
+        }
+        if (isFindContractorLead) {
+          const sourceBadge = document.createElement("span");
+          sourceBadge.className = "pill";
+          sourceBadge.textContent = "From Find Contractors";
+          sourceBadge.style.cssText = "background:#fff0e5;color:#b9572a;border:1px solid #f1c9ad;font-weight:800;";
+          headingBadges.append(sourceBadge);
         }
         const status = document.createElement("span"); status.className = "pill";
         status.textContent = request.lead_id || request.status === "published" ? "Published" : (request.status || "Unknown");
@@ -2626,6 +2644,8 @@
           ["Phone", profile.phone || "Phone not provided"],
           ["Address", formattedAddress || "Address not provided"],
           ["Customer project budget", customerBudgetText],
+          ...(isFindContractorLead ? [["Selected contractor", selectedContractorsById[request.selected_contractor_id] || "Selected contractor"]] : []),
+          ["Lead source", isFindContractorLead ? "Find Contractors" : (request.source || "Customer request form")],
           ["Preferred time", request.preferred_time ? new Date(request.preferred_time).toLocaleString() : "Not specified"],
           ["Request ID", request.id]
         ];
