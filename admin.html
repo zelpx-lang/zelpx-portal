@@ -2897,9 +2897,9 @@
               if (!leadId) throw new Error("The server did not return a lead ID. Refresh and check the request status before trying again.");
               let emailDispatchNote = "";
               try {
-                const { data: emailDispatch, error: emailDispatchError } = await db.functions.invoke("dispatch-lead-email-notifications", { body: { limit: 10 } });
+                const { data: emailDispatch, error: emailDispatchError } = await db.functions.invoke("dispatch-lead-email-notifications", { body: { limit: 10, lead_id: leadId } });
                 if (emailDispatchError) throw emailDispatchError;
-                if (emailDispatch?.failed) emailDispatchNote = " Email delivery needs attention; check notification delivery status.";
+                if (emailDispatch?.failed || !Number(emailDispatch?.sent || 0)) emailDispatchNote = " Email delivery could not be confirmed; check the contractor email and notification delivery status.";
               } catch (emailDispatchError) {
                 console.warn("Lead was published, but the contractor email notification could not be dispatched:", emailDispatchError?.message || emailDispatchError);
                 emailDispatchNote = " Email notification could not be confirmed; check notification delivery status.";
