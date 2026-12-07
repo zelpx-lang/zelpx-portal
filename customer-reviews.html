@@ -276,8 +276,6 @@ button{height:46px;border:0;border-radius:9px;background:var(--navy);color:#fff;
 </section>
 
 <script>
-const contractors = [];
-
 const serviceCatalog = {
  "Tile Installer":["Floor tile installation","Bathroom tile installation","Shower walls & surrounds","Kitchen backsplash","Wall tile installation","Tile replacement","Tile repair","Grout & regrouting","Natural stone tile","Mosaic tile installation"],
  "Electrician":["Electrical repairs","Outlet & switch installation","Lighting installation","Ceiling fan installation","Electrical panel upgrades","New wiring & rewiring","Circuit breaker replacement","Electrical troubleshooting","EV charger installation","Smoke detector installation"],
@@ -327,156 +325,79 @@ const serviceCatalog = {
  "Moving Service":["Local moving","Loading & unloading","Packing assistance"]
 };
 
-const results = document.getElementById("results");
-const count = document.getElementById("count");
-const form = document.getElementById("searchForm");
-const serviceSelect = document.getElementById("service");
-const zipInput = document.getElementById("zip");
-const professionSearch = document.getElementById("professionSearch");
-const professionCatalog = document.getElementById("professionCatalog");
-Array.from(serviceSelect.options).filter(option => option.value && option.value !== "all").forEach(option => {
-  const item = document.createElement("option"); item.value = option.value; professionCatalog.appendChild(item);
+const db = window.supabase.createClient("https://zsrnjkndgbchfxibxiyd.supabase.co", "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inp z c mpr".replace(/ /g,""));
+const results=document.getElementById("results"), count=document.getElementById("count");
+const form=document.getElementById("searchForm"), serviceSelect=document.getElementById("service");
+const zipInput=document.getElementById("zip"), professionSearch=document.getElementById("professionSearch");
+const professionCatalog=document.getElementById("professionCatalog");
+Array.from(serviceSelect.options).filter(o=>o.value&&o.value!=="all").forEach(o=>{const x=document.createElement("option");x.value=o.value;professionCatalog.appendChild(x);});
+const listMain=document.querySelector("body > main"), profilePage=document.getElementById("profilePage");
+let contractors=[], activeContractor=null;
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function contractorService(c){return (c.services&&c.services[0])||"Home Services";}
+function contractorLocation(c){return [c.city,c.state,c.zip_code].filter(Boolean).join(", ")||"Service area available";}
+function render(list){
+ count.textContent=`${list.length} contractor${list.length===1?"":"s"}`;
+ if(!list.length){results.innerHTML='<div class="empty">No verified contractors found. Try another profession or ZIP code.</div>';return;}
+ results.innerHTML=list.map(c=>`<a class="master master-link" href="#profile" data-contractor-id="${esc(c.contractor_id)}">
+ <div class="avatar">${esc((c.company_name||"Z").split(/\\s+/).map(x=>x[0]).slice(0,2).join(""))}</div>
+ <div class="details"><div class="name">${esc(c.company_name||"ZELPX Contractor")}</div>
+ <div class="profession">${esc((c.services||[]).join(", ")||"Verified Contractor")}</div>
+ <div class="meta">${esc(contractorLocation(c))}<br><span style="color:#c58b00;font-weight:700">★ ${Number(c.average_rating||0).toFixed(1)}</span> · ${Number(c.review_count||0)} reviews</div></div><span class="view">View profile ›</span></a>`).join("");
+}
+async function loadContractors(){
+ const zip=zipInput.value.trim(), service=serviceSelect.value==="all"?"":serviceSelect.value;
+ if(zip&&!/^\\d{5}$/.test(zip)){zipInput.setCustomValidity("Enter a valid 5-digit ZIP code.");zipInput.reportValidity();return;}
+ zipInput.setCustomValidity(""); results.innerHTML='<div class="empty">Loading verified contractors…</div>';
+ const {data,error}=await db.rpc("search_public_contractors",{p_zip:zip||null,p_service:service||null});
+ if(error){results.innerHTML='<div class="empty">Contractors could not be loaded. Please try again.</div>';console.error(error);return;}
+ contractors=Array.isArray(data)?data:[];
+ const term=professionSearch.value.trim().toLowerCase();
+ render(term?contractors.filter(c=>(c.services||[]).some(x=>x.toLowerCase().includes(term))):contractors);
+}
+function closeProfile(){profilePage.hidden=true;listMain.hidden=false;document.querySelector("body > header").hidden=false;document.title="ZELPX | Find Contractors";document.getElementById("estimateMessage").hidden=true;window.scrollTo(0,0);}
+results.addEventListener("click",async e=>{const link=e.target.closest("[data-contractor-id]");if(!link)return;e.preventDefault();await openProfile(link.dataset.contractorId);window.scrollTo(0,0);});
+document.querySelectorAll("[data-profile-back]").forEach(link=>link.addEventListener("click",e=>{e.preventDefault();closeProfile();}));
+async function openProfile(id){
+ const c=contractors.find(x=>x.contractor_id===id);if(!c)return;activeContractor=c;
+ listMain.hidden=true;document.querySelector("body > header").hidden=true;profilePage.hidden=false;
+ document.title="ZELPX | "+(c.company_name||"Contractor");
+ document.getElementById("profileName").textContent=c.company_name||"ZELPX Contractor";
+ const service=(c.services||[]).join(", ")||"Verified Contractor";
+ document.getElementById("profileProfession").textContent=service;
+ document.getElementById("profileCrumb").textContent=service;
+ document.getElementById("profileInitials").textContent=(c.company_name||"Z").split(/\\s+/).map(x=>x[0]).slice(0,2).join("");
+ const score=Number(c.average_rating||0).toFixed(1), reviews=Number(c.review_count||0);
+ document.getElementById("profileRating").textContent=`★ ${score} · ${reviews} reviews`;
+ document.getElementById("profileLocation").textContent=contractorLocation(c);
+ document.getElementById("profileServicesTitle").textContent="Services";
+ document.getElementById("profileReviewScore").textContent=score+" ★";
+ const services=(c.services||[]);document.getElementById("profileServices").innerHTML=services.map(x=>`<div class="profile-service"><span class="profile-check">✓</span>${esc(x)}</div>`).join("")||'<div>Verified services</div>';
+ const estimateServices=services.length?services:["Home improvement service"];
+ document.getElementById("estimateWorkChoices").innerHTML=estimateServices.map(x=>`<label class="estimate-check"><input type="checkbox" value="${esc(x)}"><span>${esc(x)}</span></label>`).join("");
+ document.getElementById("estimateZip").value=c.zip_code||"";
+ document.getElementById("reviewsOverlayScore").textContent=score+" ★";
+ document.getElementById("reviewsOverlayContent").innerHTML='<p>Loading approved customer reviews…</p>';
+ const {data:reviewRows,error}=await db.from("contractor_reviews").select("rating,review_text,created_at").eq("contractor_id",c.contractor_id).eq("status","approved").order("created_at",{ascending:false});
+ const content=document.getElementById("reviewsOverlayContent");
+ if(error){content.textContent="Reviews are temporarily unavailable.";return;}
+ if(!reviewRows?.length){content.innerHTML='<p class="profile-comments">No customer reviews yet. Be the first customer to share your experience after a purchased project.</p>';return;}
+ content.innerHTML='<div class="profile-comments">'+reviewRows.map(r=>`<div class="profile-comment"><strong>Verified customer</strong><span class="profile-comment-stars">${"★".repeat(Number(r.rating))}${"☆".repeat(5-Number(r.rating))}</span><br>${esc(r.review_text)}</div>`).join("")+'</div>';
+}
+function limitEstimateChecks(containerId){const container=document.getElementById(containerId);container.addEventListener("change",event=>{const checked=container.querySelectorAll('input[type="checkbox"]:checked');if(checked.length>6){event.target.checked=false;const m=document.getElementById("estimateMessage");m.textContent="Please choose no more than 6 options.";m.hidden=false;}else document.getElementById("estimateMessage").hidden=true;});}
+limitEstimateChecks("estimateWorkChoices");limitEstimateChecks("estimatePresetChoices");
+document.getElementById("profileEstimate").addEventListener("submit",function(e){e.preventDefault();if(!this.reportValidity())return;
+ const selectedServices=Array.from(document.querySelectorAll("#estimateWorkChoices input:checked")).map(x=>x.value.trim()).filter(Boolean);
+ const selectedDetails=Array.from(document.querySelectorAll("#estimatePresetChoices input:checked")).map(x=>x.value.trim()).filter(Boolean);
+ if(!selectedServices.length){const m=document.getElementById("estimateMessage");m.textContent="Please select at least 1 service to continue to your customer account.";m.hidden=false;return;}
+ const params=new URLSearchParams();params.set("service",contractorService(activeContractor));params.set("source","sphere");params.set("services",selectedServices.join("|"));params.set("contractor_id",activeContractor.contractor_id);if(selectedDetails.length)params.set("project_details",selectedDetails.join(" | "));
+ window.location.href="/customer?"+params.toString()+"#requestForm";
 });
-const listMain = document.querySelector("body > main");
-const profilePage = document.getElementById("profilePage");
+form.addEventListener("submit",e=>{e.preventDefault();loadContractors();});
+serviceSelect.addEventListener("change",loadContractors);zipInput.addEventListener("change",loadContractors);
+professionSearch.addEventListener("input",()=>{const term=professionSearch.value.trim().toLowerCase();render(term?contractors.filter(c=>(c.services||[]).some(x=>x.toLowerCase().includes(term))):contractors);});
+loadContractors();
 
-function render(list) {
-  count.textContent = `${list.length} contractor${list.length === 1 ? "" : "s"}`;
-  if (!list.length) {
-    results.innerHTML = '<div class="empty">No contractors found for these filters. Try another profession or ZIP code.</div>';
-    return;
-  }
-  results.innerHTML = list.map(c => {
-    const id = contractors.indexOf(c);
-    return `<a class="master master-link" href="#profile" data-contractor-id="${id}">
-      <div class="avatar">${c.name.split(" ").map(part => part[0]).slice(0,2).join("")}</div>
-      <div class="details">
-        <div class="name">${c.name}</div>
-        <div class="profession">${c.service}</div>
-        <div class="meta">${c.detail} · ZIP ${c.zip}<br><span style="color:#c58b00;font-weight:700">★ ${c.rating}</span> · ${c.reviews} reviews</div>
-      </div><span class="view">View profile ›</span>
-    </a>`;
-  }).join("");
-}
-
-
-
-function closeProfile() {
-  profilePage.hidden = true;
-  listMain.hidden = false;
-  document.querySelector("body > header").hidden = false;
-  document.title = "ZELPX | Find Contractors";
-  document.getElementById("estimateMessage").hidden = true;
-  window.scrollTo(0, 0);
-}
-
-results.addEventListener("click", function(event) {
-  const link = event.target.closest("[data-contractor-id]");
-  if (!link) return;
-  event.preventDefault();
-  openProfile(link.dataset.contractorId);
-  window.scrollTo(0, 0);
-});
-
-document.querySelectorAll("[data-profile-back]").forEach(link => {
-  link.addEventListener("click", function(event) {
-    event.preventDefault();
-    closeProfile();
-  });
-});
-
-function filterContractors() {
-  const service = serviceSelect.value;
-  const zip = zipInput.value.trim();
-  const profession = professionSearch.value.trim().toLowerCase();
-  if (zip && !/^\d{5}$/.test(zip)) {
-    zipInput.setCustomValidity("Enter a valid 5-digit ZIP code.");
-    zipInput.reportValidity();
-    return;
-  }
-  zipInput.setCustomValidity("");
-  const matches = contractors.filter(c =>
-    (service === "all" || c.service === service) &&
-    (!profession || c.service.toLowerCase().includes(profession)) &&
-    (!zip || c.zip === zip)
-  );
-  render(matches);
-}
-form.addEventListener("submit", function(event) { event.preventDefault(); filterContractors(); });
-serviceSelect.addEventListener("change", filterContractors);
-zipInput.addEventListener("input", function() { if (this.value.length === 5 || this.value.length === 0) filterContractors(); });
-professionSearch.addEventListener("input", filterContractors);
-
-function openProfile(id) {
-  const c = contractors[Number(id)];
-  if (!c) return;
-  listMain.hidden = true;
-  document.querySelector("body > header").hidden = true;
-  profilePage.hidden = false;
-  document.title = `ZELPX | ${c.service}`;
-  document.getElementById("profileName").textContent = c.name;
-  document.getElementById("profileProfession").textContent = c.service;
-  document.getElementById("profileCrumb").textContent = c.service;
-  document.getElementById("profileInitials").textContent = c.name.split(" ").map(part=>part[0]).slice(0,2).join("");
-  document.getElementById("profileRating").textContent = `★ ${c.rating} · ${c.reviews} reviews`;
-  document.getElementById("profileLocation").textContent = `ZIP Code ${c.zip}`;
-  document.getElementById("profileServicesTitle").textContent = `${c.service} Services`;
-  document.getElementById("profileReviewScore").textContent = `${c.rating} ★`;
-  const services = serviceCatalog[c.service] || [c.detail];
-  document.getElementById("profileServices").innerHTML = services.map(x=>`<div class="profile-service"><span class="profile-check">✓</span>${x}</div>`).join("");
-  document.getElementById("estimateWorkChoices").innerHTML = services.map((service,index) => `<label class="estimate-check"><input type="checkbox" value="${service.replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;")}"><span>${service.replace(/&/g,"&amp;").replace(/</g,"&lt;")}</span></label>`).join("");
-  document.getElementById("estimateZip").value = "";
-  document.getElementById("reviewsOverlayScore").textContent = `${c.rating} ★`;
-  document.getElementById("reviewsOverlayContent").innerHTML = `
-    <div class="profile-comments">
-      <div class="profile-comment"><strong>Sample customer review</strong><span class="profile-comment-stars">★★★★★</span><br>Great communication and professional service. Work was completed as expected.</div>
-      <div class="profile-comment"><strong>Sample customer review</strong><span class="profile-comment-stars">★★★★★</span><br>Very helpful, arrived on time, and did a quality job.</div>
-      <div style="font-size:11px;color:#888">Demo comments only — real reviews must be loaded from ZELPX.</div>
-    </div>`;
-}
-
-function limitEstimateChecks(containerId) {
-  const container = document.getElementById(containerId);
-  container.addEventListener("change", event => {
-    const checked = container.querySelectorAll('input[type="checkbox"]:checked');
-    if (checked.length > 6) {
-      event.target.checked = false;
-      document.getElementById("estimateMessage").textContent = "Please choose no more than 6 options.";
-      document.getElementById("estimateMessage").hidden = false;
-    } else {
-      document.getElementById("estimateMessage").hidden = true;
-    }
-  });
-}
-limitEstimateChecks("estimateWorkChoices");
-limitEstimateChecks("estimatePresetChoices");
-document.getElementById("profileEstimate").addEventListener("submit",function(e){
-  e.preventDefault();
-  if(!this.reportValidity()) return;
-
-  const selectedServices = Array.from(document.querySelectorAll("#estimateWorkChoices input:checked"))
-    .map(input => input.value.trim()).filter(Boolean);
-  const selectedDetails = Array.from(document.querySelectorAll("#estimatePresetChoices input:checked"))
-    .map(input => input.value.trim()).filter(Boolean);
-
-  if (selectedServices.length < 1) {
-    document.getElementById("estimateMessage").textContent =
-      "Please select at least 1 service to continue to your customer account.";
-    document.getElementById("estimateMessage").hidden = false;
-    return;
-  }
-
-  const params = new URLSearchParams();
-  params.set("service", document.getElementById("profileProfession").textContent.trim());
-  params.set("source", "sphere");
-  params.set("services", selectedServices.join("|"));
-  if (selectedDetails.length) params.set("project_details", selectedDetails.join(" | "));
-
-  window.location.href = "/customer?" + params.toString() + "#requestForm";
-});
-const params = new URLSearchParams(location.search);
-if (params.has("contractor")) openProfile(params.get("contractor"));
-else render(contractors);
 </script>
 </body>
 </html>
