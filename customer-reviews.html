@@ -19,6 +19,12 @@ h1{font-size:28px;margin:0 0 7px}
 .search{background:#fff;border:1px solid var(--line);border-radius:15px;padding:18px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:12px;align-items:end}
 label{display:block;font-size:13px;font-weight:700;margin-bottom:7px}
 select,input{height:46px;width:100%;border:1px solid #d8d8d8;border-radius:9px;padding:0 12px;background:#fff;font-size:15px;color:#222}
+.profession-search-field{min-width:0;display:flex;flex-direction:column;align-self:stretch}
+.profession-suggestions{position:static;display:grid;gap:0;margin-top:6px;max-height:220px;overflow-y:auto;border:1px solid #e5e5e5;border-radius:10px;background:#fff;box-shadow:0 5px 16px #00000012;z-index:1}
+.profession-suggestions[hidden]{display:none}
+.profession-suggestion{height:auto;min-height:42px;width:100%;padding:10px 12px;border:0;border-bottom:1px solid #eee;border-radius:0;background:#fff;color:#292929;text-align:left;font-size:14px;font-weight:500}
+.profession-suggestion:last-child{border-bottom:0}
+.profession-suggestion:active{background:#fff2e9;color:#b84f12}
 button{height:46px;border:0;border-radius:9px;background:var(--navy);color:#fff;padding:0 20px;font-size:15px;font-weight:700;cursor:pointer}
 .results-title{font-size:19px;margin:24px 0 10px}
 .list{display:grid;gap:10px}
@@ -183,7 +189,7 @@ button{height:46px;border:0;border-radius:9px;background:var(--navy);color:#fff;
   <select id="service" class="native-service-select" aria-hidden="true" tabindex="-1">
     <option value="all">All Services</option>
   </select>
-  <div><label for="professionSearch">Search profession catalog</label><input id="professionSearch" type="search" list="professionCatalog" placeholder="Type a profession..." autocomplete="off"><datalist id="professionCatalog"></datalist></div>
+  <div class="profession-search-field"><label for="professionSearch">Search profession catalog</label><input id="professionSearch" type="search" placeholder="Type a profession..." autocomplete="off"><div id="professionSuggestions" class="profession-suggestions" hidden></div></div>
   <div><label for="zip">ZIP Code</label><input id="zip" type="text" inputmode="numeric" maxlength="5" pattern="[0-9]{5}" placeholder="Enter ZIP code (optional)"></div>
   <button type="submit">Search</button>
 </form>
@@ -283,7 +289,8 @@ const db = window.supabase.createClient("https://zsrnjkndgbchfxibxiyd.supabase.c
 const results=document.getElementById("results"), count=document.getElementById("count");
 const form=document.getElementById("searchForm"), serviceSelect=document.getElementById("service");
 const zipInput=document.getElementById("zip"), professionSearch=document.getElementById("professionSearch");
-const professionCatalog=document.getElementById("professionCatalog");
+const professionSuggestions=document.getElementById("professionSuggestions");
+const professionNames=[];
 function openProfessionPicker(){
  const select=document.getElementById("service");
  const backdrop=document.createElement("div");backdrop.className="profession-picker-backdrop";
@@ -348,9 +355,7 @@ async function loadProfessionCatalog(){
       option.value=name;
       option.textContent=name;
       group.appendChild(option);
-      const suggestion=document.createElement("option");
-      suggestion.value=name;
-      professionCatalog.appendChild(suggestion);
+      professionNames.push(name);
     });
     serviceSelect.appendChild(group);
   }
@@ -473,7 +478,23 @@ async function openProfile(id){
 
 form.addEventListener("submit",e=>{e.preventDefault();loadContractors();});
 serviceSelect.addEventListener("change",loadContractors);zipInput.addEventListener("change",loadContractors);
-professionSearch.addEventListener("input",()=>{const term=professionSearch.value.trim().toLowerCase();render(term?contractors.filter(c=>(c.services||[]).some(x=>x.toLowerCase().includes(term))):contractors);});
+function hideProfessionSuggestions(){professionSuggestions.hidden=true;professionSuggestions.replaceChildren();}
+function showProfessionSuggestions(){
+ const term=professionSearch.value.trim().toLowerCase();
+ professionSuggestions.replaceChildren();
+ if(!term){hideProfessionSuggestions();return;}
+ const matches=professionNames.filter(name=>name.toLowerCase().includes(term)).slice(0,10);
+ if(!matches.length){hideProfessionSuggestions();return;}
+ matches.forEach(name=>{
+  const option=document.createElement("button");option.type="button";option.className="profession-suggestion";option.textContent=name;
+  option.addEventListener("click",()=>{professionSearch.value=name;serviceSelect.value=name;hideProfessionSuggestions();loadContractors();});
+  professionSuggestions.appendChild(option);
+ });
+ professionSuggestions.hidden=false;
+}
+professionSearch.addEventListener("input",()=>{const term=professionSearch.value.trim().toLowerCase();render(term?contractors.filter(c=>(c.services||[]).some(x=>x.toLowerCase().includes(term))):contractors);showProfessionSuggestions();});
+professionSearch.addEventListener("focus",showProfessionSuggestions);
+document.addEventListener("click",e=>{if(!e.target.closest(".profession-search-field"))hideProfessionSuggestions();});
 loadProfessionCatalog().then(loadContractors);
 
 </script>
