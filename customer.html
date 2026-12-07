@@ -2916,6 +2916,14 @@ html.zelpx-maintenance-check body{visibility:hidden!important}
           }));
         }
 
+        const requestIdsForReviews = (data || []).map(item => item.id).filter(Boolean);
+        const reviewTargetsByRequest = new Map();
+        if (requestIdsForReviews.length) {
+          const { data: reviewTargets, error: reviewTargetsError } = await db.rpc("customer_get_review_targets", { p_request_ids: requestIdsForReviews });
+          if (reviewTargetsError) console.warn("Purchased contractor details unavailable:", reviewTargetsError.message);
+          (reviewTargets || []).forEach(target => reviewTargetsByRequest.set(target.service_request_id, target));
+        }
+
         const { data: myReviewRows, error: myReviewsError } = await db
           .from("contractor_reviews")
           .select("id,service_request_id,rating,review_text,status")
@@ -3184,7 +3192,8 @@ html.zelpx-maintenance-check body{visibility:hidden!important}
           }
           details.appendChild(actions);
 
-          if (request.purchased_by) {
+          if (reviewTargetsByRequest.has(request.id)) {
+            const reviewTarget = reviewTargetsByRequest.get(request.id);
             const existingReview = reviewsByRequest.get(request.id);
             const reviewBox = document.createElement("section");
             reviewBox.style.cssText = "margin:14px 0;padding:14px;border:1px solid #f0d7c8;border-radius:16px;background:#fff8f3";
@@ -3203,7 +3212,7 @@ html.zelpx-maintenance-check body{visibility:hidden!important}
               reviewStars.style.cssText = "color:#e9a400;font-weight:800";
               reviewBox.append(reviewHeading, reviewHint, reviewStars);
             } else {
-              reviewHint.textContent = "Choose a star rating and a ready-made review. Your review will be checked before it appears publicly.";
+              reviewHint.textContent = "Rate " + (reviewTarget.company_name || "your contractor") + " and leave a comment. Your review will be checked before it appears publicly.";
               const ratingLabel = document.createElement("label");
               ratingLabel.textContent = "Your rating";
               ratingLabel.style.cssText = "display:block;margin:10px 0 5px;font-weight:700";
@@ -3214,10 +3223,12 @@ html.zelpx-maintenance-check body{visibility:hidden!important}
               const textLabel = document.createElement("label");
               textLabel.textContent = "Choose your review";
               textLabel.style.cssText = "display:block;margin:10px 0 5px;font-weight:700";
-              const textSelect = document.createElement("select");
-              textSelect.setAttribute("aria-label","Choose a review");
-              textSelect.innerHTML = '<option value="Excellent work! Very professional and reliable.">Excellent work! Very professional and reliable.</option><option value="Great experience. The contractor was on time and friendly.">Great experience. The contractor was on time and friendly.</option><option value="High-quality work. Everything was completed as expected.">High-quality work. Everything was completed as expected.</option><option value="Very satisfied with the service. Highly recommended!">Very satisfied with the service. Highly recommended!</option><option value="Good communication and excellent customer service.">Good communication and excellent customer service.</option><option value="The work was completed on time and within budget.">The work was completed on time and within budget.</option><option value="Professional, courteous, and easy to work with.">Professional, courteous, and easy to work with.</option><option value="Great attention to detail. I would hire again.">Great attention to detail. I would hire again.</option><option value="Everything went smoothly from start to finish.">Everything went smoothly from start to finish.</option><option value="Satisfied with the overall experience.">Satisfied with the overall experience.</option>';
-              textSelect.style.cssText = ratingSelect.style.cssText;
+              const textSelect = document.createElement("textarea");
+              textSelect.setAttribute("aria-label","Write your review");
+              textSelect.placeholder = "Write your comments about the contractor…";
+              textSelect.maxLength = 2000;
+              textSelect.required = true;
+              textSelect.style.cssText = "width:100%;min-height:110px;padding:12px;border:1px solid #ead3c5;border-radius:10px;background:#fff;font:inherit";
               const submitReview = document.createElement("button");
               submitReview.type = "button";
               submitReview.textContent = "Submit review";
@@ -3229,9 +3240,9 @@ html.zelpx-maintenance-check body{visibility:hidden!important}
                   const {error:reviewError} = await db.from("contractor_reviews").insert({
                     service_request_id:request.id,
                     customer_id:session.user.id,
-                    contractor_id:request.purchased_by,
+                    contractor_id:reviewTarget.contractor_id,
                     rating:Number(ratingSelect.value),
-                    review_text:textSelect.value
+                    review_text:textSelect.value.trim()
                   });
                   if (reviewError) throw reviewError;
                   await loadRequests();
