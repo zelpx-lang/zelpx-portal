@@ -494,13 +494,20 @@ function showProfessionSuggestions(){
  professionSuggestions.hidden=false;
 }
 function liftProfessionSearchIntoView(){
- if(window.matchMedia("(max-width:600px)").matches){
-  const field=document.querySelector(".profession-search-field");
-  [180,420].forEach(delay=>window.setTimeout(()=>{
-   if(!field||!professionSearch.matches(":focus"))return;
-   const top=field.getBoundingClientRect().top;
-   if(top<24||top>window.innerHeight*.45)window.scrollBy({top:top-18,behavior:"smooth"});
-  },delay));
+ if(!window.matchMedia("(max-width:600px)").matches)return;
+ const field=document.querySelector(".profession-search-field");
+ const moveField=()=>{
+  if(!field||!professionSearch.matches(":focus"))return;
+  const rect=field.getBoundingClientRect();
+  const targetTop=22;
+  const delta=rect.top-targetTop;
+  if(Math.abs(delta)>8)window.scrollTo({top:Math.max(0,window.scrollY+delta),behavior:"smooth"});
+ };
+ [80,220,450,750].forEach(delay=>window.setTimeout(moveField,delay));
+ if(window.visualViewport&&!professionSearch.dataset.viewportScrollBound){
+  professionSearch.dataset.viewportScrollBound="1";
+  window.visualViewport.addEventListener("resize",()=>{if(professionSearch.matches(":focus"))setTimeout(moveField,80);});
+  window.visualViewport.addEventListener("scroll",()=>{if(professionSearch.matches(":focus"))setTimeout(moveField,80);});
  }
 }
 professionSearch.addEventListener("input",()=>{const term=professionSearch.value.trim().toLowerCase();render(term?contractors.filter(c=>(c.services||[]).some(x=>x.toLowerCase().includes(term))):contractors);showProfessionSuggestions();liftProfessionSearchIntoView();});
