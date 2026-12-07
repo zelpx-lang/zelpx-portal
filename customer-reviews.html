@@ -146,62 +146,6 @@ button{height:46px;border:0;border-radius:9px;background:var(--navy);color:#fff;
   <div><label for="service">Service / Profession</label>
     <select id="service">
       <option value="all">All Services</option>
-      <optgroup label="Interior &amp; Flooring">
-        <option value="Tile Installer">Tile Installer</option>
-        <option value="Flooring Installer">Flooring Installer</option>
-        <option value="Carpet Installer">Carpet Installer</option>
-        <option value="Hardwood Floor Specialist">Hardwood Floor Specialist</option>
-        <option value="Laminate &amp; Vinyl Installer">Laminate &amp; Vinyl Installer</option>
-        <option value="Cabinet Installer">Cabinet Installer</option>
-        <option value="Countertop Installer">Countertop Installer</option>
-        <option value="Drywall Contractor">Drywall Contractor</option>
-        <option value="Painter">Painter</option>
-        <option value="Wallpaper Installer">Wallpaper Installer</option>
-        <option value="Interior Remodeling Contractor">Interior Remodeling Contractor</option>
-      </optgroup>
-      <optgroup label="Plumbing, Electrical &amp; HVAC">
-        <option value="Plumber">Plumber</option>
-        <option value="Electrician">Electrician</option>
-        <option value="HVAC Technician">HVAC Technician</option>
-        <option value="AC Installation &amp; Repair">AC Installation &amp; Repair</option>
-        <option value="Heating System Technician">Heating System Technician</option>
-        <option value="Water Heater Installer">Water Heater Installer</option>
-        <option value="Drain &amp; Sewer Specialist">Drain &amp; Sewer Specialist</option>
-        <option value="Appliance Repair Technician">Appliance Repair Technician</option>
-      </optgroup>
-      <optgroup label="Bathroom, Kitchen &amp; Remodeling">
-        <option value="Bathroom Remodeler">Bathroom Remodeler</option>
-        <option value="Kitchen Remodeler">Kitchen Remodeler</option>
-        <option value="Shower &amp; Tub Installer">Shower &amp; Tub Installer</option>
-        <option value="Window &amp; Door Installer">Window &amp; Door Installer</option>
-        <option value="Roofing Contractor">Roofing Contractor</option>
-        <option value="Siding Contractor">Siding Contractor</option>
-        <option value="Gutter Installer">Gutter Installer</option>
-        <option value="Insulation Contractor">Insulation Contractor</option>
-      </optgroup>
-      <optgroup label="Home Repair &amp; Outdoor">
-        <option value="Handyman">Handyman</option>
-        <option value="General Contractor">General Contractor</option>
-        <option value="Carpenter">Carpenter</option>
-        <option value="Fence Installer">Fence Installer</option>
-        <option value="Deck Builder">Deck Builder</option>
-        <option value="Concrete Contractor">Concrete Contractor</option>
-        <option value="Masonry Contractor">Masonry Contractor</option>
-        <option value="Landscaper">Landscaper</option>
-        <option value="Tree Service">Tree Service</option>
-        <option value="Garage Door Technician">Garage Door Technician</option>
-        <option value="Pressure Washing">Pressure Washing</option>
-        <option value="Pest Control Technician">Pest Control Technician</option>
-      </optgroup>
-      <optgroup label="Cleaning &amp; Moving">
-        <option value="House Cleaner">House Cleaner</option>
-        <option value="Deep Cleaning Service">Deep Cleaning Service</option>
-        <option value="Carpet &amp; Upholstery Cleaner">Carpet &amp; Upholstery Cleaner</option>
-        <option value="Window Cleaner">Window Cleaner</option>
-        <option value="Move-In / Move-Out Cleaner">Move-In / Move-Out Cleaner</option>
-        <option value="Junk Removal">Junk Removal</option>
-        <option value="Moving Service">Moving Service</option>
-      </optgroup>
     </select>
   </div>
   <div><label for="professionSearch">Search profession catalog</label><input id="professionSearch" type="search" list="professionCatalog" placeholder="Type a profession..." autocomplete="off"><datalist id="professionCatalog"></datalist></div>
@@ -334,7 +278,38 @@ const results=document.getElementById("results"), count=document.getElementById(
 const form=document.getElementById("searchForm"), serviceSelect=document.getElementById("service");
 const zipInput=document.getElementById("zip"), professionSearch=document.getElementById("professionSearch");
 const professionCatalog=document.getElementById("professionCatalog");
-Array.from(serviceSelect.options).filter(o=>o.value&&o.value!=="all").forEach(o=>{const x=document.createElement("option");x.value=o.value;professionCatalog.appendChild(x);});
+async function loadProfessionCatalog(){
+  const {data,error}=await db.from("zelpx_professions")
+    .select("id,profession_name,category_name")
+    .eq("is_active",true)
+    .order("category_name")
+    .order("profession_name")
+    .limit(5000);
+  if(error){console.error("Could not load the ZELPX profession catalog:",error);return;}
+  const rows=Array.isArray(data)?data:[];
+  const groups=new Map();
+  rows.forEach(row=>{
+    const name=String(row.profession_name||"").trim();
+    if(!name)return;
+    const category=String(row.category_name||"Other Professions").trim()||"Other Professions";
+    if(!groups.has(category))groups.set(category,[]);
+    groups.get(category).push(name);
+  });
+  for(const [category,names] of groups){
+    const group=document.createElement("optgroup");
+    group.label=category;
+    names.forEach(name=>{
+      const option=document.createElement("option");
+      option.value=name;
+      option.textContent=name;
+      group.appendChild(option);
+      const suggestion=document.createElement("option");
+      suggestion.value=name;
+      professionCatalog.appendChild(suggestion);
+    });
+    serviceSelect.appendChild(group);
+  }
+}
 const listMain=document.querySelector("body > main"), profilePage=document.getElementById("profilePage");
 let contractors=[], activeContractor=null;
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -355,7 +330,7 @@ function render(list){
  <div class="meta">${esc(contractorLocation(c))}<br><span style="color:#c58b00;font-weight:700">★ ${Number(c.average_rating||0).toFixed(1)}</span> · ${Number(c.review_count||0)} reviews</div></div><span class="view">View profile ›</span></a>`).join("");
 }
 async function loadContractors(){
- const zip=zipInput.value.trim(), service=serviceSelect.value==="all"?"":serviceSelect.value;
+ const zip=zipInput.value.trim(), service=serviceSelect.value==="all"?professionSearch.value.trim():serviceSelect.value;
  if(zip&&!/^\\d{5}$/.test(zip)){zipInput.setCustomValidity("Enter a valid 5-digit ZIP code.");zipInput.reportValidity();return;}
  zipInput.setCustomValidity(""); results.innerHTML='<div class="empty">Loading verified contractors…</div>';
  const {data,error}=await db.rpc("search_public_contractors",{p_zip:zip||null,p_service:service||null});
@@ -406,7 +381,7 @@ document.getElementById("profileEstimate").addEventListener("submit",function(e)
 form.addEventListener("submit",e=>{e.preventDefault();loadContractors();});
 serviceSelect.addEventListener("change",loadContractors);zipInput.addEventListener("change",loadContractors);
 professionSearch.addEventListener("input",()=>{const term=professionSearch.value.trim().toLowerCase();render(term?contractors.filter(c=>(c.services||[]).some(x=>x.toLowerCase().includes(term))):contractors);});
-loadContractors();
+loadProfessionCatalog().then(loadContractors);
 
 </script>
 </body>
