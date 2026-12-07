@@ -1125,13 +1125,8 @@ html.zelpx-maintenance-check body{visibility:hidden!important}
           <label for="requestStatusFilter">Status</label>
           <select id="requestStatusFilter">
             <option value="">All statuses</option>
-            <option value="new">New</option>
-            <option value="pending">Pending</option>
-            <option value="in progress">In progress</option>
-            <option value="completed">Completed</option>
-            <option value="cancelled">Cancelled</option>
             <option value="sold">Sold</option>
-            <option value="not_sold">Not sold yet</option>
+            <option value="pending">Pending</option>
           </select>
         </div>
         <div class="request-filter-field">
@@ -2976,7 +2971,7 @@ html.zelpx-maintenance-check body{visibility:hidden!important}
         soldSection.innerHTML = '<h3 class="customer-order-group-title">Sold Orders <span class="customer-order-count" id="soldOrderCount">0</span></h3><div id="soldOrdersList"></div>';
         const unsoldSection = document.createElement("section");
         unsoldSection.className = "customer-order-group";
-        unsoldSection.innerHTML = '<h3 class="customer-order-group-title">Not Sold Yet <span class="customer-order-count" id="unsoldOrderCount">0</span></h3><div id="unsoldOrdersList"></div>';
+        unsoldSection.innerHTML = '<h3 class="customer-order-group-title">Pending Orders <span class="customer-order-count" id="unsoldOrderCount">0</span></h3><div id="unsoldOrdersList"></div>';
         list.append(soldSection, unsoldSection);
 
         if (!data || data.length === 0) {
@@ -3482,8 +3477,8 @@ html.zelpx-maintenance-check body{visibility:hidden!important}
         const matchesService = !serviceFilter || card.dataset.serviceType === serviceFilter;
         const matchesStatus = !statusFilter
           || (statusFilter === "sold" ? card.dataset.isSold === "1"
-            : statusFilter === "not_sold" ? card.dataset.isSold !== "1"
-            : card.dataset.requestStatus.includes(statusFilter));
+            : statusFilter === "pending" ? card.dataset.isSold !== "1"
+            : false);
         const matchesUnread = !customerUnreadOnly || Number(card.dataset.unreadCount || 0) > 0;
         card.hidden = !(matchesService && matchesStatus && matchesUnread);
         const target = card.dataset.isSold === "1" ? $("soldOrdersList") : $("unsoldOrdersList");
