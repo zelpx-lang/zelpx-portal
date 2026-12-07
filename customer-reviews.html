@@ -125,7 +125,7 @@ button{height:46px;border:0;border-radius:9px;background:var(--navy);color:#fff;
 .reviews-title{display:block;font-size:21px;font-weight:800;margin-bottom:6px}
 .reviews-open-card .profile-subtitle{display:block}
 .reviews-open-hint{display:flex;justify-content:space-between;align-items:center;color:#df6415;font-weight:700;margin-top:18px;padding-top:14px;border-top:1px solid #eee}
-.reviews-overlay{position:fixed;inset:0;z-index:9999;background:#fff;display:flex;flex-direction:column;height:100dvh;overflow:hidden};overscroll-behavior-x:none;touch-action:pan-y
+.reviews-overlay{position:fixed;inset:0;z-index:9999;background:#fff;display:flex;flex-direction:column;height:100dvh;overflow:hidden;overscroll-behavior-x:none;touch-action:pan-y}
 .reviews-overlay[hidden]{display:none}
 .reviews-overlay-header{flex:0 0 auto;display:flex;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid #e5e5e5;background:#fff}
 .reviews-overlay-header h2{font-size:18px;line-height:1.25;margin:0;flex:1}
@@ -342,6 +342,18 @@ function closeReviewsOverlay(fromPopState=false){
   }
   document.getElementById("openReviews").focus();
 }
+function returnToContractorList(){
+  reviewsOverlay.hidden=true;
+  document.body.style.overflow="";
+  profilePage.hidden=true;
+  listMain.hidden=false;
+  document.querySelector("body > header").hidden=false;
+  document.title="Find Contractors";
+  reviewsHistoryOpen=false;
+  profileHistoryOpen=false;
+  history.replaceState({zelpxContractorsList:true},"",location.pathname);
+  window.scrollTo(0,0);
+}
 document.getElementById("openReviews").addEventListener("click",()=>{
   if(!reviewsOverlay)return;
   reviewsOverlay.hidden=false;
@@ -352,9 +364,9 @@ document.getElementById("openReviews").addEventListener("click",()=>{
   }
   document.getElementById("closeReviews").focus();
 });
-document.getElementById("closeReviews").addEventListener("click",()=>closeReviewsOverlay());
+document.getElementById("closeReviews").addEventListener("click",returnToContractorList);
 window.addEventListener("popstate",()=>{
-  if(reviewsOverlay&&!reviewsOverlay.hidden){closeReviewsOverlay(true);return;}
+  if(reviewsOverlay&&!reviewsOverlay.hidden){returnToContractorList();return;}
   if(!profilePage.hidden)closeProfile(true);
 });
 document.addEventListener("keydown",event=>{
