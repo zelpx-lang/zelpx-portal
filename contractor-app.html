@@ -2547,10 +2547,11 @@ panel.innerHTML = '<h2 style="margin:0 0 8px;font-size:26px;line-height:1.2;colo
         details.append(customerBudget);
       }
       const badges = document.createElement("div"); badges.className = "lead-badges";
+      if (lead.selected_contractor_id && currentContractor?.id === lead.selected_contractor_id) { const selectedBadge = document.createElement("span"); selectedBadge.className = "pill"; selectedBadge.textContent = "Customer selected you"; selectedBadge.style.cssText = "background:#fff0e5;color:#b9572a;border:1px solid #f1c9ad;font-weight:800"; badges.append(selectedBadge); }
       const status = document.createElement("span"); status.className = "pill " + (lead.status === "available" ? "available" : "sold"); status.textContent = lead.status === "available" ? "Available" : "Sold"; badges.append(status);
       if (isPackage) { const packageBadge = document.createElement("span"); packageBadge.className = "pill package-pill"; packageBadge.textContent = "Multi-service · one purchase"; badges.append(packageBadge); }
       if (lead.urgency === "urgent") { const urgent = document.createElement("span"); urgent.className = "pill urgent"; urgent.textContent = "Urgent"; badges.append(urgent); }
-      if (lead.status === "available") { const privacy = document.createElement("span"); privacy.className = "pill"; privacy.textContent = "Contact details protected"; badges.append(privacy); }
+      if (lead.status === "available") { const privacy = document.createElement("span"); privacy.className = "pill"; privacy.textContent = "Contact details protected until purchase"; badges.append(privacy); }
       const descTitle = document.createElement("h3"); descTitle.className = "lead-details-label"; descTitle.textContent = "Work details";
       const descriptionParts = splitLeadDescription(lead.description);
       const desc = document.createElement("p"); desc.className = "lead-details-description"; desc.textContent = lead.previewOnly ? "Sign in with an approved contractor account to view full project details." : (descriptionParts.work || "No work details provided.");
