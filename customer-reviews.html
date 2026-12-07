@@ -400,7 +400,7 @@ document.getElementById("profileEstimate").addEventListener("submit",function(e)
  const selectedServices=Array.from(document.querySelectorAll("#estimateWorkChoices input:checked")).map(x=>x.value.trim()).filter(Boolean);
  const selectedDetails=Array.from(document.querySelectorAll("#estimatePresetChoices input:checked")).map(x=>x.value.trim()).filter(Boolean);
  if(!selectedServices.length){const m=document.getElementById("estimateMessage");m.textContent="Please select at least 1 service to continue to your customer account.";m.hidden=false;return;}
- const params=new URLSearchParams();params.set("service",contractorService(activeContractor));params.set("source","sphere");params.set("services",selectedServices.join("|"));params.set("contractor_id",activeContractor.contractor_id);if(selectedDetails.length)params.set("project_details",selectedDetails.join(" | "));
+ const params=new URLSearchParams();params.set("service",contractorService(activeContractor));params.set("source","sphere");params.set("services",selectedServices.join("|"));params.set("contractor_id",activeContractor.contractor_id);params.set("lead_source","find_contractor");if(selectedDetails.length)params.set("project_details",selectedDetails.join(" | "));
  window.location.href="/customer?"+params.toString()+"#requestForm";
 });
 form.addEventListener("submit",e=>{e.preventDefault();loadContractors();});
