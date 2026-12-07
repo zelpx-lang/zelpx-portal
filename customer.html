@@ -1724,7 +1724,8 @@ html.zelpx-maintenance-check body{visibility:hidden!important}
         const pendingService = landingService || new URLSearchParams(window.location.search).get("service");
         const pendingZip = landingZip || new URLSearchParams(window.location.search).get("zip");
         const pendingServices = landingServices;
-        if (accountSection !== "profile" && (pendingService || pendingZip || pendingServices.length)) {
+        const openRequest = new URLSearchParams(window.location.search).get("open_request") === "1";
+        if (accountSection !== "profile" && (openRequest || pendingService || pendingZip || pendingServices.length)) {
           const servicePageButton = document.querySelector(".dashboard-menu-button[data-dashboard-page=\"service\"]");
           if (servicePageButton) servicePageButton.click();
           window.setTimeout(() => {
