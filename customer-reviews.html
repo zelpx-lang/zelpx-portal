@@ -326,23 +326,40 @@ function closeProfile(){profilePage.hidden=true;listMain.hidden=false;document.q
 results.addEventListener("click",async e=>{const link=e.target.closest("[data-contractor-id]");if(!link)return;e.preventDefault();await openProfile(link.dataset.contractorId);window.scrollTo(0,0);});
 document.querySelectorAll("[data-profile-back]").forEach(link=>link.addEventListener("click",e=>{e.preventDefault();closeProfile();}));
 const reviewsOverlay=document.getElementById("reviewsOverlay");
+let reviewsHistoryEntry=false;
+function hideReviewsOverlay(){
+  if(!reviewsOverlay || reviewsOverlay.hidden)return;
+  reviewsOverlay.hidden=true;
+  document.body.style.overflow="";
+  document.getElementById("openReviews").focus();
+}
 document.getElementById("openReviews").addEventListener("click",()=>{
   if(!reviewsOverlay)return;
   reviewsOverlay.hidden=false;
   document.body.style.overflow="hidden";
+  if(!reviewsHistoryEntry){
+    history.pushState({zelpxReviewsOverlay:true},"",location.pathname+location.search+"#customer-reviews");
+    reviewsHistoryEntry=true;
+  }
   document.getElementById("closeReviews").focus();
 });
 document.getElementById("closeReviews").addEventListener("click",()=>{
-  if(!reviewsOverlay)return;
-  reviewsOverlay.hidden=true;
-  document.body.style.overflow="";
-  document.getElementById("openReviews").focus();
+  if(reviewsHistoryEntry){
+    history.back();
+  }else{
+    hideReviewsOverlay();
+  }
+});
+window.addEventListener("popstate",()=>{
+  if(reviewsOverlay&&!reviewsOverlay.hidden){
+    hideReviewsOverlay();
+    reviewsHistoryEntry=false;
+  }
 });
 document.addEventListener("keydown",event=>{
   if(event.key==="Escape"&&reviewsOverlay&&!reviewsOverlay.hidden){
-    reviewsOverlay.hidden=true;
-    document.body.style.overflow="";
-    document.getElementById("openReviews").focus();
+    if(reviewsHistoryEntry)history.back();
+    else hideReviewsOverlay();
   }
 });
 async function openProfile(id){
