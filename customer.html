@@ -1662,10 +1662,20 @@ html.zelpx-maintenance-check body{visibility:hidden!important}
         try { sessionStorage.removeItem("zelpx.sphere.auth.pending"); } catch (_) {}
         // If the customer arrived from the public homepage with a selected service,
         // take them straight to that prefilled request form after login/registration.
+        const accountSection = new URLSearchParams(window.location.search).get("account_section");
+        if (accountSection === "profile") {
+          const profilePageButton = document.querySelector(".dashboard-menu-button[data-dashboard-page=\"profile\"]");
+          if (profilePageButton) profilePageButton.click();
+          window.setTimeout(() => {
+            const profilePanel = $("dashboardPage-profile");
+            if (profilePanel) profilePanel.scrollIntoView({ behavior: "smooth", block: "start" });
+          }, 80);
+          history.replaceState({}, "", window.location.pathname + "#profile");
+        }
         const pendingService = landingService || new URLSearchParams(window.location.search).get("service");
         const pendingZip = landingZip || new URLSearchParams(window.location.search).get("zip");
         const pendingServices = landingServices;
-        if (pendingService || pendingZip || pendingServices.length) {
+        if (accountSection !== "profile" && (pendingService || pendingZip || pendingServices.length)) {
           const servicePageButton = document.querySelector(".dashboard-menu-button[data-dashboard-page=\"service\"]");
           if (servicePageButton) servicePageButton.click();
           window.setTimeout(() => {
