@@ -2739,7 +2739,7 @@ html.zelpx-maintenance-check body{visibility:hidden!important}
         }
         const request = {
           user_id: session.user.id,
-          request_type: isSpherePackage ? "lead_package" : "regular",
+          request_type: isSpherePackage && requestedServices.length > 1 ? "lead_package" : "regular",
           source: customerRequestIntent?.leadSource === "find_contractor" ? "find_contractor" : (urlSphereDraft.leadSource === "find_contractor" ? "find_contractor" : null),
           selected_contractor_id: customerRequestIntent?.selectedContractorId || urlSphereDraft.selectedContractorId || null,
           service_type: $("serviceType").value,
