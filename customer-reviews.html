@@ -149,6 +149,29 @@ button{height:46px;border:0;border-radius:9px;background:var(--navy);color:#fff;
 .profile-service-name{display:block;flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
 #requestSelectedServices{margin-top:18px}
 #requestSelectedServices:disabled{opacity:.5;cursor:not-allowed}
+
+/* ZELPX custom profession picker */
+.profession-picker-field{min-width:0;position:relative}
+.native-service-select{position:absolute!important;width:1px!important;height:1px!important;opacity:0!important;pointer-events:none!important;left:-10000px!important}
+.profession-picker-trigger{width:100%;height:46px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 14px;border:1px solid #dedbd7;border-radius:11px;background:linear-gradient(135deg,#fff 0%,#fff8f1 100%);color:#282522;font-size:15px;font-weight:600;text-align:left;box-shadow:0 2px 7px #5a32100a}
+.profession-picker-trigger span{color:#df6c20;font-size:20px}
+.profession-picker-backdrop{position:fixed;inset:0;z-index:10050;background:rgba(24,27,29,.58);display:flex;align-items:center;justify-content:center;padding:16px;backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
+.profession-picker-dialog{width:min(100%,560px);max-height:min(86dvh,760px);display:flex;flex-direction:column;overflow:hidden;border:1px solid #f1d7c4;border-radius:24px;background:linear-gradient(145deg,#fffdf9 0%,#fff5eb 55%,#fff 100%);color:#252321;box-shadow:0 24px 80px rgba(25,18,12,.32)}
+.profession-picker-head{padding:20px 20px 14px;background:linear-gradient(110deg,#fff1e5,#fffaf4 70%);border-bottom:1px solid #f1dfd1}
+.profession-picker-kicker{font-size:11px;letter-spacing:1.5px;font-weight:800;color:#d96518;text-transform:uppercase;margin-bottom:5px}
+.profession-picker-title{font-size:21px;font-weight:800;margin:0;color:#262321}
+.profession-picker-help{font-size:13px;color:#77716c;margin:6px 0 0}
+.profession-picker-list{padding:10px 16px 16px;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;flex:1;min-height:120px}
+.profession-picker-group{margin:8px 0 14px}
+.profession-picker-group-title{font-size:13px;font-weight:800;color:#bd581c;padding:8px 4px;text-transform:uppercase;letter-spacing:.45px}
+.profession-picker-option{display:flex;align-items:center;gap:12px;min-height:48px;padding:10px 12px;margin:5px 0;border:1px solid #eee5dd;border-radius:13px;background:rgba(255,255,255,.88);font-size:15px;font-weight:500;color:#302c28;cursor:pointer;transition:background .15s,border-color .15s,box-shadow .15s}
+.profession-picker-option:has(input:checked){border-color:#ee9a62;background:#fff0e4;box-shadow:0 2px 9px #e978281c}
+.profession-picker-option input{width:20px;height:20px;flex:0 0 20px;margin:0;accent-color:#e87525}
+.profession-picker-actions{display:flex;justify-content:flex-end;gap:10px;padding:14px 18px calc(14px + env(safe-area-inset-bottom));border-top:1px solid #f0e2d7;background:rgba(255,250,245,.97)}
+.profession-picker-cancel,.profession-picker-done{height:44px;min-width:108px;border-radius:12px;font-size:14px;font-weight:800}
+.profession-picker-cancel{background:#fff;color:#9b4b1c;border:1px solid #edc9b0}
+.profession-picker-done{background:linear-gradient(135deg,#f47721,#df6415);color:#fff;box-shadow:0 5px 12px #e8752533}
+@media(max-width:600px){.profession-picker-dialog{max-height:88dvh;border-radius:22px}.profession-picker-head{padding:18px 18px 13px}.profession-picker-list{padding:8px 12px 12px}.profession-picker-option{min-height:50px;font-size:15px}}
 </style>
 </head>
 <body>
@@ -157,10 +180,11 @@ button{height:46px;border:0;border-radius:9px;background:var(--navy);color:#fff;
 <h1>Find Contractors</h1>
 <p class="subtitle">Find professionals by service and ZIP code.</p>
 <form class="search" id="searchForm">
-  <div><label for="service">Service / Profession</label>
-    <select id="service">
+  <div class="profession-picker-field"><label id="serviceLabel">Service / Profession</label>
+    <select id="service" class="native-service-select" aria-hidden="true" tabindex="-1">
       <option value="all">All Services</option>
     </select>
+    <button type="button" id="professionPickerOpen" class="profession-picker-trigger" aria-haspopup="dialog" aria-controls="professionPickerDialog">All Services <span aria-hidden="true">⌄</span></button>
   </div>
   <div><label for="professionSearch">Search profession catalog</label><input id="professionSearch" type="search" list="professionCatalog" placeholder="Type a profession..." autocomplete="off"><datalist id="professionCatalog"></datalist></div>
   <div><label for="zip">ZIP Code</label><input id="zip" type="text" inputmode="numeric" maxlength="5" pattern="[0-9]{5}" placeholder="Enter ZIP code (optional)"></div>
@@ -263,6 +287,42 @@ const results=document.getElementById("results"), count=document.getElementById(
 const form=document.getElementById("searchForm"), serviceSelect=document.getElementById("service");
 const zipInput=document.getElementById("zip"), professionSearch=document.getElementById("professionSearch");
 const professionCatalog=document.getElementById("professionCatalog");
+function openProfessionPicker(){
+ const select=document.getElementById("service");
+ const backdrop=document.createElement("div");backdrop.className="profession-picker-backdrop";
+ const dialog=document.createElement("section");dialog.className="profession-picker-dialog";dialog.id="professionPickerDialog";dialog.setAttribute("role","dialog");dialog.setAttribute("aria-modal","true");dialog.setAttribute("aria-labelledby","professionPickerTitle");
+ const head=document.createElement("div");head.className="profession-picker-head";
+ head.innerHTML='<div class="profession-picker-kicker">ZELPX SERVICE DIRECTORY</div><h2 class="profession-picker-title" id="professionPickerTitle">Choose a profession</h2><p class="profession-picker-help">Select one service to find matching contractors.</p>';
+ const list=document.createElement("div");list.className="profession-picker-list";
+ const groups=[{label:"",options:[...select.querySelectorAll(":scope > option")]} , ...[...select.querySelectorAll(":scope > optgroup")].map(g=>({label:g.label,options:[...g.querySelectorAll("option")]}))];
+ groups.forEach(group=>{
+  if(!group.options.length)return;
+  const section=document.createElement("div");section.className="profession-picker-group";
+  if(group.label){const title=document.createElement("div");title.className="profession-picker-group-title";title.textContent=group.label;section.append(title);}
+  group.options.forEach(option=>{
+   const row=document.createElement("label");row.className="profession-picker-option";
+   const radio=document.createElement("input");radio.type="radio";radio.name="zelpxProfessionChoice";radio.value=option.value;radio.checked=option.value===select.value;
+   const text=document.createElement("span");text.textContent=option.textContent;
+   row.append(radio,text);section.append(row);
+  });
+  list.append(section);
+ });
+ const actions=document.createElement("div");actions.className="profession-picker-actions";
+ const cancel=document.createElement("button");cancel.type="button";cancel.className="profession-picker-cancel";cancel.textContent="Cancel";
+ const done=document.createElement("button");done.type="button";done.className="profession-picker-done";done.textContent="Done";
+ const close=()=>{backdrop.remove();document.getElementById("professionPickerOpen").focus();};
+ cancel.addEventListener("click",close);
+ done.addEventListener("click",()=>{
+  const picked=list.querySelector('input[name="zelpxProfessionChoice"]:checked');
+  if(picked){select.value=picked.value;document.getElementById("professionPickerOpen").firstChild.textContent=select.options[select.selectedIndex].text;select.dispatchEvent(new Event("change",{bubbles:true}));}
+  close();
+ });
+ backdrop.addEventListener("click",e=>{if(e.target===backdrop)close();});
+ actions.append(cancel,done);dialog.append(head,list,actions);backdrop.append(dialog);document.body.append(backdrop);
+ const selected=list.querySelector('input[name="zelpxProfessionChoice"]:checked');if(selected)selected.scrollIntoView({block:"nearest"});
+ document.addEventListener("keydown",function onKey(e){if(e.key==="Escape"&&backdrop.isConnected){close();document.removeEventListener("keydown",onKey);}});
+}
+document.getElementById("professionPickerOpen").addEventListener("click",openProfessionPicker);
 async function loadProfessionCatalog(){
   const {data,error}=await db.from("zelpx_professions")
     .select("id,profession_name,category_name")
