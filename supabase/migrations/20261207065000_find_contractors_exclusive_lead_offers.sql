@@ -38,6 +38,24 @@ begin
 end;
 $function$;
 
+create or replace function zelpx_private.public_available_lead_rows()
+returns table(
+  id uuid, service_category text, zip_code text, service_city text, service_state text,
+  price_cents integer, created_at timestamptz, urgency text, project_value_cents integer,
+  customer_budget_choice text
+)
+language sql stable security definer set search_path to ''
+as $function$
+  select l.id,l.service_category,l.zip_code,l.service_city,l.service_state,
+         l.price_cents,l.created_at,l.urgency,l.project_value_cents,l.customer_budget_choice
+  from public.leads l
+  where l.status='available'::text
+    and (
+      (auth.uid() is null and l.selected_contractor_id is null)
+      or (auth.uid() is not null and public.zelpx_can_view_lead(l.id))
+    );
+$function$;
+
 create or replace function public.enforce_selected_contractor_lead_purchase()
 returns trigger language plpgsql security definer set search_path to ''
 as $function$
