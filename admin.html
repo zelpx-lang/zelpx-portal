@@ -2681,11 +2681,13 @@
           ...(purchaseByLeadId[request.lead_id] ? (() => {
             const purchase = purchaseByLeadId[request.lead_id];
             return [
-              ["Lead sale price", money(purchase.price_cents || 0)],
-              ["Purchase date", purchase.purchased_at ? new Date(purchase.purchased_at).toLocaleString() : "Not recorded"],
-              ...(purchase.is_test ? [["Purchase type", "Test transaction — not real money"]] : [])
+              [purchase.has_purchase ? "Lead sale price" : "Lead asking price", money(purchase.price_cents)],
+              ...(purchase.has_purchase ? [
+                ["Purchase date", purchase.purchased_at ? new Date(purchase.purchased_at).toLocaleString() : "Not recorded"],
+                ...(purchase.is_test ? [["Purchase type", "Test transaction — not real money"]] : [])
+              ] : [])
             ];
-          })() : []),
+          })() : [["Lead price", "Price not available"]]),
           ...(request.selected_contractor_id ? (() => {
             const contractor = selectedContractorsById[request.selected_contractor_id] || {};
             const contractorProfile = contractorProfilesByUserId[contractor.user_id] || {};
