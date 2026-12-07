@@ -2998,10 +2998,11 @@ html.zelpx-maintenance-check body{visibility:hidden!important}
 
         const { data: myReviewRows, error: myReviewsError } = await db
           .from("contractor_reviews")
-          .select("id,service_request_id,rating,review_text,status")
+          .select("id,service_request_id,contractor_id,rating,review_text,status")
           .eq("customer_id", session.user.id);
         if (myReviewsError) console.warn("Your reviews could not be loaded:", myReviewsError.message);
         const reviewsByRequest = new Map((myReviewRows || []).map(row => [row.service_request_id, row]));
+        const reviewsByContractor = new Map((myReviewRows || []).map(row => [row.contractor_id, row]));
 
         const { data: offerData, error: offerError } = await db.rpc("customer_get_my_lead_offers");
         if (offerError) console.warn("Customer offers could not be loaded:", offerError.message);
@@ -3301,7 +3302,7 @@ html.zelpx-maintenance-check body{visibility:hidden!important}
           let reviewBoxForChat = null;
           if (reviewTargetsByRequest.has(request.id)) {
             const reviewTarget = reviewTargetsByRequest.get(request.id);
-            const existingReview = reviewsByRequest.get(request.id);
+            const existingReview = reviewsByContractor.get(reviewTarget.contractor_id);
             const reviewBox = document.createElement("section");
             reviewBox.className = "customer-review-box";
             const reviewHeader = document.createElement("div");
@@ -3319,14 +3320,61 @@ html.zelpx-maintenance-check body{visibility:hidden!important}
             reviewHeader.append(reviewIcon, reviewTitleWrap);
             if (existingReview) {
               reviewHint.textContent = existingReview.status === "approved"
-                ? "Thank you! Your review is published."
+                ? "You have already reviewed this contractor. You can update your rating or comment; the updated review will be checked again."
                 : existingReview.status === "rejected"
-                  ? "Your review was not approved."
-                  : "Your review was sent to the administrator for approval.";
+                  ? "Your review was not approved. You can edit it and resubmit for approval."
+                  : "Your review is awaiting administrator approval. You can update it if needed.";
               const reviewStars = document.createElement("div");
               reviewStars.textContent = "★".repeat(existingReview.rating) + "☆".repeat(5-existingReview.rating) + " · " + existingReview.review_text;
               reviewStars.className = "customer-review-submitted-stars";
-              reviewBox.append(reviewHeader, reviewHint, reviewStars);
+              const editReview = document.createElement("button");
+              editReview.type = "button";
+              editReview.className = "customer-review-submit";
+              editReview.textContent = "Edit my review";
+              editReview.addEventListener("click", () => {
+                reviewStars.hidden = true;
+                editReview.hidden = true;
+                reviewHint.textContent = "Update your existing review. You can only have one review for this contractor.";
+                const ratingLabel = document.createElement("label");
+                ratingLabel.className = "customer-review-label";
+                ratingLabel.textContent = "Your rating";
+                const ratingSelect = document.createElement("select");
+                ratingSelect.className = "customer-review-rating";
+                ratingSelect.innerHTML = '<option value="5">★★★★★ · 5 stars</option><option value="4">★★★★☆ · 4 stars</option><option value="3">★★★☆☆ · 3 stars</option><option value="2">★★☆☆☆ · 2 stars</option><option value="1">★☆☆☆☆ · 1 star</option>';
+                ratingSelect.value = String(existingReview.rating);
+                const textLabel = document.createElement("label");
+                textLabel.className = "customer-review-label";
+                textLabel.textContent = "Your review";
+                const textSelect = document.createElement("textarea");
+                textSelect.className = "customer-review-text";
+                textSelect.maxLength = 2000;
+                textSelect.required = true;
+                textSelect.value = existingReview.review_text || "";
+                const saveEdit = document.createElement("button");
+                saveEdit.type = "button";
+                saveEdit.className = "customer-review-submit";
+                saveEdit.textContent = "Save updated review";
+                saveEdit.addEventListener("click", async () => {
+                  saveEdit.disabled = true;
+                  saveEdit.textContent = "Saving…";
+                  try {
+                    const {error:updateError} = await db.rpc("customer_update_contractor_review", {
+                      p_review_id: existingReview.id,
+                      p_rating: Number(ratingSelect.value),
+                      p_review_text: textSelect.value.trim()
+                    });
+                    if (updateError) throw updateError;
+                    await loadRequests();
+                    showMessage("requestMessage","Your updated review was sent to the administrator for approval.","success");
+                  } catch(error) {
+                    saveEdit.disabled = false;
+                    saveEdit.textContent = "Save updated review";
+                    window.alert(error.message || "Could not update your review.");
+                  }
+                });
+                reviewBox.append(ratingLabel,ratingSelect,textLabel,textSelect,saveEdit);
+              });
+              reviewBox.append(reviewHeader, reviewHint, reviewStars, editReview);
             } else {
               reviewHint.textContent = "Rate " + (reviewTarget.company_name || "your contractor") + " and leave a comment. Your review will be checked before it appears publicly.";
               const ratingLabel = document.createElement("label");
