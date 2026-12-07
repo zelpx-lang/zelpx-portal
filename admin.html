@@ -1608,6 +1608,35 @@
       const line=(label,value)=>{const p=document.createElement("p"),b=document.createElement("strong");b.textContent=label+": ";p.append(b);if(label==="Phone"&&value){const a=document.createElement("a");a.textContent=String(value);a.href="tel:"+String(value).replace(/[^0-9+]/g,"");p.append(a);}else{p.append(document.createTextNode(value||"Not provided"));}panel.append(p);};
       line("Contact name",c.full_name); line("Business name",c.company_name); line("Email",c.email); line("Phone",c.phone); line("Address", [c.service_address,c.service_city,c.service_state,c.service_zip_code].filter(Boolean).join(", ")); line("State",c.service_state);
       line("Current approval status",c.verification_status);
+      line("Public directory status",String(c.account_status||"active")==="blocked"||c.blocked_at?"Removed from Find Contractors":"Listed in Find Contractors");
+      if(c.block_reason)line("Removal reason",c.block_reason);
+      const directoryButton=document.createElement("button");
+      directoryButton.type="button";directoryButton.className="secondary";
+      directoryButton.style.cssText="width:100%;margin-top:12px;min-height:42px;font-weight:800";
+      const isDirectoryBlocked=String(c.account_status||"active")==="blocked"||!!c.blocked_at;
+      directoryButton.textContent=isDirectoryBlocked?"Restore to Find Contractors":"Remove from Find Contractors";
+      directoryButton.addEventListener("click",async()=>{
+        const removing=!(String(c.account_status||"active")==="blocked"||!!c.blocked_at);
+        let reason=null;
+        if(removing){
+          reason=window.prompt("Reason for removing this contractor from Find Contractors (rule violation):","");
+          if(reason===null)return;
+          if(!reason.trim()){alert("Please enter a reason for removal.");return;}
+          if(!window.confirm("Remove "+(c.company_name||c.full_name||"this contractor")+" from the public Find Contractors list? The account and records will be preserved."))return;
+        }else if(!window.confirm("Restore "+(c.company_name||c.full_name||"this contractor")+" to the public Find Contractors list?"))return;
+        directoryButton.disabled=true;directoryButton.textContent=removing?"Removing…":"Restoring…";
+        try{
+          const {error}=await db.rpc("admin_set_contractor_listing_status",{p_contractor_id:c.id,p_status:removing?"blocked":"active",p_reason:reason});
+          if(error)throw error;
+          c.account_status=removing?"blocked":"active";c.blocked_at=removing?new Date().toISOString():null;c.block_reason=removing?reason.trim():null;
+          message("adminFindContractorsMessage",(c.company_name||c.full_name||"Contractor")+(removing?" was removed from Find Contractors. The account and history were preserved.":" was restored to Find Contractors."),"success");
+          filterAdminContractorDirectory();
+        }catch(e){
+          message("adminFindContractorsMessage","Could not update contractor listing: "+(e.message||"Unknown error"),"error");
+          directoryButton.disabled=false;directoryButton.textContent=removing?"Remove from Find Contractors":"Restore to Find Contractors";
+        }
+      });
+      panel.append(directoryButton);
       line("Registered",dateUS("created_at",c.created_at));line("Service radius (miles)",c.service_radius_miles);
       line("Phone verification",c.contractor_phone_verified_at||c.profile.phone_verified_at?"Verified":(c.phone?"Not verified":"Not verified — no phone number on file"));
       line("Phone verification date",dateUS("contractor_phone_verified_at",c.contractor_phone_verified_at||c.profile.phone_verified_at));
