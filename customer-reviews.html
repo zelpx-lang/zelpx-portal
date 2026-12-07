@@ -370,7 +370,7 @@ document.querySelectorAll("[data-profile-back]").forEach(link=>link.addEventList
 async function openProfile(id){
  const c=contractors.find(x=>x.contractor_id===id);if(!c)return;activeContractor=c;
  listMain.hidden=true;document.querySelector("body > header").hidden=true;profilePage.hidden=false;
- document.title="ZELPX | "+(c.company_name||"Contractor");
+ document.title="Find Contractors";
  document.getElementById("profileName").textContent=c.company_name||"ZELPX Contractor";
  const service=(c.services||[]).join(", ")||"Verified Contractor";
  document.getElementById("profileProfession").textContent=service;
