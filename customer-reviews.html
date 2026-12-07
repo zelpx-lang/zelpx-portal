@@ -375,8 +375,8 @@ function render(list){
  count.textContent=`${list.length} contractor${list.length===1?"":"s"}`;
  if(!list.length){results.innerHTML='<div class="empty">No verified contractors found. Try another profession or ZIP code.</div>';return;}
  results.innerHTML=list.map(c=>`<a class="master master-link" href="#profile" data-contractor-id="${esc(c.contractor_id)}">
- <div class="avatar">${avatarMarkup(c.avatar_url,(c.company_name||"Z").split(/\\s+/).map(x=>x[0]).slice(0,2).join(""))}</div>
- <div class="details"><div class="name">${esc(c.company_name||"ZELPX Contractor")}</div>
+ <div class="avatar">${avatarMarkup(c.avatar_url,"VC")}</div>
+ <div class="details"><div class="name">Verified Contractor</div>
  <div class="profession">${esc((c.services||[]).join(", ")||"Verified Contractor")}</div>
  <div class="meta">${esc(contractorLocation(c))}<br><span style="color:#c58b00;font-weight:700">★ ${Number(c.average_rating||0).toFixed(1)}</span> · ${Number(c.review_count||0)} reviews</div></div><span class="view">View profile ›</span></a>`).join("");
 }
