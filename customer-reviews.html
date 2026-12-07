@@ -364,7 +364,7 @@ async function loadContractors(){
  const term=professionSearch.value.trim().toLowerCase();
  render(term?contractors.filter(c=>(c.services||[]).some(x=>x.toLowerCase().includes(term))):contractors);
 }
-function closeProfile(){profilePage.hidden=true;listMain.hidden=false;document.querySelector("body > header").hidden=false;document.title="ZELPX | Find Contractors";document.getElementById("estimateMessage").hidden=true;window.scrollTo(0,0);}
+function closeProfile(){profilePage.hidden=true;listMain.hidden=false;document.querySelector("body > header").hidden=false;document.title="Find Contractors";document.getElementById("estimateMessage").hidden=true;window.scrollTo(0,0);}
 results.addEventListener("click",async e=>{const link=e.target.closest("[data-contractor-id]");if(!link)return;e.preventDefault();await openProfile(link.dataset.contractorId);window.scrollTo(0,0);});
 document.querySelectorAll("[data-profile-back]").forEach(link=>link.addEventListener("click",e=>{e.preventDefault();closeProfile();}));
 async function openProfile(id){
