@@ -2520,10 +2520,10 @@
       const leadIdsForPurchases = [...new Set((requests || []).map(r => r.lead_id).filter(Boolean))];
       const purchaseByLeadId = {};
       if (leadIdsForPurchases.length) {
-        const { data: purchaseRows, error: purchaseRowsError } = await db
-          .from("lead_purchases")
-          .select("lead_id,price_cents,purchased_at,is_test,contractor_id")
-          .in("lead_id", leadIdsForPurchases);
+        const { data: purchaseRows, error: purchaseRowsError } = await db.rpc(
+          "admin_get_lead_purchase_details",
+          { p_lead_ids: leadIdsForPurchases }
+        );
         if (purchaseRowsError) console.warn("Lead sale prices could not be loaded:", purchaseRowsError.message);
         else (purchaseRows || []).forEach(p => { purchaseByLeadId[p.lead_id] = p; });
       }
