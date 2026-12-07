@@ -2895,10 +2895,19 @@
               : await db.rpc("admin_publish_service_request", publishArgs);
               if (publishError) throw publishError;
               if (!leadId) throw new Error("The server did not return a lead ID. Refresh and check the request status before trying again.");
+              let emailDispatchNote = "";
+              try {
+                const { data: emailDispatch, error: emailDispatchError } = await db.functions.invoke("dispatch-lead-email-notifications", { body: { limit: 10 } });
+                if (emailDispatchError) throw emailDispatchError;
+                if (emailDispatch?.failed) emailDispatchNote = " Email delivery needs attention; check notification delivery status.";
+              } catch (emailDispatchError) {
+                console.warn("Lead was published, but the contractor email notification could not be dispatched:", emailDispatchError?.message || emailDispatchError);
+                emailDispatchNote = " Email notification could not be confirmed; check notification delivery status.";
+              }
               serviceRequestsEditing = false;
               const successText = (isPackage
                 ? "Special Lead Package published successfully. One buyer can purchase the entire project. Lead ID: "
-                : "Regular Lead published successfully. Lead ID: ") + leadId;
+                : "Regular Lead published successfully. Lead ID: ") + leadId + emailDispatchNote;
               // Confirm success inside the open detail dialog immediately after the
               // database returns the new lead ID. Keep the dialog and current page in place.
               request.lead_id = leadId;
