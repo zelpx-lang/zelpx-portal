@@ -2517,6 +2517,16 @@
       // This avoids customer-request RLS differences hiding valid submissions.
       const { data: requests, error } = await db.rpc("admin_list_service_requests");
       if (error) throw error;
+      const leadIdsForPurchases = [...new Set((requests || []).map(r => r.lead_id).filter(Boolean))];
+      const purchaseByLeadId = {};
+      if (leadIdsForPurchases.length) {
+        const { data: purchaseRows, error: purchaseRowsError } = await db
+          .from("lead_purchases")
+          .select("lead_id,price_cents,purchased_at,is_test,contractor_id")
+          .in("lead_id", leadIdsForPurchases);
+        if (purchaseRowsError) console.warn("Lead sale prices could not be loaded:", purchaseRowsError.message);
+        else (purchaseRows || []).forEach(p => { purchaseByLeadId[p.lead_id] = p; });
+      }
       const selectedContractorIds = [...new Set((requests || []).map(r => r.selected_contractor_id).filter(Boolean))];
       const buyerUserIds = [...new Set((requests || []).map(r => r.purchased_by).filter(Boolean))];
       const contractorLookupIds = [...new Set([...selectedContractorIds, ...buyerUserIds])];
@@ -2668,6 +2678,14 @@
           ["Phone", profile.phone || "Phone not provided"],
           ["Address", formattedAddress || "Address not provided"],
           ["Customer project budget", customerBudgetText],
+          ...(purchaseByLeadId[request.lead_id] ? (() => {
+            const purchase = purchaseByLeadId[request.lead_id];
+            return [
+              ["Lead sale price", money(purchase.price_cents || 0)],
+              ["Purchase date", purchase.purchased_at ? new Date(purchase.purchased_at).toLocaleString() : "Not recorded"],
+              ...(purchase.is_test ? [["Purchase type", "Test transaction — not real money"]] : [])
+            ];
+          })() : []),
           ...(request.selected_contractor_id ? (() => {
             const contractor = selectedContractorsById[request.selected_contractor_id] || {};
             const contractorProfile = contractorProfilesByUserId[contractor.user_id] || {};
