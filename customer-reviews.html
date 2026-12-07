@@ -298,7 +298,6 @@ function openProfessionPicker(){
  groups.forEach(group=>{
   if(!group.options.length)return;
   const section=document.createElement("div");section.className="profession-picker-group";
-  if(group.label){const title=document.createElement("div");title.className="profession-picker-group-title";title.textContent=group.label;section.append(title);}
   group.options.forEach(option=>{
    const row=document.createElement("label");row.className="profession-picker-option";
    const radio=document.createElement("input");radio.type="radio";radio.name="zelpxProfessionChoice";radio.value=option.value;radio.checked=option.value===select.value;
