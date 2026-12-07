@@ -230,6 +230,8 @@ button{height:46px;border:0;border-radius:9px;background:var(--navy);color:#fff;
       <h2>Request an Estimate</h2>
       <form id="profileEstimate" class="profile-estimate">
         <h3 class="estimate-section-title">Your Contact Information</h3>
+        <label for="estimateCustomerName">Full Name</label>
+        <input id="estimateCustomerName" type="text" autocomplete="name" placeholder="Enter your full name" required>
         <label for="estimateAddress">Street Address</label>
         <input id="estimateAddress" type="text" autocomplete="street-address" placeholder="Enter your street address" required>
         <label for="estimateZip">ZIP Code</label>
@@ -499,6 +501,9 @@ estimateWorkSelect.addEventListener("change", function() {
 document.getElementById("profileEstimate").addEventListener("submit",function(e){
   e.preventDefault();
   if(!this.reportValidity()) return;
+  const customerName = document.getElementById("estimateCustomerName").value.trim();
+  document.getElementById("estimateMessage").textContent =
+    `Thank you, ${customerName}. Your demo request has been submitted for admin review.`;
   document.getElementById("estimateMessage").hidden = false;
 });
 const params = new URLSearchParams(location.search);
