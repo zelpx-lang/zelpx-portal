@@ -16,7 +16,7 @@ header{background:#fff;border-bottom:1px solid #eee}
 main{max-width:800px;margin:25px auto;padding:0 18px 40px}
 h1{font-size:28px;margin:0 0 7px}
 .subtitle{font-size:14px;color:var(--muted);margin:0 0 20px}
-.search{background:#fff;border:1px solid var(--line);border-radius:15px;padding:18px;display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:12px;align-items:end}
+.search{background:#fff;border:1px solid var(--line);border-radius:15px;padding:18px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:12px;align-items:end}
 label{display:block;font-size:13px;font-weight:700;margin-bottom:7px}
 select,input{height:46px;width:100%;border:1px solid #d8d8d8;border-radius:9px;padding:0 12px;background:#fff;font-size:15px;color:#222}
 button{height:46px;border:0;border-radius:9px;background:var(--navy);color:#fff;padding:0 20px;font-size:15px;font-weight:700;cursor:pointer}
@@ -180,12 +180,9 @@ button{height:46px;border:0;border-radius:9px;background:var(--navy);color:#fff;
 <h1>Find Contractors</h1>
 <p class="subtitle">Find professionals by service and ZIP code.</p>
 <form class="search" id="searchForm">
-  <div class="profession-picker-field"><label id="serviceLabel">Service / Profession</label>
-    <select id="service" class="native-service-select" aria-hidden="true" tabindex="-1">
-      <option value="all">All Services</option>
-    </select>
-    <button type="button" id="professionPickerOpen" class="profession-picker-trigger" aria-haspopup="dialog" aria-controls="professionPickerDialog">All Services <span aria-hidden="true">⌄</span></button>
-  </div>
+  <select id="service" class="native-service-select" aria-hidden="true" tabindex="-1">
+    <option value="all">All Services</option>
+  </select>
   <div><label for="professionSearch">Search profession catalog</label><input id="professionSearch" type="search" list="professionCatalog" placeholder="Type a profession..." autocomplete="off"><datalist id="professionCatalog"></datalist></div>
   <div><label for="zip">ZIP Code</label><input id="zip" type="text" inputmode="numeric" maxlength="5" pattern="[0-9]{5}" placeholder="Enter ZIP code (optional)"></div>
   <button type="submit">Search</button>
@@ -321,7 +318,6 @@ function openProfessionPicker(){
  const selected=list.querySelector('input[name="zelpxProfessionChoice"]:checked');if(selected)selected.scrollIntoView({block:"nearest"});
  document.addEventListener("keydown",function onKey(e){if(e.key==="Escape"&&backdrop.isConnected){close();document.removeEventListener("keydown",onKey);}});
 }
-document.getElementById("professionPickerOpen").addEventListener("click",openProfessionPicker);
 async function loadProfessionCatalog(){
   const {data,error}=await db.from("zelpx_professions")
     .select("id,profession_name,category_name")
