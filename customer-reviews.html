@@ -470,11 +470,11 @@ async function openProfile(id){
  const estimateZip=document.getElementById("estimateZip");if(estimateZip)estimateZip.value=c.zip_code||"";
  document.getElementById("reviewsOverlayScore").textContent=score+" ★";
  document.getElementById("reviewsOverlayContent").innerHTML='<p>Loading approved customer reviews…</p>';
- const {data:reviewRows,error}=await db.from("contractor_reviews").select("rating,review_text,created_at").eq("contractor_id",c.contractor_id).eq("status","approved").order("created_at",{ascending:false});
+ const {data:reviewRows,error}=await db.rpc("get_public_contractor_reviews",{p_contractor_id:c.contractor_id});
  const content=document.getElementById("reviewsOverlayContent");
  if(error){content.textContent="Reviews are temporarily unavailable.";return;}
  if(!reviewRows?.length){content.innerHTML='<p class="profile-comments">No customer reviews yet. Be the first customer to share your experience after a purchased project.</p>';return;}
- content.innerHTML='<div class="profile-comments">'+reviewRows.map(r=>`<div class="profile-comment"><strong>Verified customer</strong><span class="profile-comment-stars">${"★".repeat(Number(r.rating))}${"☆".repeat(5-Number(r.rating))}</span><br>${esc(r.review_text)}</div>`).join("")+'</div>';
+ content.innerHTML='<div class="profile-comments">'+reviewRows.map(r=>`<div class="profile-comment"><strong>${esc(r.customer_display_name||"Verified customer")}</strong><span class="profile-comment-stars">${"★".repeat(Number(r.rating))}${"☆".repeat(5-Number(r.rating))}</span><br>${esc(r.review_text)}</div>`).join("")+'</div>';
 }
 
 form.addEventListener("submit",e=>{e.preventDefault();loadContractors();});
