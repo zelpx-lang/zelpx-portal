@@ -337,7 +337,7 @@ async function loadProfessionCatalog(){
   rows.forEach(row=>{
     const name=String(row.profession_name||"").trim();
     if(!name)return;
-    const normalized=name.toLocaleLowerCase().replace(/\\s+/g," ");
+    const normalized=name.toLocaleLowerCase().replace(/\s+/g," ");
     if(seenProfessions.has(normalized))return;
     seenProfessions.add(normalized);
     const category=String(row.category_name||"Other Professions").trim()||"Other Professions";
