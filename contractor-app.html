@@ -2362,7 +2362,9 @@ panel.innerHTML = '<h2 style="margin:0 0 8px;font-size:26px;line-height:1.2;colo
     if (leadPurchaseEligibility.allowed !== true) return showLeadRequirementNotice("Administrator verification required",leadPurchaseEligibility.reason || "Complete all required license, insurance, company, and work-type checks before purchasing leads.");
     if(!isLeadServiceSelected(lead))return showLeadRequirementNotice("Service not selected","This service is not selected in your contractor account. Update your account in My company → Work types & license requirements to become eligible to purchase this lead.");
     if(!contractorPhoneIsVerified())return showLeadRequirementNotice("Phone verification required","You have not verified the phone number for your contractor account. Verify it in My company → Account phone verification. After successful verification, you can purchase leads without another SMS check.");
-    const customerSelectedYou = Boolean(lead.selected_contractor_id && currentContractor?.id === lead.selected_contractor_id);\n    if (lead.selected_contractor_id && !customerSelectedYou) return showLeadRequirementNotice("This lead is reserved","This customer selected a different contractor.");\n    const purchaseLabel = lead.lead_type === "lead_package" ? "this entire Lead Package" : "this exclusive lead";
+    const customerSelectedYou = Boolean(lead.selected_contractor_id && currentContractor?.id === lead.selected_contractor_id);
+    if (lead.selected_contractor_id && !customerSelectedYou) return showLeadRequirementNotice("This lead is reserved","This customer selected a different contractor.");
+    const purchaseLabel = lead.lead_type === "lead_package" ? "this entire Lead Package" : "this exclusive lead";
     // Buying a lead is separate from making a job-price offer. The purchase
     // amount is always read and charged by the buy_lead database function.
     const projectBudget = lead.project_value_cents != null && Number(lead.project_value_cents) > 0
@@ -2636,7 +2638,8 @@ panel.innerHTML = '<h2 style="margin:0 0 8px;font-size:26px;line-height:1.2;colo
         }
         // Keep the existing instant-purchase flow for regular leads.
         const buyButton = document.createElement("button"); buyButton.type = "button";
-        const customerSelectedYou = Boolean(lead.selected_contractor_id && currentContractor?.id === lead.selected_contractor_id);\n        buyButton.textContent = lead.previewOnly ? "Sign in to view details" : (leadPurchaseEligibility.allowed !== true ? "Verification required" : (canBuy ? (customerSelectedYou ? "Approve & Buy Lead" : (isPackage ? "View & Buy Lead Package" : "View & Buy Lead")) : "Not eligible to purchase"));
+        const customerSelectedYou = Boolean(lead.selected_contractor_id && currentContractor?.id === lead.selected_contractor_id);
+        buyButton.textContent = lead.previewOnly ? "Sign in to view details" : (leadPurchaseEligibility.allowed !== true ? "Verification required" : (canBuy ? (customerSelectedYou ? "Approve & Buy Lead" : (isPackage ? "View & Buy Lead Package" : "View & Buy Lead")) : "Not eligible to purchase"));
         // Buying never depends on the optional job-offer input. The displayed
         // customer lead price is the only price charged by the secure RPC.
         buyButton.disabled = !canOpenPurchase || leadPurchaseEligibility.allowed !== true;
