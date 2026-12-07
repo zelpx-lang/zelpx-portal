@@ -205,9 +205,9 @@ button{height:46px;border:0;border-radius:9px;background:var(--navy);color:#fff;
   <div><label for="zip">ZIP Code</label><input id="zip" type="text" inputmode="numeric" maxlength="5" pattern="[0-9]{5}" placeholder="Enter ZIP code (optional)"></div>
   <button type="submit">Search</button>
 </form>
-<div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h2 class="results-title">Master List</h2><span id="count" class="subtitle" style="margin:24px 0 10px">Loading...</span></div><p class="subtitle" style="margin-top:-5px">43 sample contractors for testing search and filters — not real ZELPX members. Try ZIP codes 97209, 98660, 97005, 97223 or 98661.</p>
+<div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h2 class="results-title">Master List</h2><span id="count" class="subtitle" style="margin:24px 0 10px">Loading...</span></div><p class="subtitle" style="margin-top:-5px">Verified ZELPX contractors will appear here when available.</p>
 <div class="list" id="results">
-  <div class="empty">Select a service and enter a ZIP code to view matching contractors.</div>
+  <div class="empty">No contractors are currently listed. Please check back later.</div>
 </div>
 </main>
 
@@ -276,51 +276,7 @@ button{height:46px;border:0;border-radius:9px;background:var(--navy);color:#fff;
 </section>
 
 <script>
-const contractors = [
- {name:"Alex Morgan",service:"Tile Installer",zip:"97209",detail:"Bathroom tile • Floors • Showers",rating:"5.0",reviews:28},
- {name:"Daniel Smith",service:"Electrician",zip:"97209",detail:"Electrical repairs • Lighting • Wiring",rating:"4.9",reviews:41},
- {name:"Michael Brown",service:"Plumber",zip:"97209",detail:"Leaks • Fixtures • Water heaters",rating:"5.0",reviews:19},
- {name:"James Wilson",service:"Painter",zip:"97209",detail:"Interior • Exterior • Cabinet painting",rating:"4.8",reviews:16},
- {name:"Robert Davis",service:"Flooring Installer",zip:"97209",detail:"Hardwood • Laminate • Vinyl",rating:"4.9",reviews:33},
- {name:"David Miller",service:"House Cleaner",zip:"97209",detail:"Recurring • Deep • Move-out cleaning",rating:"5.0",reviews:52},
- {name:"Chris Taylor",service:"HVAC Technician",zip:"97209",detail:"Heating • Cooling • Maintenance",rating:"4.8",reviews:24},
- {name:"Andrew White",service:"Handyman",zip:"97209",detail:"Home repairs • Assembly • Maintenance",rating:"4.9",reviews:37},
- {name:"Ryan Johnson",service:"Tile Installer",zip:"98660",detail:"Tile floors • Backsplash • Repairs",rating:"4.9",reviews:22},
- {name:"Brandon Lee",service:"Electrician",zip:"98660",detail:"Panels • Outlets • EV chargers",rating:"5.0",reviews:31},
- {name:"Kevin Martin",service:"Plumber",zip:"98660",detail:"Drain cleaning • Pipe repair • Fixtures",rating:"4.8",reviews:18},
- {name:"Jason Clark",service:"Roofing Contractor",zip:"98660",detail:"Roof repair • Roof replacement",rating:"4.9",reviews:27},
- {name:"Brian Lewis",service:"Carpenter",zip:"98660",detail:"Trim • Framing • Custom woodwork",rating:"4.7",reviews:14},
- {name:"Eric Walker",service:"Drywall Contractor",zip:"98660",detail:"Drywall repair • Texture • Installation",rating:"4.9",reviews:21},
- {name:"Justin Hall",service:"Cabinet Installer",zip:"98660",detail:"Kitchen cabinets • Vanities • Hardware",rating:"5.0",reviews:12},
- {name:"Matthew Allen",service:"General Contractor",zip:"97005",detail:"Home renovations • Project coordination",rating:"4.9",reviews:45},
- {name:"Jose Young",service:"Bathroom Remodeler",zip:"97005",detail:"Bathroom renovations • Showers • Tile",rating:"5.0",reviews:29},
- {name:"Anthony Hernandez",service:"Kitchen Remodeler",zip:"97005",detail:"Kitchen upgrades • Cabinets • Counters",rating:"4.8",reviews:20},
- {name:"Thomas King",service:"Countertop Installer",zip:"97005",detail:"Quartz • Granite • Countertop replacement",rating:"4.9",reviews:17},
- {name:"Charles Wright",service:"Carpet Installer",zip:"97005",detail:"Carpet installation • Carpet replacement",rating:"4.7",reviews:13},
- {name:"Mark Lopez",service:"Window & Door Installer",zip:"97005",detail:"Windows • Entry doors • Sliding doors",rating:"4.9",reviews:26},
- {name:"Steven Hill",service:"Fence Installer",zip:"97223",detail:"Wood • Vinyl • Fence repair",rating:"4.8",reviews:23},
- {name:"Paul Scott",service:"Deck Builder",zip:"97223",detail:"Deck construction • Deck repairs",rating:"4.9",reviews:18},
- {name:"Donald Green",service:"Landscaper",zip:"97223",detail:"Yard maintenance • Planting • Cleanup",rating:"4.8",reviews:35},
- {name:"Kenneth Adams",service:"Concrete Contractor",zip:"97223",detail:"Patios • Walkways • Concrete repair",rating:"4.9",reviews:15},
- {name:"Edward Baker",service:"Gutter Installer",zip:"97223",detail:"Gutter installation • Cleaning • Repair",rating:"4.7",reviews:11},
- {name:"George Nelson",service:"Pressure Washing",zip:"97223",detail:"Driveways • Siding • Deck washing",rating:"5.0",reviews:32},
- {name:"Timothy Carter",service:"Appliance Repair Technician",zip:"97223",detail:"Dishwashers • Ovens • Refrigerators",rating:"4.8",reviews:20},
- {name:"Jose Mitchell",service:"AC Installation & Repair",zip:"98661",detail:"AC installation • AC repair • Tune-ups",rating:"4.9",reviews:24},
- {name:"Larry Perez",service:"Heating System Technician",zip:"98661",detail:"Furnaces • Heat pumps • Diagnostics",rating:"4.8",reviews:16},
- {name:"Frank Roberts",service:"Water Heater Installer",zip:"98661",detail:"Water heater repair • Replacement",rating:"4.9",reviews:19},
- {name:"Raymond Turner",service:"Drain & Sewer Specialist",zip:"98661",detail:"Drain clearing • Sewer inspections",rating:"4.7",reviews:14},
- {name:"Scott Phillips",service:"Insulation Contractor",zip:"98661",detail:"Attic • Wall • Crawl-space insulation",rating:"4.8",reviews:12},
- {name:"Gregory Campbell",service:"Masonry Contractor",zip:"98661",detail:"Brick • Stone • Masonry repairs",rating:"4.9",reviews:17},
- {name:"Joshua Parker",service:"Junk Removal",zip:"98661",detail:"Household junk • Garage cleanouts",rating:"4.8",reviews:28},
- {name:"Jerry Evans",service:"Moving Service",zip:"98661",detail:"Local moves • Loading • Unloading",rating:"4.9",reviews:36},
- {name:"Dennis Edwards",service:"Deep Cleaning Service",zip:"97209",detail:"Deep cleaning • Kitchens • Bathrooms",rating:"5.0",reviews:42},
- {name:"Aaron Collins",service:"Window Cleaner",zip:"98660",detail:"Residential • Storefront window cleaning",rating:"4.8",reviews:15},
- {name:"Patrick Stewart",service:"Pest Control Technician",zip:"97005",detail:"Inspection • Preventive pest treatments",rating:"4.7",reviews:21},
- {name:"Peter Sanchez",service:"Garage Door Technician",zip:"97223",detail:"Garage door repair • Opener installation",rating:"4.9",reviews:25},
- {name:"Walter Morris",service:"Siding Contractor",zip:"98661",detail:"Siding repair • Siding replacement",rating:"4.8",reviews:18},
- {name:"Henry Rogers",service:"Shower & Tub Installer",zip:"97209",detail:"Shower surrounds • Tub replacement",rating:"4.9",reviews:16},
- {name:"Douglas Reed",service:"Laminate & Vinyl Installer",zip:"97005",detail:"LVP • Laminate • Vinyl plank",rating:"4.8",reviews:22}
-];
+const contractors = [];
 
 const serviceCatalog = {
  "Tile Installer":["Floor tile installation","Bathroom tile installation","Shower walls & surrounds","Kitchen backsplash","Wall tile installation","Tile replacement","Tile repair","Grout & regrouting","Natural stone tile","Mosaic tile installation"],
@@ -385,9 +341,9 @@ const listMain = document.querySelector("body > main");
 const profilePage = document.getElementById("profilePage");
 
 function render(list) {
-  count.textContent = `${list.length} sample contractor${list.length === 1 ? "" : "s"}`;
+  count.textContent = `${list.length} contractor${list.length === 1 ? "" : "s"}`;
   if (!list.length) {
-    results.innerHTML = '<div class="empty">No sample contractors match these filters. Try another profession or ZIP code.</div>';
+    results.innerHTML = '<div class="empty">No contractors found for these filters. Try another profession or ZIP code.</div>';
     return;
   }
   results.innerHTML = list.map(c => {
