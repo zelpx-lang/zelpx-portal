@@ -1608,15 +1608,15 @@
       const line=(label,value)=>{const p=document.createElement("p"),b=document.createElement("strong");b.textContent=label+": ";p.append(b);if(label==="Phone"&&value){const a=document.createElement("a");a.textContent=String(value);a.href="tel:"+String(value).replace(/[^0-9+]/g,"");p.append(a);}else{p.append(document.createTextNode(value||"Not provided"));}panel.append(p);};
       line("Contact name",c.full_name); line("Business name",c.company_name); line("Email",c.email); line("Phone",c.phone); line("Address", [c.service_address,c.service_city,c.service_state,c.service_zip_code].filter(Boolean).join(", ")); line("State",c.service_state);
       line("Current approval status",c.verification_status);
-      line("Public directory status",String(c.account_status||"active")==="blocked"||c.blocked_at?"Removed from Find Contractors":"Listed in Find Contractors");
-      if(c.block_reason)line("Removal reason",c.block_reason);
+      line("Public directory status",c.directory_blocked_at?"Removed from Find Contractors":"Listed in Find Contractors");
+      if(c.directory_block_reason)line("Removal reason",c.directory_block_reason);
       const directoryButton=document.createElement("button");
       directoryButton.type="button";directoryButton.className="secondary";
       directoryButton.style.cssText="width:100%;margin-top:12px;min-height:42px;font-weight:800";
-      const isDirectoryBlocked=String(c.account_status||"active")==="blocked"||!!c.blocked_at;
+      const isDirectoryBlocked=!!c.directory_blocked_at;
       directoryButton.textContent=isDirectoryBlocked?"Restore to Find Contractors":"Remove from Find Contractors";
       directoryButton.addEventListener("click",async()=>{
-        const removing=!(String(c.account_status||"active")==="blocked"||!!c.blocked_at);
+        const removing=!c.directory_blocked_at;
         let reason=null;
         if(removing){
           reason=window.prompt("Reason for removing this contractor from Find Contractors (rule violation):","");
@@ -1628,7 +1628,7 @@
         try{
           const {error}=await db.rpc("admin_set_contractor_listing_status",{p_contractor_id:c.id,p_status:removing?"blocked":"active",p_reason:reason});
           if(error)throw error;
-          c.account_status=removing?"blocked":"active";c.blocked_at=removing?new Date().toISOString():null;c.block_reason=removing?reason.trim():null;
+          c.directory_blocked_at=removing?new Date().toISOString():null;c.directory_block_reason=removing?reason.trim():null;
           message("adminFindContractorsMessage",(c.company_name||c.full_name||"Contractor")+(removing?" was removed from Find Contractors. The account and history were preserved.":" was restored to Find Contractors."),"success");
           filterAdminContractorDirectory();
         }catch(e){
