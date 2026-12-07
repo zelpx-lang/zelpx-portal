@@ -839,8 +839,11 @@ tick();
   function liftHomeSearchIntoView() {
     if (!homeSearchFocused || !homeSearchBox) return;
     const rect = homeSearchBox.getBoundingClientRect();
-    const targetTop = Math.max(0, window.scrollY + rect.top - 82);
-    window.scrollTo({ top: targetTop, behavior: "smooth" });
+    const targetTop = 22;
+    const delta = rect.top - targetTop;
+    if (Math.abs(delta) > 8) {
+      window.scrollTo({ top: Math.max(0, window.scrollY + delta), behavior: "smooth" });
+    }
   }
   function scheduleHomeSearchLift() {
     [80, 220, 450, 750].forEach(delay => {
