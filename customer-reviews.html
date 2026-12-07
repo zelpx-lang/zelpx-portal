@@ -443,12 +443,12 @@ async function openProfile(id){
  if(!profileHistoryOpen){history.pushState({zelpxContractorProfile:true},"","#profile");profileHistoryOpen=true;}
  listMain.hidden=true;document.querySelector("body > header").hidden=true;profilePage.hidden=false;
  document.title="Find Contractors";
- document.getElementById("profileName").textContent=c.company_name||"ZELPX Contractor";
+ document.getElementById("profileName").textContent="Verified Contractor";
  const service=(c.services||[]).join(", ")||"Verified Contractor";
  document.getElementById("profileProfession").textContent=service;
  document.getElementById("profileCrumb").textContent=service;
  const profileAvatar=document.getElementById("profileInitials");
- profileAvatar.innerHTML=avatarMarkup(c.avatar_url,(c.company_name||"Z").split(/\\s+/).map(x=>x[0]).slice(0,2).join(""),"profile-avatar-photo");
+ profileAvatar.innerHTML=avatarMarkup(c.avatar_url,"VC","profile-avatar-photo");
  const score=Number(c.average_rating||0).toFixed(1), reviews=Number(c.review_count||0);
  document.getElementById("profileRating").textContent=`★ ${score} · ${reviews} reviews`;
  document.getElementById("profileLocation").textContent=contractorLocation(c);
