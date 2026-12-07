@@ -2340,86 +2340,19 @@ html.zelpx-maintenance-check body{visibility:hidden!important}
     const selectedServicesReviewList = $("selectedServicesReviewList");
     const removedServicesRestore = $("removedServicesRestore");
     const removedServicesRestoreList = $("removedServicesRestoreList");
-    async function persistSphereDraftToAccount() {
-      if (sphereDraft?.source !== "sphere") return;
-      const { data, error: sessionError } = await db.auth.getSession();
-      if (sessionError) throw sessionError;
-      const userId = data.session?.user?.id;
-      if (!userId) return;
-      const { error } = await db.from("customer_service_request_drafts").upsert({
-        user_id: userId,
-        draft: {
-          source: "sphere",
-          service: sphereDraft.service || sphereDraft.services?.[0] || "",
-          zip: sphereDraft.zip || "",
-          services: Array.isArray(sphereDraft.services) ? sphereDraft.services : [],
-          removedServices: Array.isArray(sphereDraft.removedServices) ? sphereDraft.removedServices : [],
-          createdAt: Number(sphereDraft.createdAt) || Date.now()
-        },
-        updated_at: new Date().toISOString()
-      }, { onConflict: "user_id" });
-      if (error) throw error;
-    }
-
     function saveSphereDraft() {
       sphereDraft.createdAt = Number(sphereDraft.createdAt) || Date.now();
+      // Keep a fresh selection only in this browser for the active request/auth handoff.
+      // Never store unfinished requests in the customer's account.
       try { localStorage.setItem(SPHERE_DRAFT_KEY, JSON.stringify(sphereDraft)); } catch (_) {}
-      persistSphereDraftToAccount().catch(error => {
-        console.warn("Could not save selected services to the customer account:", error);
-        showMessage("requestMessage", "Your selected services are saved on this device, but account sync failed. Please try again before submitting.", "error");
-      });
     }
     async function syncSphereDraftForUser(userId) {
       if (!userId) return;
-      const hasCurrentSelection = sphereDraft?.source === "sphere" &&
-        Array.isArray(sphereDraft.services) && sphereDraft.services.length > 0;
-
-      if (hasCurrentSelection) {
-        const { error } = await db.from("customer_service_request_drafts").upsert({
-          user_id: userId,
-          draft: {
-            source: "sphere",
-            service: sphereDraft.service || sphereDraft.services[0],
-            zip: sphereDraft.zip || "",
-            services: sphereDraft.services,
-            removedServices: Array.isArray(sphereDraft.removedServices) ? sphereDraft.removedServices : [],
-            createdAt: Number(sphereDraft.createdAt) || Date.now()
-          },
-          updated_at: new Date().toISOString()
-        }, { onConflict: "user_id" });
-        if (error) throw error;
-        return;
-      }
-
-      const { data, error } = await db.from("customer_service_request_drafts")
-        .select("draft")
-        .eq("user_id", userId)
-        .maybeSingle();
+      // Remove any legacy account-level draft so a new login always starts clean.
+      const { error } = await db.from("customer_service_request_drafts")
+        .delete()
+        .eq("user_id", userId);
       if (error) throw error;
-      const saved = data?.draft;
-      if (!saved || saved.source !== "sphere" || !Array.isArray(saved.services) || !saved.services.length) return;
-
-      sphereDraft = {
-        service: saved.service || saved.services[0],
-        zip: saved.zip || "",
-        source: "sphere",
-        services: saved.services,
-        removedServices: Array.isArray(saved.removedServices) ? saved.removedServices : [],
-        createdAt: Number(saved.createdAt) || Date.now()
-      };
-      saveSphereDraft();
-      const serviceSelect = $("serviceType");
-      const primary = sphereDraft.service || sphereDraft.services[0];
-      if (serviceSelect && ![...serviceSelect.options].some(option => option.value === primary)) {
-        serviceSelect.add(new Option(primary, primary));
-      }
-      if (serviceSelect) serviceSelect.value = primary;
-      if ($("confirmSelectedServices")) {
-        $("confirmSelectedServices").checked = true;
-        $("confirmSelectedServices").required = false;
-      }
-      renderSelectedServicesReview();
-      renderServiceDetails();
     }
 
     function renderSelectedServicesReview() {
@@ -3732,6 +3665,17 @@ html.zelpx-maintenance-check body{visibility:hidden!important}
       if (button) { button.disabled = true; button.textContent = "Logging Out..."; }
 
       try {
+        // Delete any legacy unfinished request draft before ending this account session.
+        const { data: currentSessionData, error: currentSessionError } = await db.auth.getSession();
+        if (currentSessionError) throw currentSessionError;
+        const currentUserId = currentSessionData?.session?.user?.id;
+        if (currentUserId) {
+          const { error: draftCleanupError } = await db.from("customer_service_request_drafts")
+            .delete()
+            .eq("user_id", currentUserId);
+          if (draftCleanupError) throw draftCleanupError;
+        }
+
         // Revoke this browser's Supabase session and verify that it is gone.
         const { error } = await db.auth.signOut({ scope: "local" });
         if (error) throw error;
