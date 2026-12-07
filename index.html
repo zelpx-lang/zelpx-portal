@@ -831,6 +831,40 @@ tick();
   }
   serviceInput.addEventListener("focus",showSuggestions);
   serviceInput.addEventListener("input",showSuggestions);
+
+  // Keep the homepage search card visible above the Android/iOS keyboard.
+  const homeSearchBox = document.getElementById("serviceSearch");
+  const homeSearchFields = [serviceInput, document.getElementById("zip")];
+  let homeSearchFocused = false;
+  function liftHomeSearchIntoView() {
+    if (!homeSearchFocused || !homeSearchBox) return;
+    const rect = homeSearchBox.getBoundingClientRect();
+    const targetTop = Math.max(0, window.scrollY + rect.top - 82);
+    window.scrollTo({ top: targetTop, behavior: "smooth" });
+  }
+  function scheduleHomeSearchLift() {
+    [80, 220, 450, 750].forEach(delay => {
+      setTimeout(liftHomeSearchIntoView, delay);
+    });
+  }
+  homeSearchFields.forEach(field => {
+    field.addEventListener("focus", () => {
+      homeSearchFocused = true;
+      scheduleHomeSearchLift();
+    });
+    field.addEventListener("input", scheduleHomeSearchLift);
+    field.addEventListener("blur", () => {
+      homeSearchFocused = false;
+    });
+  });
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener("resize", () => {
+      if (homeSearchFocused) scheduleHomeSearchLift();
+    });
+    window.visualViewport.addEventListener("scroll", () => {
+      if (homeSearchFocused) liftHomeSearchIntoView();
+    });
+  }
   document.addEventListener("pointerdown",event=>{
     if(!event.target.closest("#homeServiceSuggestions button")) closeList();
   });
