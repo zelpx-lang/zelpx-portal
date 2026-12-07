@@ -3737,8 +3737,13 @@
         const moderate=async decision=>{
           approve.disabled=true;reject.disabled=true;
           try{
-            const {error}=await db.from("contractor_reviews").update({status:decision,reviewed_at:new Date().toISOString(),reviewed_by:currentUser.id}).eq("id",row.id);
+            const {data,error}=await db.rpc("admin_moderate_contractor_review",{
+              p_review_id:row.id,
+              p_decision:decision
+            });
             if(error) throw error;
+            if(data !== true) throw new Error("The review status was not changed.");
+            message("reviewModerationMessage",decision==="approved"?"Review approved and published.":"Review rejected.","success");
             await loadReviewModeration();
           }catch(error){
             approve.disabled=false;reject.disabled=false;
