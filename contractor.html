@@ -2545,7 +2545,7 @@ panel.innerHTML = '<h2 style="margin:0 0 8px;font-size:26px;line-height:1.2;colo
       const card = document.createElement("article"); card.className = "lead lead-compact" + (isPackage ? " lead-package-card" : ""); card.dataset.leadId = lead.id; card.id = "lead-" + lead.id;
       const summary = document.createElement("button"); summary.type = "button"; summary.className = "lead-summary"; summary.setAttribute("aria-expanded", "false");
       const summaryMain = document.createElement("span"); summaryMain.className = "lead-summary-main";
-      const title = document.createElement("strong"); title.className = "lead-summary-title"; title.textContent = isPackage ? "Multi-Service Home Project" : (lead.service_category || "Home service");
+      const title = document.createElement("strong"); title.className = "lead-summary-title"; title.textContent = isPackage ? "Find Contractor lead" : (lead.service_category || "Home service");
       const zip = document.createElement("span"); zip.className = "lead-summary-zip"; zip.textContent = "ZIP " + (lead.zip_code || "Area not specified");
       summaryMain.append(title, zip);
       const summarySide = document.createElement("span"); summarySide.className = "lead-summary-side";
@@ -3077,7 +3077,7 @@ panel.innerHTML = '<h2 style="margin:0 0 8px;font-size:26px;line-height:1.2;colo
       const leadSummary = leadDetailsById.get(item.lead_id) || {};
       const summaryText = document.createElement("span"); summaryText.className = "purchase-summary-text";
       const heading = document.createElement("strong"); heading.className = "purchase-summary-title";
-      heading.textContent = leadSummary.lead_type === "lead_package" ? "Multi-Service Home Project" : (leadSummary.service_category || "Purchased lead");
+      heading.textContent = leadSummary.lead_type === "lead_package" ? "Find Contractor lead" : (leadSummary.service_category || "Purchased lead");
       const zip = document.createElement("small"); zip.className = "purchase-summary-zip";
       zip.textContent = "ZIP " + (leadSummary.zip_code || "Area not specified");
       summaryText.append(heading, zip);
@@ -3275,7 +3275,7 @@ panel.innerHTML = '<h2 style="margin:0 0 8px;font-size:26px;line-height:1.2;colo
         const resolvedLeadZip = leadSummary.zip_code || contact.zip_code || "";
         zip.textContent = "ZIP " + (resolvedLeadZip || "Area not specified");
         const isPurchasedPackage = contact.lead_type === "lead_package";
-        heading.textContent = isPurchasedPackage ? "Multi-Service Home Project" : (contact.service_category || "Purchased service");
+        heading.textContent = isPurchasedPackage ? "Find Contractor lead" : (contact.service_category || "Purchased service");
         serviceDetails.replaceChildren();
         if (isPurchasedPackage && Array.isArray(contact.package_services) && contact.package_services.length) {
           const packageHeading = document.createElement("h3"); packageHeading.className = "lead-details-label"; packageHeading.textContent = "Included services in this package";
