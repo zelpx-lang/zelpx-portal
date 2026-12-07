@@ -2254,9 +2254,34 @@ html.zelpx-maintenance-check body{visibility:hidden!important}
     const selectedServicesReviewList = $("selectedServicesReviewList");
     const removedServicesRestore = $("removedServicesRestore");
     const removedServicesRestoreList = $("removedServicesRestoreList");
+    async function persistSphereDraftToAccount() {
+      if (sphereDraft?.source !== "sphere") return;
+      const { data, error: sessionError } = await db.auth.getSession();
+      if (sessionError) throw sessionError;
+      const userId = data.session?.user?.id;
+      if (!userId) return;
+      const { error } = await db.from("customer_service_request_drafts").upsert({
+        user_id: userId,
+        draft: {
+          source: "sphere",
+          service: sphereDraft.service || sphereDraft.services?.[0] || "",
+          zip: sphereDraft.zip || "",
+          services: Array.isArray(sphereDraft.services) ? sphereDraft.services : [],
+          removedServices: Array.isArray(sphereDraft.removedServices) ? sphereDraft.removedServices : [],
+          createdAt: Number(sphereDraft.createdAt) || Date.now()
+        },
+        updated_at: new Date().toISOString()
+      }, { onConflict: "user_id" });
+      if (error) throw error;
+    }
+
     function saveSphereDraft() {
       sphereDraft.createdAt = Number(sphereDraft.createdAt) || Date.now();
       try { localStorage.setItem(SPHERE_DRAFT_KEY, JSON.stringify(sphereDraft)); } catch (_) {}
+      persistSphereDraftToAccount().catch(error => {
+        console.warn("Could not save selected services to the customer account:", error);
+        showMessage("requestMessage", "Your selected services are saved on this device, but account sync failed. Please try again before submitting.", "error");
+      });
     }
     async function syncSphereDraftForUser(userId) {
       if (!userId) return;
