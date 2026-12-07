@@ -2066,6 +2066,36 @@
     }, 5000);
   }
 
+  function showAdminConfirmModal({title,message,details,confirmText="Confirm",cancelText="Cancel",danger=false}={}) {
+    return new Promise(resolve=>{
+      const overlay=document.createElement("div");
+      overlay.style.cssText="position:fixed;inset:0;z-index:100000;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(15,18,22,.62);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);";
+      const dialog=document.createElement("section");
+      dialog.setAttribute("role","dialog");dialog.setAttribute("aria-modal","true");dialog.setAttribute("aria-labelledby","zelpxConfirmTitle");
+      dialog.style.cssText="width:min(100%,460px);border:1px solid rgba(255,255,255,.72);border-radius:22px;background:linear-gradient(160deg,#fff 0%,#fffaf5 100%);box-shadow:0 28px 90px rgba(0,0,0,.32);padding:25px;color:#20242b;animation:zelpxConfirmIn .18s ease-out;";
+      const style=document.createElement("style");style.textContent="@keyframes zelpxConfirmIn{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}";
+      const top=document.createElement("div");top.style.cssText="display:flex;align-items:center;gap:13px;margin-bottom:17px;";
+      const icon=document.createElement("div");icon.textContent=danger?"!":"Z";icon.style.cssText="width:46px;height:46px;flex:0 0 46px;display:grid;place-items:center;border-radius:15px;background:"+(danger?"#fff0ed":"#fff0e5")+";color:"+(danger?"#b93825":"#d9652c")+";font-size:23px;font-weight:900;";
+      const heading=document.createElement("div");heading.style.cssText="min-width:0;flex:1;";
+      const titleEl=document.createElement("h2");titleEl.id="zelpxConfirmTitle";titleEl.textContent=title||"Confirm action";titleEl.style.cssText="margin:0;font-size:20px;line-height:1.25;font-weight:850;color:#20242b;";
+      const brand=document.createElement("div");brand.textContent="ZELPX ADMIN";brand.style.cssText="margin-top:4px;font-size:10px;letter-spacing:1.5px;font-weight:800;color:#d9652c;";
+      heading.append(titleEl,brand);top.append(icon,heading);
+      const body=document.createElement("p");body.textContent=message||"Are you sure you want to continue?";body.style.cssText="margin:0 0 14px;font-size:15px;line-height:1.6;color:#535b65;";
+      dialog.append(top,body);
+      if(details){const detail=document.createElement("div");detail.textContent=details;detail.style.cssText="padding:12px 14px;margin:0 0 20px;border:1px solid #f0dfd0;border-radius:12px;background:#fff7ef;color:#7b442a;font-size:14px;font-weight:750;overflow-wrap:anywhere;";dialog.append(detail);}
+      else body.style.marginBottom="22px";
+      const actions=document.createElement("div");actions.style.cssText="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;";
+      const makeButton=(label,primary)=>{const b=document.createElement("button");b.type="button";b.textContent=label;b.style.cssText="min-height:44px;padding:10px 18px;border-radius:12px;border:1px solid "+(primary?(danger?"#b93825":"#d9652c"):"#e5e0da")+";background:"+(primary?(danger?"#b93825":"#e8753b"):"#fff")+";color:"+(primary?"#fff":"#4b535d")+";font-size:14px;font-weight:800;cursor:pointer;box-shadow:"+(primary?"0 5px 14px rgba(216,105,55,.2)":"none")+";";return b;};
+      const cancel=makeButton(cancelText,false),confirm=makeButton(confirmText,true);
+      const finish=value=>{document.removeEventListener("keydown",onKey);overlay.remove();resolve(value);};
+      const onKey=e=>{if(e.key==="Escape")finish(false);};
+      cancel.addEventListener("click",()=>finish(false));confirm.addEventListener("click",()=>finish(true));
+      overlay.addEventListener("click",e=>{if(e.target===overlay)finish(false);});
+      actions.append(cancel,confirm);dialog.append(actions);overlay.append(style,dialog);document.body.append(overlay);
+      document.addEventListener("keydown",onKey);cancel.focus();
+    });
+  }
+
   let unlicensedContractorsLoading = false;
   async function loadUnlicensedContractors() {
     if (!isAdmin || unlicensedContractorsLoading) return;
