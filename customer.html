@@ -2670,25 +2670,67 @@ html.zelpx-maintenance-check body{visibility:hidden!important}
         if (sessionError) throw sessionError;
         const session = sessionData.session;
 
-        if (!session) {
+        if (!session?.access_token || !session?.user?.id) {
           throw new Error("Please log in before submitting a request.");
         }
+
+        // Re-validate the live Supabase session with the Auth server before accepting a lead.
+        const { data: verifiedAuth, error: verifiedAuthError } = await db.auth.getUser(session.access_token);
+        if (verifiedAuthError || !verifiedAuth?.user || verifiedAuth.user.id !== session.user.id) {
+          throw new Error("Your sign-in session could not be verified. Please log in again.");
+        }
+        if (!verifiedAuth.user.email || !verifiedAuth.user.email_confirmed_at) {
+          throw new Error("Your account email must be confirmed before submitting a service request.");
+        }
+        const verifiedUser = verifiedAuth.user;
 
         const phoneVerifiedForThisRequest = await ensureCustomerRequestPhoneVerified(session, "request_submission");
         if (!phoneVerifiedForThisRequest) {
           throw new Error("Phone verification is required before submitting your request.");
         }
 
-        const { data: savedAddress, error: addressError } = await db
+        // Read the complete customer identity and verified address again from the database.
+        // Never trust browser fields or URL parameters as the source of customer identity.
+        const { data: savedProfile, error: profileError } = await db
           .from("profiles")
-          .select("customer_address,customer_city,customer_state,customer_zip_code,customer_latitude,customer_longitude,customer_address_verified_at")
-          .eq("id", session.user.id)
+          .select("role,full_name,phone,phone_verified_at,phone_verified_number,customer_address,customer_city,customer_state,customer_zip_code,customer_latitude,customer_longitude,customer_address_verified_at")
+          .eq("id", verifiedUser.id)
           .single();
-        if (addressError) throw addressError;
-        if (!savedAddress?.customer_address_verified_at || !savedAddress.customer_address) {
+        if (profileError) throw profileError;
+        if (!savedProfile) throw new Error("Your ZELPX account profile could not be verified. Please sign in again.");
+        if (!["customer", "contractor"].includes(savedProfile.role)) {
+          throw new Error("This account is not permitted to submit customer service requests.");
+        }
+
+        const savedPhoneIsVerified = !!savedProfile.phone_verified_at &&
+          !!savedProfile.phone_verified_number &&
+          savedProfile.phone_verified_number === savedProfile.phone;
+        if (!savedPhoneIsVerified) {
+          throw new Error("Your saved phone number is not verified. Verify it in My Profile before submitting.");
+        }
+        if (!savedProfile.customer_address_verified_at || !savedProfile.customer_address) {
           showMessage("requestMessage", "Please add and verify your primary home address in My Profile first.", "error");
           throw new Error("Add and verify your primary home address in My Profile before submitting a service request.");
         }
+
+        // All displayed identity/contact/address fields must still exactly match the saved profile.
+        const exactProfileMatch =
+          $("customerFullName").value === String(savedProfile.full_name || "") &&
+          $("customerPhone").value === String(savedProfile.phone || "") &&
+          $("customerHomeAddress").value === String(savedProfile.customer_address || "") &&
+          $("customerHomeCity").value === String(savedProfile.customer_city || "") &&
+          $("customerHomeState").value === String(savedProfile.customer_state || "") &&
+          $("customerHomeZip").value === String(savedProfile.customer_zip_code || "") &&
+          $("propertyAddress").value.trim() === String(savedProfile.customer_address || "").trim() &&
+          $("serviceCity").value === String(savedProfile.customer_city || "") &&
+          $("serviceState").value === String(savedProfile.customer_state || "") &&
+          $("serviceZip").value === String(savedProfile.customer_zip_code || "") &&
+          $("accountEmail").textContent.trim() === "Email: " + verifiedUser.email;
+        if (!exactProfileMatch) {
+          throw new Error("Your information does not match your ZELPX account. No lead was submitted. Please reload your account, verify your details in My Profile, and try again.");
+        }
+
+        const savedAddress = savedProfile;
 
         const isSpherePackage = sphereDraft.source === "sphere";
         if (isSpherePackage && requestedServices.length < 1) {
