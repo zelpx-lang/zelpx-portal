@@ -3557,12 +3557,9 @@ html.zelpx-maintenance-check body{visibility:hidden!important}
     document.querySelectorAll("[data-dashboard-page]").forEach(button => {
       button.addEventListener("click", () => {
         const selectedPage = button.dataset.dashboardPage;
-        if (selectedPage === "requests") {
-          customerUnreadOnly = !customerUnreadOnly;
-          applyRequestFilters();
-        } else {
-          customerUnreadOnly = false;
-        }
+        // Opening the requests tab must show every order, not toggle the unread-only filter.
+        customerUnreadOnly = false;
+        applyRequestFilters();
         document.querySelectorAll(".dashboard-page").forEach(page => {
           page.hidden = page.id !== "dashboardPage-" + selectedPage;
         });
