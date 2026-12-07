@@ -137,7 +137,7 @@ button{height:46px;border:0;border-radius:9px;background:var(--navy);color:#fff;
 .profile-estimate .estimate-section-title{font-size:16px;margin:12px 0 2px;padding-bottom:8px;border-bottom:1px solid #eee}
 
 .estimate-cta-button{display:block;width:100%;padding:15px 20px;border:0;border-radius:12px;background:#f47721;color:#fff;text-align:center;text-decoration:none;font-weight:700;font-size:17px;cursor:pointer}
-.estimate-cta-button:hover{background:#df6818}\n.profile-service{display:flex;align-items:center;gap:12px}\n.profile-service-name{flex:1;min-width:0}\n.profile-service-select{flex:0 0 auto;padding:8px 15px;border-radius:9px;background:#fff1e8;color:#c45a1b;text-decoration:none;font-weight:700;font-size:14px}\n.profile-service-select:hover{background:#ffe2d1}
+.estimate-cta-button:hover{background:#df6818}\n.profile-service{display:flex;align-items:center;gap:12px}\n.profile-service-name{flex:1;min-width:0}\n.profile-service-select{flex:0 0 auto;padding:8px 15px;border-radius:9px;background:#fff1e8;color:#c45a1b;text-decoration:none;font-weight:700;font-size:14px}\n.profile-service-select:hover{background:#ffe2d1}\n.profile-service-checkbox{width:20px;height:20px;accent-color:#f47721;flex:0 0 auto}\n#requestSelectedServices{margin-top:18px}\n#requestSelectedServices:disabled{opacity:.5;cursor:not-allowed}
 </style>
 </head>
 <body>
@@ -175,18 +175,16 @@ button{height:46px;border:0;border-radius:9px;background:var(--navy);color:#fff;
     </section>
     <section class="profile-box">
       <h2 id="profileServicesTitle">Services offered</h2>
-      <p class="profile-subtitle">Services this professional can provide</p>
+      <p class="profile-subtitle">Select any services you need from this professional.</p>
       <div id="profileServices" class="profile-services"></div>
+      <button type="button" class="estimate-cta-button" id="requestSelectedServices">Request Estimate</button>
+      <p id="selectedServicesMessage" class="estimate-message" role="status" hidden></p>
     </section>
     <button type="button" class="profile-box reviews-open-card" id="openReviews">
       <span class="profile-review-head"><span><strong class="reviews-title">Customer Reviews &amp; Comments</strong><span class="profile-subtitle">Tap to view reviews and scroll through comments</span></span><span id="profileReviewScore" class="profile-score"></span></span>
       <span class="reviews-open-hint">View customer reviews <span aria-hidden="true">›</span></span>
     </button>
-    <section class="profile-box estimate-cta">
-      <h2>Request an Estimate</h2>
-      <p class="profile-subtitle">Submit your project details securely from your ZELPX Customer Account.</p>
-      <a class="estimate-cta-button" href="/customer?open_request=1#requestForm">Request Estimate</a>
-    </section>
+
   </main>
   <div class="reviews-overlay" id="reviewsOverlay" hidden role="dialog" aria-modal="true" aria-labelledby="reviewsOverlayTitle">
     <div class="reviews-overlay-header">
@@ -333,9 +331,19 @@ async function openProfile(id){
  document.getElementById("profileLocation").textContent=contractorLocation(c);
  document.getElementById("profileServicesTitle").textContent="Services";
  document.getElementById("profileReviewScore").textContent=score+" ★";
- const services=(c.services||[]);
- const estimateServices=services.length?services:["Home improvement service"];
- document.getElementById("profileServices").innerHTML=estimateServices.map(x=>{const params=new URLSearchParams({source:"sphere",service:x,services:x,contractor_id:c.contractor_id,lead_source:"find_contractor"});return `<div class="profile-service"><span class="profile-check">✓</span><span class="profile-service-name">${esc(x)}</span><a class="profile-service-select" href="/customer?${params.toString()}#requestForm">Select</a></div>`;}).join("");
+ const services=[...new Set((c.services||[]).map(x=>String(x||"").trim()).filter(Boolean))];
+ const estimateServices=services;
+ const servicesContainer=document.getElementById("profileServices");
+ servicesContainer.innerHTML=estimateServices.map((x,index)=>`<label class="profile-service"><input class="profile-service-checkbox" type="checkbox" value="${esc(x)}" id="contractorService-${index}"><span class="profile-service-name">${esc(x)}</span></label>`).join("")||'<div>No listed services are available.</div>';
+ const requestSelectedServicesButton=document.getElementById("requestSelectedServices");
+ requestSelectedServicesButton.disabled=!estimateServices.length;
+ requestSelectedServicesButton.onclick=()=>{
+  const selected=[...servicesContainer.querySelectorAll(".profile-service-checkbox:checked")].map(input=>input.value);
+  const message=document.getElementById("selectedServicesMessage");
+  if(!selected.length){message.textContent="Please select at least one service.";message.hidden=false;return;}
+  const params=new URLSearchParams({source:"sphere",service:selected[0],services:selected.join("|"),contractor_id:c.contractor_id,lead_source:"find_contractor"});
+  window.location.href="/customer?"+params.toString()+"#requestForm";
+ };
  document.getElementById("estimateZip").value=c.zip_code||"";
  document.getElementById("reviewsOverlayScore").textContent=score+" ★";
  document.getElementById("reviewsOverlayContent").innerHTML='<p>Loading approved customer reviews…</p>';
