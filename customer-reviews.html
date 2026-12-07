@@ -209,7 +209,7 @@ button{height:46px;border:0;border-radius:9px;background:var(--navy);color:#fff;
           <label class="estimate-check"><input type="checkbox" value="I need maintenance or routine service. Please contact me with an estimate."><span>Maintenance</span></label>
         </div>
         <small id="estimatePresetHint" class="multi-select-hint">Tap to select one or more project details.</small>
-        <button type="submit">Request estimate</button>
+        <button id="estimateSubmitButton" type="submit" disabled>Request estimate</button>
         <p id="estimateMessage" class="estimate-message" hidden>This is a demo page. The estimate form is not connected to the live ZELPX system yet.</p>
       </form>
     </section>
@@ -374,6 +374,11 @@ async function openProfile(id){
 
 const estimateContactIds=["estimateCustomerName","estimateAddress","estimateZip","estimatePhone","estimateEmail"];
 let estimateAccountUser=null,estimateAccountProfile=null;
+function setEstimateFormReady(ready){
+  estimateContactIds.forEach(id=>{const field=document.getElementById(id);field.disabled=!ready;field.readOnly=true;});
+  const submit=document.getElementById("estimateSubmitButton");
+  if(submit)submit.disabled=!ready;
+}
 function setEstimateAccountStatus(message,isError=false,showAccountLink=false){
  const status=document.getElementById("estimateAccountStatus");
  const link=document.getElementById("estimateAccountLink");
@@ -389,6 +394,7 @@ function showEstimateAccountValues(profile,user){
  document.getElementById("estimateEmail").value=user.email||"";
 }
 async function syncEstimateCustomerAccount(){
+ setEstimateFormReady(false);
  try{
   const {data:{session},error:sessionError}=await db.auth.getSession();
   if(sessionError)throw sessionError;
@@ -404,8 +410,8 @@ async function syncEstimateCustomerAccount(){
   const addressVerified=!!profile.customer_address_verified_at&&!!profile.customer_address;
   const complete=!!profile.full_name&&!!profile.phone&&!!profile.customer_address&&!!profile.customer_city&&!!profile.customer_state&&/^[0-9]{5}$/.test(String(profile.customer_zip_code||""))&&!!estimateAccountUser.email;
   if(!complete||!phoneVerified||!addressVerified)setEstimateAccountStatus("Your account information is incomplete or not verified. Update and verify your details in your Customer Account before requesting an estimate.",true,true);
-  else setEstimateAccountStatus("Verified account information loaded. These fields are locked and will be sent exactly as saved in your ZELPX account.");
- }catch(error){estimateAccountUser=null;estimateAccountProfile=null;setEstimateAccountStatus(error.message||"Could not verify your ZELPX account. Please sign in again.",true);}
+  else {setEstimateAccountStatus("Verified account information loaded. These fields are locked and will be sent exactly as saved in your ZELPX account.");setEstimateFormReady(true);}
+ }catch(error){estimateAccountUser=null;estimateAccountProfile=null;setEstimateFormReady(false);setEstimateAccountStatus(error.message||"Could not verify your ZELPX account. Please sign in again.",true);}
 }
 function buildEstimateHandoffUrl(){
  const selectedServices=Array.from(document.querySelectorAll("#estimateWorkChoices input:checked")).map(x=>x.value.trim()).filter(Boolean);
