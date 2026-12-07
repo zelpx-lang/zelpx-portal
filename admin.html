@@ -2640,9 +2640,31 @@
           ? "Find Contractor lead"
           : (isPackage ? "Multi-Service Home Project" : (request.service_type || "Home service request"));
         if (isPackage || isFindContractorLead) title.style.cssText = "font-size:18px;font-weight:800;letter-spacing:.02em;line-height:1.4;margin:0 0 8px;color:#bd5b2c;";
+        const purchaseSummary = purchaseByLeadId[request.lead_id];
+        if (purchaseSummary) {
+          const saleInfo = document.createElement("div");
+          saleInfo.style.cssText = "display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin:6px 0 10px;padding:10px 12px;border:1px solid #f1c9ad;border-radius:12px;background:#fff5ec;color:#9f4c25;font-size:15px;line-height:1.4;";
+          const salePrice = document.createElement("strong");
+          salePrice.textContent = (purchaseSummary.has_purchase ? "Lead sale price: " : "Lead asking price: ") + money(purchaseSummary.price_cents);
+          saleInfo.appendChild(salePrice);
+          if (purchaseSummary.has_purchase) {
+            const saleDate = document.createElement("span");
+            saleDate.textContent = "Purchase date: " + (purchaseSummary.purchased_at ? new Date(purchaseSummary.purchased_at).toLocaleString() : "Not recorded");
+            saleInfo.appendChild(saleDate);
+            if (purchaseSummary.is_test) {
+              const testFlag = document.createElement("span");
+              testFlag.textContent = "Test transaction — not real money";
+              testFlag.style.cssText = "font-size:12px;color:#765d4b;";
+              saleInfo.appendChild(testFlag);
+            }
+          }
+          titleWrap.append(title, saleInfo);
+        } else {
+          titleWrap.append(title);
+        }
         const meta = document.createElement("p"); meta.className = "muted";
         meta.textContent = "Submitted: " + (request.created_at ? new Date(request.created_at).toLocaleString() : "Unknown date");
-        titleWrap.append(title, meta);
+        titleWrap.append(meta);
         const headingBadges = document.createElement("div");
         headingBadges.style.cssText = "display:flex;align-items:center;gap:8px;flex-wrap:wrap;";
         if (isPackage) {
@@ -2678,16 +2700,7 @@
           ["Phone", profile.phone || "Phone not provided"],
           ["Address", formattedAddress || "Address not provided"],
           ["Customer project budget", customerBudgetText],
-          ...(purchaseByLeadId[request.lead_id] ? (() => {
-            const purchase = purchaseByLeadId[request.lead_id];
-            return [
-              [purchase.has_purchase ? "Lead sale price" : "Lead asking price", money(purchase.price_cents)],
-              ...(purchase.has_purchase ? [
-                ["Purchase date", purchase.purchased_at ? new Date(purchase.purchased_at).toLocaleString() : "Not recorded"],
-                ...(purchase.is_test ? [["Purchase type", "Test transaction — not real money"]] : [])
-              ] : [])
-            ];
-          })() : [["Lead price", "Price not available"]]),
+
           ...(request.selected_contractor_id ? (() => {
             const contractor = selectedContractorsById[request.selected_contractor_id] || {};
             const contractorProfile = contractorProfilesByUserId[contractor.user_id] || {};
