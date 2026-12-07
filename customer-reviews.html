@@ -333,14 +333,19 @@ async function loadProfessionCatalog(){
   if(error){console.error("Could not load the ZELPX profession catalog:",error);return;}
   const rows=Array.isArray(data)?data:[];
   const groups=new Map();
+  const seenProfessions=new Set();
   rows.forEach(row=>{
     const name=String(row.profession_name||"").trim();
     if(!name)return;
+    const normalized=name.toLocaleLowerCase().replace(/\\s+/g," ");
+    if(seenProfessions.has(normalized))return;
+    seenProfessions.add(normalized);
     const category=String(row.category_name||"Other Professions").trim()||"Other Professions";
     if(!groups.has(category))groups.set(category,[]);
     groups.get(category).push(name);
   });
-  for(const [category,names] of groups){
+  for(const [category,names] of [...groups.entries()].sort((a,b)=>a[0].localeCompare(b[0]))){ 
+    names.sort((a,b)=>a.localeCompare(b));
     const group=document.createElement("optgroup");
     group.label=category;
     names.forEach(name=>{
