@@ -3604,17 +3604,20 @@ html.zelpx-maintenance-check body{visibility:hidden!important}
       if (button) { button.disabled = true; button.textContent = "Logging Out..."; }
 
       try {
-        // End this browser's Supabase session first, then erase all app-local
-        // and tab-session data so drafts and account-related state cannot
-        // reappear after logout on this browser.
+        // Revoke this browser's Supabase session and verify that it is gone.
         const { error } = await db.auth.signOut({ scope: "local" });
         if (error) throw error;
+        const { data: signedOutState, error: stateError } = await db.auth.getSession();
+        if (stateError) throw stateError;
+        if (signedOutState?.session) throw new Error("Your session is still active. Please try logging out again.");
 
+        // Remove locally saved drafts and temporary app state.
         try { localStorage.clear(); } catch (_) {}
         try { sessionStorage.clear(); } catch (_) {}
 
-        // Replace the page and prevent the browser from restoring the
-        // authenticated dashboard from its back/forward cache.
+        // Immediately remove protected content before navigating away.
+        $("dashboardView").classList.add("hidden");
+        $("authView").classList.remove("hidden");
         window.location.replace("/");
       } catch (error) {
         if (button) { button.disabled = false; button.textContent = "Log Out"; }
@@ -3686,6 +3689,24 @@ html.zelpx-maintenance-check body{visibility:hidden!important}
         // Keep the built-in list available if the category service is offline.
       }
     }
+
+    // A browser may restore a page from its back/forward cache without
+    // re-running scripts. Never leave a previously authenticated dashboard
+    // visible after logout when the user presses Back.
+    window.addEventListener("pagehide", () => {
+      $("dashboardView").classList.add("hidden");
+      $("authView").classList.remove("hidden");
+    });
+    window.addEventListener("pageshow", async (event) => {
+      if (!event.persisted) return;
+      try {
+        await checkSession();
+      } catch (error) {
+        $("dashboardView").classList.add("hidden");
+        $("authView").classList.remove("hidden");
+        showMessage("message", "Please log in again to access your account.", "error");
+      }
+    });
 
     loadCustomerServiceCategories();
     (async () => {
