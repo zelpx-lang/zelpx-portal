@@ -385,6 +385,10 @@ button:focus-visible,a:focus-visible,[role="button"]:focus-visible{outline:2px s
     .customer-order-group-title { display:flex; align-items:center; justify-content:space-between; gap:10px; margin:0 0 8px; padding:0 2px 10px; border-bottom:1px solid var(--customer-line); font-size:16px; font-weight:800; }
     .customer-order-count { display:inline-grid; place-items:center; min-width:25px; height:25px; padding:0 7px; border-radius:999px; background:#fff0e8; color:#b94717; font-size:12px; }
     .customer-order-empty { margin:10px 2px 12px; color:var(--customer-muted); font-size:13px; }
+    .customer-chat-actions { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin:10px 0; }
+    .customer-chat-actions > button { width:auto; min-height:34px; margin:0; padding:7px 12px; font-size:12px; border-radius:8px; }
+    .customer-chat-actions .customer-review-toggle { border:1px solid #f0c4ad; color:#b94e24; background:#fff8f3; box-shadow:none; }
+    .customer-chat .customer-review-box { margin:8px 0 12px; }
     .customer-review-box { margin:10px 0 8px; padding:12px 14px; border:1px solid #eee2d9; border-radius:11px; background:#fff; box-shadow:none; }
     .customer-review-header { display:flex; align-items:center; gap:8px; margin-bottom:3px; }
     .customer-review-icon { display:grid; place-items:center; flex:0 0 25px; width:25px; height:25px; border-radius:7px; background:#fff3eb; color:#e16a32; font-size:14px; }
@@ -3216,6 +3220,7 @@ html.zelpx-maintenance-check body{visibility:hidden!important}
           }
           details.appendChild(actions);
 
+          let reviewBoxForChat = null;
           if (reviewTargetsByRequest.has(request.id)) {
             const reviewTarget = reviewTargetsByRequest.get(request.id);
             const existingReview = reviewsByRequest.get(request.id);
@@ -3288,7 +3293,8 @@ html.zelpx-maintenance-check body{visibility:hidden!important}
               });
               reviewBox.append(reviewHeader,reviewHint,ratingLabel,ratingSelect,textLabel,textSelect,submitReview);
             }
-            card.appendChild(reviewBox);
+            reviewBox.classList.add("hidden");
+            reviewBoxForChat = reviewBox;
           }
 
           if (request.lead_id) {
@@ -3314,7 +3320,26 @@ html.zelpx-maintenance-check body{visibility:hidden!important}
             chatButton.dataset.leadId = request.lead_id;
             const chatPanel = document.createElement("div");
             chatPanel.className = "hidden";
-            chat.append(chatTitle, chatIntro, chatButton, chatPanel);
+            chat.append(chatTitle, chatIntro);
+            if (reviewBoxForChat) {
+              const chatActions = document.createElement("div");
+              chatActions.className = "customer-chat-actions";
+              const reviewToggle = document.createElement("button");
+              reviewToggle.type = "button";
+              reviewToggle.className = "secondary-button customer-review-toggle";
+              reviewToggle.textContent = reviewsByRequest.has(request.id) ? "View review" : "Leave a review";
+              reviewToggle.addEventListener("click", () => {
+                const opening = reviewBoxForChat.classList.contains("hidden");
+                reviewBoxForChat.classList.toggle("hidden", !opening);
+                reviewToggle.textContent = opening
+                  ? (reviewsByRequest.has(request.id) ? "Hide review" : "Close review")
+                  : (reviewsByRequest.has(request.id) ? "View review" : "Leave a review");
+              });
+              chatActions.append(chatButton, reviewToggle);
+              chat.append(chatActions, reviewBoxForChat, chatPanel);
+            } else {
+              chat.append(chatButton, chatPanel);
+            }
             details.appendChild(chat);
             chatButton.addEventListener("click", async () => {
               const opening = chatPanel.classList.contains("hidden");
