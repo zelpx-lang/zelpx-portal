@@ -2527,8 +2527,8 @@ html.zelpx-maintenance-check body{visibility:hidden!important}
         }
 
         const isSpherePackage = sphereDraft.source === "sphere";
-        if (isSpherePackage && requestedServices.length < 2) {
-          throw new Error("A Special Lead Package must include at least two services. Please return to the sphere and select at least two.");
+        if (isSpherePackage && requestedServices.length < 1) {
+          throw new Error("Please select at least one service before submitting your request.");
         }
         const request = {
           user_id: session.user.id,
