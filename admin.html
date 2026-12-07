@@ -2596,12 +2596,14 @@
           ? requestDescriptionLines.slice(selectedServicesStart + 1, selectedServicesEnd >= 0 ? selectedServicesEnd : undefined)
               .map(line => line.replace(/^\s*[-•]\s*/, "").trim()).filter(Boolean)
           : [];
-        const isPackage = request.request_type === "lead_package";
+        const isFindContractorLead = request.source === "find_contractor" && !!request.selected_contractor_id;
+        // Find Contractors requests may contain several selected services, but they are
+        // still regular assigned leads, not Service Sphere Multi-Service Home Project packages.
+        const isPackage = request.request_type === "lead_package" && !isFindContractorLead;
         const card = document.createElement("article"); card.className = "lead";
         const heading = document.createElement("div"); heading.className = "leadhead";
         const titleWrap = document.createElement("div");
         const title = document.createElement("h3");
-        const isFindContractorLead = request.source === "find_contractor" && !!request.selected_contractor_id;
         title.textContent = isFindContractorLead
           ? "Find Contractor lead"
           : (isPackage ? "Multi-Service Home Project" : (request.service_type || "Home service request"));
