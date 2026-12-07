@@ -16,7 +16,7 @@ header{background:#fff;border-bottom:1px solid #eee}
 main{max-width:800px;margin:25px auto;padding:0 18px 40px}
 h1{font-size:28px;margin:0 0 7px}
 .subtitle{font-size:14px;color:var(--muted);margin:0 0 20px}
-.search{background:#fff;border:1px solid var(--line);border-radius:15px;padding:18px;display:grid;grid-template-columns:1fr 1fr auto;gap:12px;align-items:end}
+.search{background:#fff;border:1px solid var(--line);border-radius:15px;padding:18px;display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:12px;align-items:end}
 label{display:block;font-size:13px;font-weight:700;margin-bottom:7px}
 select,input{height:46px;width:100%;border:1px solid #d8d8d8;border-radius:9px;padding:0 12px;background:#fff;font-size:15px;color:#222}
 button{height:46px;border:0;border-radius:9px;background:var(--navy);color:#fff;padding:0 20px;font-size:15px;font-weight:700;cursor:pointer}
@@ -196,6 +196,7 @@ button{height:46px;border:0;border-radius:9px;background:var(--navy);color:#fff;
       </optgroup>
     </select>
   </div>
+  <div><label for="professionSearch">Search profession catalog</label><input id="professionSearch" type="search" list="professionCatalog" placeholder="Type a profession..." autocomplete="off"><datalist id="professionCatalog"></datalist></div>
   <div><label for="zip">ZIP Code</label><input id="zip" type="text" inputmode="numeric" maxlength="5" pattern="[0-9]{5}" placeholder="Enter ZIP code (optional)"></div>
   <button type="submit">Search</button>
 </form>
@@ -370,6 +371,11 @@ const count = document.getElementById("count");
 const form = document.getElementById("searchForm");
 const serviceSelect = document.getElementById("service");
 const zipInput = document.getElementById("zip");
+const professionSearch = document.getElementById("professionSearch");
+const professionCatalog = document.getElementById("professionCatalog");
+Array.from(serviceSelect.options).filter(option => option.value && option.value !== "all").forEach(option => {
+  const item = document.createElement("option"); item.value = option.value; professionCatalog.appendChild(item);
+});
 const listMain = document.querySelector("body > main");
 const profilePage = document.getElementById("profilePage");
 
@@ -421,6 +427,7 @@ document.querySelectorAll("[data-profile-back]").forEach(link => {
 function filterContractors() {
   const service = serviceSelect.value;
   const zip = zipInput.value.trim();
+  const profession = professionSearch.value.trim().toLowerCase();
   if (zip && !/^\d{5}$/.test(zip)) {
     zipInput.setCustomValidity("Enter a valid 5-digit ZIP code.");
     zipInput.reportValidity();
@@ -429,6 +436,7 @@ function filterContractors() {
   zipInput.setCustomValidity("");
   const matches = contractors.filter(c =>
     (service === "all" || c.service === service) &&
+    (!profession || c.service.toLowerCase().includes(profession)) &&
     (!zip || c.zip === zip)
   );
   render(matches);
@@ -436,6 +444,7 @@ function filterContractors() {
 form.addEventListener("submit", function(event) { event.preventDefault(); filterContractors(); });
 serviceSelect.addEventListener("change", filterContractors);
 zipInput.addEventListener("input", function() { if (this.value.length === 5 || this.value.length === 0) filterContractors(); });
+professionSearch.addEventListener("input", filterContractors);
 
 function openProfile(id) {
   const c = contractors[Number(id)];
