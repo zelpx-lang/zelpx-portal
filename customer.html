@@ -1324,19 +1324,46 @@ html.zelpx-maintenance-check body{visibility:hidden!important}
 
       try {
         if (isLogin) {
-          // Check the account role on the server before creating any auth session.
-          const { data: access, error: accessError } = await db.functions.invoke("check-portal-access", {
-            body: { email, portal: "customer" }
-          });
-          if (accessError) throw new Error("Could not verify account permissions. Please try again.");
-          if (!access?.allowed) throw new Error(access?.error || "This account cannot sign in to the customer portal.");
+          if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+            throw new Error("Please check the email address format. It should look like name@example.com.");
+          }
+
+          // Authenticate first. Do not reveal whether an email is registered
+          // before password verification; that would expose account existence.
           const { data, error } = await db.auth.signInWithPassword({ email, password });
-          if (error) throw error;
+          if (error) {
+            const code = String(error.code || "").toLowerCase();
+            const authMessage = String(error.message || "").toLowerCase();
+            if (code.includes("email_not_confirmed") || authMessage.includes("email not confirmed")) {
+              throw new Error("Your email address has not been confirmed. Open the confirmation email from ZELPX, then try again.");
+            }
+            if (code.includes("invalid_credentials") || authMessage.includes("invalid login credentials") || authMessage.includes("invalid email or password")) {
+              throw new Error("Email or password is incorrect. Check for typing mistakes, including spaces. If you have not created a ZELPX account yet, choose Create Account.");
+            }
+            if (code.includes("rate_limit") || authMessage.includes("too many requests")) {
+              throw new Error("Too many sign-in attempts. Please wait a few minutes and try again.");
+            }
+            throw error;
+          }
           if (!data?.session || !data?.user) {
             throw new Error("Login was accepted but no active session was returned. Please try again.");
           }
-          // Use the session returned by signInWithPassword directly. This avoids
-          // immediately re-reading a potentially stale browser session.
+
+          // After the password is verified, check whether this authenticated
+          // account is permitted to use the customer portal.
+          const { data: access, error: accessError } = await db.functions.invoke("check-portal-access", {
+            body: { email, portal: "customer" }
+          });
+          if (accessError) {
+            await db.auth.signOut({ scope: "local" });
+            throw new Error("Your password was verified, but we could not verify Customer Portal access. Please try again.");
+          }
+          if (!access?.allowed) {
+            await db.auth.signOut({ scope: "local" });
+            throw new Error(access?.error || "Your account does not have access to the Customer Portal. Please contact ZELPX support.");
+          }
+
+          // Use the verified session returned by signInWithPassword directly.
           await checkSession(data.session);
         } else {
           const fullName = $("fullName").value.trim();
