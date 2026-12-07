@@ -431,7 +431,7 @@ document.getElementById("profileEstimate").addEventListener("submit",async funct
  const handoff=buildEstimateHandoffUrl();
  try{
   const {data:{session},error:sessionError}=await db.auth.getSession();if(sessionError)throw sessionError;
-  if(!session?.user){window.location.href=handoff;return;}
+  if(!session?.user){setEstimateAccountStatus("You are not signed in. Sign in to your ZELPX Customer Account before requesting an estimate.",true,true);message.hidden=false;message.textContent="Request blocked: an active customer session is required. No account access or estimate request was created.";return;}
   const {data:profile,error}=await db.from("profiles").select("full_name,phone,phone_verified_at,phone_verified_number,role,customer_address,customer_city,customer_state,customer_zip_code,customer_address_verified_at").eq("id",session.user.id).maybeSingle();
   if(error)throw error;if(!profile)throw new Error("Your ZELPX account profile was not found. Please sign in again.");
   const phoneVerified=!!profile.phone_verified_at&&!!profile.phone_verified_number&&profile.phone_verified_number===profile.phone;
