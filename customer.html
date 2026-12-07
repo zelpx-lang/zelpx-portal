@@ -1631,47 +1631,69 @@ html.zelpx-maintenance-check body{visibility:hidden!important}
 
     async function checkSession(sessionOverride = undefined) {
       const openingScreen = $("zelpxAccountOpening");
-      document.documentElement.classList.remove("zelpx-session-check");
-      if (openingScreen) {
-        openingScreen.classList.add("is-visible");
-        window.setTimeout(() => openingScreen.classList.remove("is-visible"), 2000);
-      }
-      let session = sessionOverride;
-      if (sessionOverride === undefined) {
-        const { data, error } = await db.auth.getSession();
-        if (error) throw error;
-        session = data.session;
-      }
+      document.documentElement.classList.add("zelpx-session-check");
+      $("dashboardView").classList.add("hidden");
+      if (openingScreen) openingScreen.classList.add("is-visible");
 
-      if (session) {
-        sessionStorage.removeItem("zelpx.oauth.pending");
-        // Administrator accounts must use the dedicated admin portal only.
-        let profile;
-        try {
-          const { data, error } = await db.from("profiles")
-            .select("role").eq("id", session.user.id).maybeSingle();
+      const rejectSession = async (message) => {
+        try { await db.auth.signOut({ scope: "local" }); } catch (_) {}
+        $("dashboardView").classList.add("hidden");
+        $("authView").classList.remove("hidden");
+        if (openingScreen) openingScreen.classList.remove("is-visible");
+        showMessage("message", message, "error");
+        if (window.ZELPXRevealOAuthPage) window.ZELPXRevealOAuthPage();
+      };
+
+      try {
+        let session = sessionOverride;
+        if (sessionOverride === undefined) {
+          const { data, error } = await db.auth.getSession();
           if (error) throw error;
-          profile = data;
-        } catch (profileError) {
-          await db.auth.signOut();
-          $("dashboardView").classList.add("hidden");
-          $("authView").classList.remove("hidden");
-          showMessage("message", "Could not verify account permissions. Please sign in again.", "error");
-          if (window.ZELPXRevealOAuthPage) window.ZELPXRevealOAuthPage();
-          return;
+          session = data.session;
         }
-        if (profile?.role === "admin") {
-          await db.auth.signOut();
-          $("dashboardView").classList.add("hidden");
+
+        if (!session?.access_token || !session?.user?.id) {
+          if (openingScreen) openingScreen.classList.remove("is-visible");
           $("authView").classList.remove("hidden");
-          showMessage("message", "Administrator accounts can only sign in through the dedicated administrator portal.", "error");
+          $("dashboardView").classList.add("hidden");
           if (window.ZELPXRevealOAuthPage) window.ZELPXRevealOAuthPage();
           return;
         }
 
-        // Customers and contractors may use the customer portal; their roles are not changed.
-        $("accountEmail").textContent = "Email: " + (session.user.email || "");
-            $("authView").classList.add("hidden");
+        // Do not trust a browser-cached session object alone. Ask Supabase
+        // Auth to validate the access token against the Auth service.
+        const { data: verifiedAuth, error: authError } = await db.auth.getUser(session.access_token);
+        if (authError || !verifiedAuth?.user?.id || verifiedAuth.user.id !== session.user.id) {
+          await rejectSession("Your sign-in session is invalid or has expired. Please log in again.");
+          return;
+        }
+        const verifiedUser = verifiedAuth.user;
+
+        // A profile row with an explicitly allowed role is mandatory.
+        // Missing/null/unknown roles must never fall through into the dashboard.
+        const { data: profile, error: profileError } = await db.from("profiles")
+          .select("role").eq("id", verifiedUser.id).maybeSingle();
+        if (profileError) {
+          await rejectSession("We could not verify your account permissions. Please try again.");
+          return;
+        }
+        if (!profile) {
+          await rejectSession("No ZELPX account profile is linked to this login. Please contact support.");
+          return;
+        }
+        if (profile.role === "admin") {
+          await rejectSession("Administrator accounts must use the administrator portal.");
+          return;
+        }
+        if (!["customer", "contractor"].includes(profile.role)) {
+          await rejectSession("This account does not have permission to access the Customer Portal.");
+          return;
+        }
+
+        session = { ...session, user: verifiedUser };
+        sessionStorage.removeItem("zelpx.oauth.pending");
+        $("accountEmail").textContent = "Email: " + (verifiedUser.email || "");
+        $("authView").classList.add("hidden");
         $("dashboardView").classList.remove("hidden");
 
         try {
