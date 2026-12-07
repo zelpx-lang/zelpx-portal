@@ -326,41 +326,35 @@ function closeProfile(){profilePage.hidden=true;listMain.hidden=false;document.q
 results.addEventListener("click",async e=>{const link=e.target.closest("[data-contractor-id]");if(!link)return;e.preventDefault();await openProfile(link.dataset.contractorId);window.scrollTo(0,0);});
 document.querySelectorAll("[data-profile-back]").forEach(link=>link.addEventListener("click",e=>{e.preventDefault();closeProfile();}));
 const reviewsOverlay=document.getElementById("reviewsOverlay");
-let reviewsHistoryEntry=false;
-function hideReviewsOverlay(){
-  if(!reviewsOverlay || reviewsOverlay.hidden)return;
+let reviewsHistoryOpen=false;
+function closeReviewsOverlay(fromPopState=false){
+  if(!reviewsOverlay||reviewsOverlay.hidden)return;
   reviewsOverlay.hidden=true;
   document.body.style.overflow="";
+  if(reviewsHistoryOpen&&!fromPopState){
+    reviewsHistoryOpen=false;
+    history.back();
+  }else{
+    reviewsHistoryOpen=false;
+  }
   document.getElementById("openReviews").focus();
 }
 document.getElementById("openReviews").addEventListener("click",()=>{
   if(!reviewsOverlay)return;
   reviewsOverlay.hidden=false;
   document.body.style.overflow="hidden";
-  if(!reviewsHistoryEntry){
-    history.pushState({zelpxReviewsOverlay:true},"",location.pathname+location.search+"#customer-reviews");
-    reviewsHistoryEntry=true;
+  if(!reviewsHistoryOpen){
+    history.pushState({zelpxReviewsOverlay:true},"","#reviews");
+    reviewsHistoryOpen=true;
   }
   document.getElementById("closeReviews").focus();
 });
-document.getElementById("closeReviews").addEventListener("click",()=>{
-  if(reviewsHistoryEntry){
-    history.back();
-  }else{
-    hideReviewsOverlay();
-  }
-});
+document.getElementById("closeReviews").addEventListener("click",()=>closeReviewsOverlay());
 window.addEventListener("popstate",()=>{
-  if(reviewsOverlay&&!reviewsOverlay.hidden){
-    hideReviewsOverlay();
-    reviewsHistoryEntry=false;
-  }
+  if(reviewsOverlay&&!reviewsOverlay.hidden)closeReviewsOverlay(true);
 });
 document.addEventListener("keydown",event=>{
-  if(event.key==="Escape"&&reviewsOverlay&&!reviewsOverlay.hidden){
-    if(reviewsHistoryEntry)history.back();
-    else hideReviewsOverlay();
-  }
+  if(event.key==="Escape"&&reviewsOverlay&&!reviewsOverlay.hidden)closeReviewsOverlay();
 });
 async function openProfile(id){
  const c=contractors.find(x=>x.contractor_id===id);if(!c)return;activeContractor=c;
