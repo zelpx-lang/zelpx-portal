@@ -125,12 +125,12 @@ button{height:46px;border:0;border-radius:9px;background:var(--navy);color:#fff;
 .reviews-title{display:block;font-size:21px;font-weight:800;margin-bottom:6px}
 .reviews-open-card .profile-subtitle{display:block}
 .reviews-open-hint{display:flex;justify-content:space-between;align-items:center;color:#df6415;font-weight:700;margin-top:18px;padding-top:14px;border-top:1px solid #eee}
-.reviews-overlay{position:fixed;inset:0;z-index:9999;background:#fff;display:flex;flex-direction:column;height:100dvh;overflow:hidden}
+.reviews-overlay{position:fixed;inset:0;z-index:9999;background:#fff;display:flex;flex-direction:column;height:100dvh;overflow:hidden};overscroll-behavior-x:none;touch-action:pan-y
 .reviews-overlay[hidden]{display:none}
 .reviews-overlay-header{flex:0 0 auto;display:flex;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid #e5e5e5;background:#fff}
 .reviews-overlay-header h2{font-size:18px;line-height:1.25;margin:0;flex:1}
 .reviews-close{border:0;background:#fff;color:#d96518;font-weight:700;font-size:16px;padding:9px 4px;white-space:nowrap}
-.reviews-overlay-content{flex:1 1 auto;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:16px 18px 40px}
+.reviews-overlay-content{flex:1 1 auto;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;overscroll-behavior-x:none;touch-action:pan-y;padding:16px 18px 40px}
 .reviews-overlay-content .profile-comments{display:block}
 @media(max-width:480px){.reviews-open-card{height:auto;min-height:0;padding:17px;line-height:1.4}.reviews-title{font-size:18px;line-height:1.3}.reviews-overlay-header{padding:12px}.reviews-overlay-header h2{font-size:16px}}
 
