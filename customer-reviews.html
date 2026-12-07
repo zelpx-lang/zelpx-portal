@@ -322,7 +322,7 @@ async function loadContractors(){
  const term=professionSearch.value.trim().toLowerCase();
  render(term?contractors.filter(c=>(c.services||[]).some(x=>x.toLowerCase().includes(term))):contractors);
 }
-function closeProfile(){profilePage.hidden=true;listMain.hidden=false;document.querySelector("body > header").hidden=false;document.title="Find Contractors";document.getElementById("estimateMessage").hidden=true;window.scrollTo(0,0);}
+function closeProfile(){profilePage.hidden=true;listMain.hidden=false;document.querySelector("body > header").hidden=false;document.title="Find Contractors";const estimateMessage=document.getElementById("estimateMessage");if(estimateMessage)estimateMessage.hidden=true;window.scrollTo(0,0);}
 results.addEventListener("click",async e=>{const link=e.target.closest("[data-contractor-id]");if(!link)return;e.preventDefault();await openProfile(link.dataset.contractorId);window.scrollTo(0,0);});
 document.querySelectorAll("[data-profile-back]").forEach(link=>link.addEventListener("click",e=>{e.preventDefault();closeProfile();}));
 const reviewsOverlay=document.getElementById("reviewsOverlay");
@@ -373,7 +373,7 @@ async function openProfile(id){
   const params=new URLSearchParams({source:"sphere",service:selected[0],services:selected.join("|"),contractor_id:c.contractor_id,lead_source:"find_contractor"});
   window.location.href="/customer?"+params.toString()+"#requestForm";
  };
- document.getElementById("estimateZip").value=c.zip_code||"";
+ const estimateZip=document.getElementById("estimateZip");if(estimateZip)estimateZip.value=c.zip_code||"";
  document.getElementById("reviewsOverlayScore").textContent=score+" ★";
  document.getElementById("reviewsOverlayContent").innerHTML='<p>Loading approved customer reviews…</p>';
  const {data:reviewRows,error}=await db.from("contractor_reviews").select("rating,review_text,created_at").eq("contractor_id",c.contractor_id).eq("status","approved").order("created_at",{ascending:false});
