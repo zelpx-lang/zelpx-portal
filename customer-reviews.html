@@ -430,9 +430,9 @@ document.getElementById("openReviews").addEventListener("click",()=>{
   }
   document.getElementById("closeReviews").focus();
 });
-document.getElementById("closeReviews").addEventListener("click",returnToContractorList);
+document.getElementById("closeReviews").addEventListener("click",()=>closeReviewsOverlay());
 window.addEventListener("popstate",()=>{
-  if(reviewsOverlay&&!reviewsOverlay.hidden){returnToContractorList();return;}
+  if(reviewsOverlay&&!reviewsOverlay.hidden){closeReviewsOverlay(true);return;}
   if(!profilePage.hidden)closeProfile(true);
 });
 document.addEventListener("keydown",event=>{
