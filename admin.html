@@ -2523,18 +2523,18 @@
       let selectedContractorsById = {};
       let contractorBuyersByUserId = {};
       if (contractorLookupIds.length) {
-        const { data: linkedContractors, error: linkedContractorsError } = await db
-          .from("contractors")
-          .select("id,user_id,company_name,email,contractor_phone")
-          .or("id.in.(" + selectedContractorIds.join(",") + "),user_id.in.(" + buyerUserIds.join(",") + ")");
-        if (linkedContractorsError) {
-          console.warn("Linked contractor details could not be loaded:", linkedContractorsError.message);
-        } else {
-          (linkedContractors || []).forEach(c => {
-            if (selectedContractorIds.includes(c.id)) selectedContractorsById[c.id] = c;
-            if (buyerUserIds.includes(c.user_id)) contractorBuyersByUserId[c.user_id] = c;
-          });
-        }
+        const [selectedResult, buyerResult] = await Promise.all([
+          selectedContractorIds.length
+            ? db.from("contractors").select("id,user_id,company_name,email,contractor_phone").in("id", selectedContractorIds)
+            : Promise.resolve({ data: [], error: null }),
+          buyerUserIds.length
+            ? db.from("contractors").select("id,user_id,company_name,email,contractor_phone").in("user_id", buyerUserIds)
+            : Promise.resolve({ data: [], error: null })
+        ]);
+        if (selectedResult.error) console.warn("Selected contractor details could not be loaded:", selectedResult.error.message);
+        else (selectedResult.data || []).forEach(c => { selectedContractorsById[c.id] = c; });
+        if (buyerResult.error) console.warn("Purchasing contractor details could not be loaded:", buyerResult.error.message);
+        else (buyerResult.data || []).forEach(c => { contractorBuyersByUserId[c.user_id] = c; });
       }
       const linkedUserIds = [...new Set([
         ...Object.values(selectedContractorsById).map(c => c.user_id),
