@@ -184,6 +184,7 @@ button{height:46px;border:0;border-radius:9px;background:var(--navy);color:#fff;
       <form id="profileEstimate" class="profile-estimate">
         <h3 class="estimate-section-title">Your Contact Information</h3>
         <p id="estimateAccountStatus" class="estimate-message" role="status">Sign in to your ZELPX Customer Account to load your verified contact information.</p>
+        <a id="estimateAccountLink" href="/customer" hidden style="display:inline-block;margin:0 0 12px;color:#c45a1b;font-weight:700">Open Customer Account</a>
         <label for="estimateCustomerName">Full Name</label>
         <input id="estimateCustomerName" type="text" autocomplete="name" placeholder="Enter your full name" readonly>
         <label for="estimateAddress">Street Address</label>
@@ -373,9 +374,12 @@ async function openProfile(id){
 
 const estimateContactIds=["estimateCustomerName","estimateAddress","estimateZip","estimatePhone","estimateEmail"];
 let estimateAccountUser=null,estimateAccountProfile=null;
-function setEstimateAccountStatus(message,isError=false){
+function setEstimateAccountStatus(message,isError=false,showAccountLink=false){
  const status=document.getElementById("estimateAccountStatus");
+ const link=document.getElementById("estimateAccountLink");
  status.textContent=message;status.style.color=isError?"#a52a1c":"#176b43";
+ link.hidden=!showAccountLink;
+ link.href=showAccountLink?"/customer?account_section=profile":"/customer";
 }
 function showEstimateAccountValues(profile,user){
  document.getElementById("estimateCustomerName").value=profile.full_name||"";
@@ -399,7 +403,7 @@ async function syncEstimateCustomerAccount(){
   const phoneVerified=!!profile.phone_verified_at&&!!profile.phone_verified_number&&profile.phone_verified_number===profile.phone;
   const addressVerified=!!profile.customer_address_verified_at&&!!profile.customer_address;
   const complete=!!profile.full_name&&!!profile.phone&&!!profile.customer_address&&!!profile.customer_city&&!!profile.customer_state&&/^[0-9]{5}$/.test(String(profile.customer_zip_code||""))&&!!estimateAccountUser.email;
-  if(!complete||!phoneVerified||!addressVerified)setEstimateAccountStatus("Your account information is incomplete or not verified. Open Customer Account → My Profile, correct and verify your details, then return here.",true);
+  if(!complete||!phoneVerified||!addressVerified)setEstimateAccountStatus("Your account information is incomplete or not verified. Update and verify your details in your Customer Account before requesting an estimate.",true,true);
   else setEstimateAccountStatus("Verified account information loaded. These fields are locked and will be sent exactly as saved in your ZELPX account.");
  }catch(error){estimateAccountUser=null;estimateAccountProfile=null;setEstimateAccountStatus(error.message||"Could not verify your ZELPX account. Please sign in again.",true);}
 }
@@ -430,7 +434,7 @@ document.getElementById("profileEstimate").addEventListener("submit",async funct
   const exactMatch=document.getElementById("estimateCustomerName").value===String(profile.full_name||"")&&document.getElementById("estimateAddress").value===String(profile.customer_address||"")&&document.getElementById("estimateZip").value===String(profile.customer_zip_code||"")&&document.getElementById("estimatePhone").value===String(profile.phone||"")&&document.getElementById("estimateEmail").value===String(session.user.email||"");
   if(!complete||!phoneVerified||!addressVerified||!exactMatch){
    await syncEstimateCustomerAccount();
-   setEstimateAccountStatus("Request blocked. Your details must exactly match your ZELPX account, and your phone and address must be verified. Update them in Customer Account → My Profile, then return.",true);message.hidden=true;return;
+   setEstimateAccountStatus("Request blocked. Your details must exactly match your ZELPX account, and your phone and address must be verified. Update them in your Customer Account, then return.",true,true);message.hidden=true;return;
   }
   window.location.href=handoff;
  }catch(error){setEstimateAccountStatus(error.message||"We could not verify your account. Please try again.",true);}
