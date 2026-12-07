@@ -3010,8 +3010,7 @@ html.zelpx-maintenance-check body{visibility:hidden!important}
           description.append(descriptionLabel, document.createTextNode("\n" + descriptionText));
 
           const date = document.createElement("p");
-          date.textContent = "Order placed: "
-            new Date(request.created_at).toLocaleString();
+          date.textContent = "Order placed: " + new Date(request.created_at).toLocaleString();
 
           const summary = document.createElement("button");
           summary.type = "button"; summary.className = "request-summary";
