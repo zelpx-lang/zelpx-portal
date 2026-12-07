@@ -510,10 +510,28 @@ estimateWorkSelect.addEventListener("change", function() {
 document.getElementById("profileEstimate").addEventListener("submit",function(e){
   e.preventDefault();
   if(!this.reportValidity()) return;
-  const customerName = document.getElementById("estimateCustomerName").value.trim();
-  document.getElementById("estimateMessage").textContent =
-    `Thank you, ${customerName}. Your demo request has been submitted for admin review.`;
-  document.getElementById("estimateMessage").hidden = false;
+
+  const selectedServices = Array.from(estimateWorkSelect.selectedOptions)
+    .map(option => option.value.trim())
+    .filter(Boolean);
+  const selectedDetails = Array.from(estimatePresetSelect.selectedOptions)
+    .map(option => option.value.trim())
+    .filter(Boolean);
+
+  if (selectedServices.length < 2) {
+    document.getElementById("estimateMessage").textContent =
+      "Please select at least 2 services to continue to your customer account.";
+    document.getElementById("estimateMessage").hidden = false;
+    return;
+  }
+
+  const params = new URLSearchParams();
+  params.set("service", document.getElementById("profileProfession").textContent.trim());
+  params.set("source", "sphere");
+  params.set("services", selectedServices.join("|"));
+  if (selectedDetails.length) params.set("project_details", selectedDetails.join(" | "));
+
+  window.location.href = "/customer?" + params.toString() + "#requestForm";
 });
 const params = new URLSearchParams(location.search);
 if (params.has("contractor")) openProfile(params.get("contractor"));
