@@ -1750,13 +1750,13 @@ html.zelpx-maintenance-check body{visibility:hidden!important}
           else showMessage("requestMessage", "Your contractor purchased the request. Refresh the request list to open the conversation.", "success");
           history.replaceState({}, "", window.location.pathname);
         }
-      } else {
+      } catch (sessionError) {
+        console.error("Customer session verification failed:", sessionError);
+        await rejectSession("We could not verify your sign-in. Please log in again.");
+      } finally {
         document.documentElement.classList.remove("zelpx-session-check");
-        if (openingScreen) openingScreen.classList.remove("is-visible");
-        $("authView").classList.remove("hidden");
-        $("dashboardView").classList.add("hidden");
+        if (window.ZELPXRevealOAuthPage) window.ZELPXRevealOAuthPage();
       }
-      if (window.ZELPXRevealOAuthPage) window.ZELPXRevealOAuthPage();
     }
 
     async function lookupCustomerZip() {
