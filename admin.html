@@ -767,9 +767,11 @@
             <p>Review the records tagged during Test Mode. The preview is read-only. No customer accounts, contractor accounts, business settings, subscription configuration, Stripe events, wallet balances or real financial records are deleted.</p>
             <div class="actions">
               <button id="previewTestCleanupBtn" type="button" class="secondary">Preview test data</button>
+              <button id="deleteAllTestDataBtn" type="button" class="danger" disabled>Delete All Test Data</button>
             </div>
             <div id="testCleanupPreview" class="message hidden" role="status" aria-live="polite"></div>
-            <div class="message error" role="note">Deletion is intentionally not enabled yet. Purchased leads can be linked to refunds, protection claims, appointments and credit transactions. Those relationships must be reconciled before records can be safely removed.</div>
+            <div id="testCleanupDeleteStatus" class="message hidden" role="status" aria-live="polite"></div>
+            <p class="muted">Deletion is available only while Test Mode is ON. It removes test requests, leads, purchases, subscriptions, related test chats and messages, reviews, protection/refund records and test credit ledger entries. Accounts, profiles, wallet balances, real records and payment-provider subscriptions are preserved.</p>
           </div>
         </section>
       </section>
@@ -3797,6 +3799,8 @@
       ];
       output.textContent = rows.map(([label, value]) => label + ": " + value).join("\\n") +
         "\\n\\n" + (data.warning || "Preview only. No records were changed.");
+      const deleteButton = $("deleteAllTestDataBtn");
+      if (deleteButton) deleteButton.disabled = data.test_mode !== true;
       output.className = "message"; show(output);
     } catch (error) {
       output.textContent = "Could not preview test records: " + (error.message || "Unknown error");
@@ -3825,6 +3829,30 @@
   });
 
   $("previewTestCleanupBtn")?.addEventListener("click", previewPlatformTestCleanup);
+
+  $("deleteAllTestDataBtn")?.addEventListener("click", async () => {
+    if (!isAdmin) return;
+    const button = $("deleteAllTestDataBtn");
+    const status = $("testCleanupDeleteStatus");
+    const toggle = $("platformTestModeToggle");
+    if (!toggle?.checked) {
+      status.textContent = "Turn Test Mode ON before deleting test data.";
+      status.className = "message error"; show(status); return;
+    }
+    const confirmation = window.prompt("This permanently deletes TEST records for customers and contractors only. Type DELETE TEST DATA to continue.");
+    if (confirmation !== "DELETE TEST DATA") return;
+    setBusy(button, true, "Deleting test data…");
+    try {
+      const { data, error } = await db.rpc("admin_delete_all_test_data");
+      if (error) throw error;
+      status.textContent = "Test data cleanup completed: " + JSON.stringify(data);
+      status.className = "message success"; show(status);
+      await previewPlatformTestCleanup();
+    } catch (error) {
+      status.textContent = "Test data cleanup failed: " + (error.message || "Unknown error");
+      status.className = "message error"; show(status);
+    } finally { setBusy(button, false); }
+  });
 
   function showAdminPage(pageId) {
     if (!isAdmin) return;
