@@ -340,7 +340,7 @@ let contractors=[], activeContractor=null;
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function contractorService(c){return (c.services&&c.services[0])||"Home Services";}
 function contractorLocation(c){return [c.city,c.state,c.zip_code].filter(Boolean).join(", ")||"Service area available";}
-function safeAvatarUrl(value){const url=String(value||"").trim();return /^https?:\\/\\//i.test(url)?url:"";}
+function safeAvatarUrl(value){const url=String(value||"").trim();return url.startsWith("https://")||url.startsWith("http://")?url:"";}
 function avatarMarkup(url,initials,photoClass="avatar-photo"){
  const safe=safeAvatarUrl(url);
  return `<span>${esc(initials)}</span>${safe?`<img class="${photoClass}" src="${esc(safe)}" alt="Contractor profile photo" loading="lazy" onerror="this.remove()">`:""}`;
