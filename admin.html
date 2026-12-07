@@ -3135,7 +3135,10 @@
         const meta = document.createElement("small");
         const address = [request.service_city,request.service_state,request.service_zip_code].filter(Boolean).join(", ");
         const date = request.created_at ? new Date(request.created_at).toLocaleString() : "Date unavailable";
-        meta.textContent = date + (address ? " · " + address : "") + " · Published";
+        const sourcePage = request.source === "find_contractor"
+          ? "Find Contractors"
+          : (request.source ? request.source.replaceAll("_", " ").replace(/\\b\\w/g, char => char.toUpperCase()) : "Not recorded");
+        meta.textContent = "Source page: " + sourcePage + " · " + date + (address ? " · " + address : "") + " · Published";
         main.append(name,meta);
 
         const state = document.createElement("span");
