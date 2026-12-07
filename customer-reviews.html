@@ -183,16 +183,17 @@ button{height:46px;border:0;border-radius:9px;background:var(--navy);color:#fff;
       <h2>Request an Estimate</h2>
       <form id="profileEstimate" class="profile-estimate">
         <h3 class="estimate-section-title">Your Contact Information</h3>
+        <p id="estimateAccountStatus" class="estimate-message" role="status">Sign in to your ZELPX Customer Account to load your verified contact information.</p>
         <label for="estimateCustomerName">Full Name</label>
-        <input id="estimateCustomerName" type="text" autocomplete="name" placeholder="Enter your full name" required>
+        <input id="estimateCustomerName" type="text" autocomplete="name" placeholder="Enter your full name" readonly>
         <label for="estimateAddress">Street Address</label>
-        <input id="estimateAddress" type="text" autocomplete="street-address" placeholder="Enter your street address" required>
+        <input id="estimateAddress" type="text" autocomplete="street-address" placeholder="Enter your street address" readonly>
         <label for="estimateZip">ZIP Code</label>
-        <input id="estimateZip" type="text" maxlength="5" inputmode="numeric" autocomplete="postal-code" pattern="[0-9]{5}" placeholder="Enter your ZIP code" required>
+        <input id="estimateZip" type="text" maxlength="5" inputmode="numeric" autocomplete="postal-code" pattern="[0-9]{5}" placeholder="Enter your ZIP code" readonly>
         <label for="estimatePhone">Phone Number</label>
-        <input id="estimatePhone" type="tel" autocomplete="tel" placeholder="(555) 555-5555" required>
+        <input id="estimatePhone" type="tel" autocomplete="tel" placeholder="(555) 555-5555" readonly>
         <label for="estimateEmail">Email Address</label>
-        <input id="estimateEmail" type="email" autocomplete="email" placeholder="you@example.com" required>
+        <input id="estimateEmail" type="email" autocomplete="email" placeholder="you@example.com" readonly>
         <h3 class="estimate-section-title">Project Information</h3>
         <label>Select services (choose up to 6)</label>
         <div id="estimateWorkChoices" class="estimate-check-list" role="group" aria-label="Select services"></div>
@@ -369,14 +370,70 @@ async function openProfile(id){
  if(!reviewRows?.length){content.innerHTML='<p class="profile-comments">No customer reviews yet. Be the first customer to share your experience after a purchased project.</p>';return;}
  content.innerHTML='<div class="profile-comments">'+reviewRows.map(r=>`<div class="profile-comment"><strong>Verified customer</strong><span class="profile-comment-stars">${"★".repeat(Number(r.rating))}${"☆".repeat(5-Number(r.rating))}</span><br>${esc(r.review_text)}</div>`).join("")+'</div>';
 }
-function limitEstimateChecks(containerId){const container=document.getElementById(containerId);container.addEventListener("change",event=>{const checked=container.querySelectorAll('input[type="checkbox"]:checked');if(checked.length>6){event.target.checked=false;const m=document.getElementById("estimateMessage");m.textContent="Please choose no more than 6 options.";m.hidden=false;}else document.getElementById("estimateMessage").hidden=true;});}
-limitEstimateChecks("estimateWorkChoices");limitEstimateChecks("estimatePresetChoices");
-document.getElementById("profileEstimate").addEventListener("submit",function(e){e.preventDefault();if(!this.reportValidity())return;
+
+const estimateContactIds=["estimateCustomerName","estimateAddress","estimateZip","estimatePhone","estimateEmail"];
+let estimateAccountUser=null,estimateAccountProfile=null;
+function setEstimateAccountStatus(message,isError=false){
+ const status=document.getElementById("estimateAccountStatus");
+ status.textContent=message;status.style.color=isError?"#a52a1c":"#176b43";
+}
+function showEstimateAccountValues(profile,user){
+ document.getElementById("estimateCustomerName").value=profile.full_name||"";
+ document.getElementById("estimateAddress").value=profile.customer_address||"";
+ document.getElementById("estimateZip").value=profile.customer_zip_code||"";
+ document.getElementById("estimatePhone").value=profile.phone||"";
+ document.getElementById("estimateEmail").value=user.email||"";
+}
+async function syncEstimateCustomerAccount(){
+ try{
+  const {data:{session},error:sessionError}=await db.auth.getSession();
+  if(sessionError)throw sessionError;
+  estimateAccountUser=session?.user||null;
+  if(!estimateAccountUser){
+   estimateAccountProfile=null;estimateContactIds.forEach(id=>document.getElementById(id).value="");
+   setEstimateAccountStatus("Sign in to your ZELPX Customer Account. Your contact information will load directly from your account.",true);return;
+  }
+  const {data:profile,error}=await db.from("profiles").select("full_name,phone,phone_verified_at,phone_verified_number,role,customer_address,customer_city,customer_state,customer_zip_code,customer_address_verified_at").eq("id",estimateAccountUser.id).maybeSingle();
+  if(error)throw error;if(!profile)throw new Error("Your ZELPX profile could not be found. Please sign in again.");
+  estimateAccountProfile=profile;showEstimateAccountValues(profile,estimateAccountUser);
+  const phoneVerified=!!profile.phone_verified_at&&!!profile.phone_verified_number&&profile.phone_verified_number===profile.phone;
+  const addressVerified=!!profile.customer_address_verified_at&&!!profile.customer_address;
+  const complete=!!profile.full_name&&!!profile.phone&&!!profile.customer_address&&!!profile.customer_city&&!!profile.customer_state&&/^[0-9]{5}$/.test(String(profile.customer_zip_code||""))&&!!estimateAccountUser.email;
+  if(!complete||!phoneVerified||!addressVerified)setEstimateAccountStatus("Your account information is incomplete or not verified. Open Customer Account → My Profile, correct and verify your details, then return here.",true);
+  else setEstimateAccountStatus("Verified account information loaded. These fields are locked and will be sent exactly as saved in your ZELPX account.");
+ }catch(error){estimateAccountUser=null;estimateAccountProfile=null;setEstimateAccountStatus(error.message||"Could not verify your ZELPX account. Please sign in again.",true);}
+}
+function buildEstimateHandoffUrl(){
  const selectedServices=Array.from(document.querySelectorAll("#estimateWorkChoices input:checked")).map(x=>x.value.trim()).filter(Boolean);
  const selectedDetails=Array.from(document.querySelectorAll("#estimatePresetChoices input:checked")).map(x=>x.value.trim()).filter(Boolean);
- if(!selectedServices.length){const m=document.getElementById("estimateMessage");m.textContent="Please select at least 1 service to continue to your customer account.";m.hidden=false;return;}
- const params=new URLSearchParams();params.set("service",contractorService(activeContractor));params.set("source","sphere");params.set("services",selectedServices.join("|"));params.set("contractor_id",activeContractor.contractor_id);params.set("lead_source","find_contractor");if(selectedDetails.length)params.set("project_details",selectedDetails.join(" | "));
- window.location.href="/customer?"+params.toString()+"#requestForm";
+ const params=new URLSearchParams();params.set("service",contractorService(activeContractor));params.set("source","sphere");params.set("services",selectedServices.join("|"));params.set("contractor_id",activeContractor.contractor_id);params.set("lead_source","find_contractor");
+ if(selectedDetails.length)params.set("project_details",selectedDetails.join(" | "));
+ return "/customer?"+params.toString()+"#requestForm";
+}
+function limitEstimateChecks(containerId){const container=document.getElementById(containerId);container.addEventListener("change",event=>{const checked=container.querySelectorAll('input[type="checkbox"]:checked');if(checked.length>6){event.target.checked=false;const m=document.getElementById("estimateMessage");m.textContent="Please choose no more than 6 options.";m.hidden=false;}else document.getElementById("estimateMessage").hidden=true;});}
+limitEstimateChecks("estimateWorkChoices");limitEstimateChecks("estimatePresetChoices");
+syncEstimateCustomerAccount();
+document.getElementById("profileEstimate").addEventListener("submit",async function(e){
+ e.preventDefault();if(!this.reportValidity())return;
+ const message=document.getElementById("estimateMessage");
+ const selectedServices=Array.from(document.querySelectorAll("#estimateWorkChoices input:checked")).map(x=>x.value.trim()).filter(Boolean);
+ if(!selectedServices.length){message.textContent="Please select at least 1 service.";message.hidden=false;return;}
+ const handoff=buildEstimateHandoffUrl();
+ try{
+  const {data:{session},error:sessionError}=await db.auth.getSession();if(sessionError)throw sessionError;
+  if(!session?.user){window.location.href=handoff;return;}
+  const {data:profile,error}=await db.from("profiles").select("full_name,phone,phone_verified_at,phone_verified_number,role,customer_address,customer_city,customer_state,customer_zip_code,customer_address_verified_at").eq("id",session.user.id).maybeSingle();
+  if(error)throw error;if(!profile)throw new Error("Your ZELPX account profile was not found. Please sign in again.");
+  const phoneVerified=!!profile.phone_verified_at&&!!profile.phone_verified_number&&profile.phone_verified_number===profile.phone;
+  const addressVerified=!!profile.customer_address_verified_at&&!!profile.customer_address;
+  const complete=!!profile.full_name&&!!profile.phone&&!!profile.customer_address&&!!profile.customer_city&&!!profile.customer_state&&/^[0-9]{5}$/.test(String(profile.customer_zip_code||""))&&!!session.user.email;
+  const exactMatch=document.getElementById("estimateCustomerName").value===String(profile.full_name||"")&&document.getElementById("estimateAddress").value===String(profile.customer_address||"")&&document.getElementById("estimateZip").value===String(profile.customer_zip_code||"")&&document.getElementById("estimatePhone").value===String(profile.phone||"")&&document.getElementById("estimateEmail").value===String(session.user.email||"");
+  if(!complete||!phoneVerified||!addressVerified||!exactMatch){
+   await syncEstimateCustomerAccount();
+   setEstimateAccountStatus("Request blocked. Your details must exactly match your ZELPX account, and your phone and address must be verified. Update them in Customer Account → My Profile, then return.",true);message.hidden=true;return;
+  }
+  window.location.href=handoff;
+ }catch(error){setEstimateAccountStatus(error.message||"We could not verify your account. Please try again.",true);}
 });
 form.addEventListener("submit",e=>{e.preventDefault();loadContractors();});
 serviceSelect.addEventListener("change",loadContractors);zipInput.addEventListener("change",loadContractors);
