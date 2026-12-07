@@ -23,7 +23,10 @@ button{height:46px;border:0;border-radius:9px;background:var(--navy);color:#fff;
 .results-title{font-size:19px;margin:24px 0 10px}
 .list{display:grid;gap:10px}
 .master{display:flex;align-items:center;gap:13px;padding:14px;background:#fff;border:1px solid var(--line);border-radius:12px;color:inherit;text-decoration:none}
-.avatar{width:48px;height:48px;border-radius:50%;background:#fff0e6;color:#bd5310;display:grid;place-items:center;font-weight:800;font-size:18px;flex:none}
+.avatar{position:relative;width:48px;height:48px;border-radius:50%;overflow:hidden;background:#fff0e6;color:#bd5310;display:grid;place-items:center;font-weight:800;font-size:18px;flex:none}
+.avatar-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:50%}
+.profile-avatar{position:relative;overflow:hidden}
+.profile-avatar .profile-avatar-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:50%}
 .details{flex:1;min-width:0}
 .name{font-size:16px;font-weight:750;margin-bottom:4px}
 .profession{font-size:13px;color:#555}
@@ -337,11 +340,16 @@ let contractors=[], activeContractor=null;
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function contractorService(c){return (c.services&&c.services[0])||"Home Services";}
 function contractorLocation(c){return [c.city,c.state,c.zip_code].filter(Boolean).join(", ")||"Service area available";}
+function safeAvatarUrl(value){const url=String(value||"").trim();return /^https?:\\/\\//i.test(url)?url:"";}
+function avatarMarkup(url,initials,photoClass="avatar-photo"){
+ const safe=safeAvatarUrl(url);
+ return `<span>${esc(initials)}</span>${safe?`<img class="${photoClass}" src="${esc(safe)}" alt="Contractor profile photo" loading="lazy" onerror="this.remove()">`:""}`;
+}
 function render(list){
  count.textContent=`${list.length} contractor${list.length===1?"":"s"}`;
  if(!list.length){results.innerHTML='<div class="empty">No verified contractors found. Try another profession or ZIP code.</div>';return;}
  results.innerHTML=list.map(c=>`<a class="master master-link" href="#profile" data-contractor-id="${esc(c.contractor_id)}">
- <div class="avatar">${esc((c.company_name||"Z").split(/\\s+/).map(x=>x[0]).slice(0,2).join(""))}</div>
+ <div class="avatar">${avatarMarkup(c.avatar_url,(c.company_name||"Z").split(/\\s+/).map(x=>x[0]).slice(0,2).join(""))}</div>
  <div class="details"><div class="name">${esc(c.company_name||"ZELPX Contractor")}</div>
  <div class="profession">${esc((c.services||[]).join(", ")||"Verified Contractor")}</div>
  <div class="meta">${esc(contractorLocation(c))}<br><span style="color:#c58b00;font-weight:700">★ ${Number(c.average_rating||0).toFixed(1)}</span> · ${Number(c.review_count||0)} reviews</div></div><span class="view">View profile ›</span></a>`).join("");
@@ -367,7 +375,8 @@ async function openProfile(id){
  const service=(c.services||[]).join(", ")||"Verified Contractor";
  document.getElementById("profileProfession").textContent=service;
  document.getElementById("profileCrumb").textContent=service;
- document.getElementById("profileInitials").textContent=(c.company_name||"Z").split(/\\s+/).map(x=>x[0]).slice(0,2).join("");
+ const profileAvatar=document.getElementById("profileInitials");
+ profileAvatar.innerHTML=avatarMarkup(c.avatar_url,(c.company_name||"Z").split(/\\s+/).map(x=>x[0]).slice(0,2).join(""),"profile-avatar-photo");
  const score=Number(c.average_rating||0).toFixed(1), reviews=Number(c.review_count||0);
  document.getElementById("profileRating").textContent=`★ ${score} · ${reviews} reviews`;
  document.getElementById("profileLocation").textContent=contractorLocation(c);
