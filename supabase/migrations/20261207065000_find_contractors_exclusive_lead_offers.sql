@@ -2,6 +2,8 @@
 alter table public.leads
   add column if not exists selected_contractor_id uuid references public.contractors(id);
 
+create index if not exists leads_selected_contractor_status_idx on public.leads(selected_contractor_id,status) where selected_contractor_id is not null;
+
 create or replace function public.zelpx_can_view_lead(p_lead_id uuid)
 returns boolean
 language plpgsql stable security definer set search_path to ''
