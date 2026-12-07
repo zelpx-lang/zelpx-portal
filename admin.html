@@ -630,6 +630,7 @@
         <button type="button" data-admin-page="adminSubscribePriceLeadPage">Subscribe Price / Lead</button>
         <button type="button" data-admin-page="adminSubscribersPage">Subscribers / Subscription Management</button>
         <button type="button" data-admin-page="adminReviewModerationPage">Review Moderation <span id="reviewModerationBadge" class="badge hidden">0</span></button>
+        <button type="button" data-admin-page="adminExpiredDocumentsPage">Expiration Documents Contractor</button>
         <button type="button" data-admin-page="adminPlatformOperationsPage">Platform Operations</button>
       </nav>
       <section id="adminSubscribePriceLeadPage" class="admin-page hidden">
@@ -803,6 +804,16 @@
       </section>
 
 
+      </section>
+      <section id="adminExpiredDocumentsPage" class="admin-page hidden">
+        <button type="button" class="secondary" data-admin-home>← Admin menu</button>
+        <section class="lead">
+          <h2>Expiration Documents Contractor</h2>
+          <p>Contractors are automatically blocked when a required license or business insurance expires. An administrator must review updated information before access can be restored.</p>
+          <div class="actions"><button id="refreshExpiredDocumentsBtn" type="button" class="secondary">Refresh expired documents</button><span id="expiredDocumentsCount" class="muted" aria-live="polite"></span></div>
+          <div id="expiredDocumentsMessage" class="message hidden" role="status" aria-live="polite"></div>
+          <div id="expiredDocumentsList"><p class="muted">Open this page to load expired contractor documents…</p></div>
+        </section>
       </section>
       <section id="adminCustomerActivityPage" class="admin-page hidden">
         <button type="button" class="secondary" data-admin-home>← Admin menu</button>
@@ -2094,6 +2105,53 @@
       actions.append(cancel,confirm);dialog.append(actions);overlay.append(style,dialog);document.body.append(overlay);
       document.addEventListener("keydown",onKey);cancel.focus();
     });
+  }
+
+  let expiredContractorDocumentsLoading = false;
+  async function loadExpiredContractorDocuments() {
+    if (!isAdmin || expiredContractorDocumentsLoading) return;
+    expiredContractorDocumentsLoading = true;
+    const list = $("expiredDocumentsList");
+    list.textContent = "Checking document expiration…";
+    clearMessage("expiredDocumentsMessage");
+    try {
+      const {data:rows,error}=await db.rpc("admin_list_expired_contractor_documents");
+      if(error) throw error;
+      list.replaceChildren();
+      const count=(rows||[]).length;
+      $("expiredDocumentsCount").textContent=count+" contractor(s)";
+      if(!count) {
+        const empty=document.createElement("p");
+        empty.className="muted";
+        empty.textContent="No contractors have expired license or insurance documents.";
+        list.append(empty);
+        return;
+      }
+      const userIds=[...new Set(rows.map(x=>x.user_id).filter(Boolean))];
+      const profileResult=userIds.length?await db.from("profiles").select("id,full_name,phone").in("id",userIds):{data:[],error:null};
+      if(profileResult.error) throw profileResult.error;
+      const profiles=new Map((profileResult.data||[]).map(x=>[x.id,x]));
+      const dateLabel=value=>value?new Date(value+"T12:00:00").toLocaleDateString("en-US"):"Not provided";
+      rows.forEach(row=>{
+        const profile=profiles.get(row.user_id)||{};
+        const card=document.createElement("article"); card.className="lead";
+        const heading=document.createElement("h3"); heading.textContent=row.company_name||profile.full_name||"Contractor";
+        const status=document.createElement("span"); status.className="pill sold"; status.textContent="EXPIRED — ACCESS BLOCKED";
+        card.append(heading,status);
+        const info=(label,value)=>{const p=document.createElement("p");const strong=document.createElement("strong");strong.textContent=label+": ";p.append(strong,document.createTextNode(value||"Not provided"));card.append(p);};
+        info("Contact",profile.full_name); info("Email",row.email); info("Phone",profile.phone);
+        if(row.expired_license_details) info("Expired license",row.expired_license_details);
+        if(row.expired_insurance) info("Expired business insurance","Expiration date: "+dateLabel(row.insurance_expiration_date));
+        info("Block reason",row.block_reason||"Expired documents");
+        info("Blocked at",row.blocked_at?new Date(row.blocked_at).toLocaleString("en-US"):"—");
+        const note=document.createElement("p");note.className="muted";
+        note.textContent="Access can be restored only after the contractor submits updated document information and an administrator approves it.";
+        card.append(note);list.append(card);
+      });
+    } catch(error) {
+      list.replaceChildren();
+      message("expiredDocumentsMessage","Could not load expired contractor documents: "+(error.message||"Unknown error"),"error");
+    } finally { expiredContractorDocumentsLoading=false; }
   }
 
   let unlicensedContractorsLoading = false;
@@ -4035,6 +4093,7 @@
     document.querySelectorAll("#adminPanel .admin-page").forEach(page => page.classList.toggle("hidden", page.id !== pageId));
     document.querySelectorAll("#adminPanel [data-admin-page]").forEach(button => button.classList.toggle("active", button.dataset.adminPage === pageId));
     window.scrollTo({ top:0, behavior:"smooth" });
+    if (pageId === "adminExpiredDocumentsPage") loadExpiredContractorDocuments();
     if (pageId === "adminCustomerActivityPage") loadCustomerActivity();
     if (pageId === "adminUnlicensedPage") { refreshContractorActivityBadge(); loadUnlicensedContractors(); loadAdminContractorDirectory(); }
     if (pageId === "adminIncomingLeadsPage") loadServiceRequests();
@@ -4139,6 +4198,7 @@
     $("adminFindContractorsInput").addEventListener("input", filterAdminContractorDirectory);
     $("adminFindContractorsRefresh").addEventListener("click", loadAdminContractorDirectory);
 $("refreshUnlicensedContractorsBtn").addEventListener("click", loadUnlicensedContractors);
+    $("refreshExpiredDocumentsBtn")?.addEventListener("click", loadExpiredContractorDocuments);
     $("saveCompanyBtn").addEventListener("click", saveCompany);
     $("hasLicense").addEventListener("change", () => $("signupLicenseFields").classList.toggle("hidden", $("hasLicense").value !== "yes"));
     $("profileHasLicense").addEventListener("change", () => $("profileLicenseFields").classList.toggle("hidden", $("profileHasLicense").value !== "yes"));
