@@ -2518,12 +2518,34 @@
       const { data: requests, error } = await db.rpc("admin_list_service_requests");
       if (error) throw error;
       const selectedContractorIds = [...new Set((requests || []).map(r => r.selected_contractor_id).filter(Boolean))];
+      const buyerUserIds = [...new Set((requests || []).map(r => r.purchased_by).filter(Boolean))];
+      const contractorLookupIds = [...new Set([...selectedContractorIds, ...buyerUserIds])];
       let selectedContractorsById = {};
-      if (selectedContractorIds.length) {
-        const { data: selectedContractors, error: selectedContractorsError } = await db
-          .from("contractors").select("id,company_name").in("id", selectedContractorIds);
-        if (selectedContractorsError) console.warn("Selected contractor names could not be loaded:", selectedContractorsError.message);
-        else (selectedContractors || []).forEach(c => { selectedContractorsById[c.id] = c.company_name || "Contractor"; });
+      let contractorBuyersByUserId = {};
+      if (contractorLookupIds.length) {
+        const { data: linkedContractors, error: linkedContractorsError } = await db
+          .from("contractors")
+          .select("id,user_id,company_name,email,contractor_phone")
+          .or("id.in.(" + selectedContractorIds.join(",") + "),user_id.in.(" + buyerUserIds.join(",") + ")");
+        if (linkedContractorsError) {
+          console.warn("Linked contractor details could not be loaded:", linkedContractorsError.message);
+        } else {
+          (linkedContractors || []).forEach(c => {
+            if (selectedContractorIds.includes(c.id)) selectedContractorsById[c.id] = c;
+            if (buyerUserIds.includes(c.user_id)) contractorBuyersByUserId[c.user_id] = c;
+          });
+        }
+      }
+      const linkedUserIds = [...new Set([
+        ...Object.values(selectedContractorsById).map(c => c.user_id),
+        ...Object.values(contractorBuyersByUserId).map(c => c.user_id)
+      ].filter(Boolean))];
+      let contractorProfilesByUserId = {};
+      if (linkedUserIds.length) {
+        const { data: linkedProfiles, error: linkedProfilesError } = await db
+          .from("profiles").select("id,full_name,phone").in("id", linkedUserIds);
+        if (linkedProfilesError) console.warn("Linked contractor contact names could not be loaded:", linkedProfilesError.message);
+        else (linkedProfiles || []).forEach(p => { contractorProfilesByUserId[p.id] = p; });
       }
       refreshIncomingLeadBadge();
       // New leads contains only requests that have not been published for sale.
@@ -2646,7 +2668,27 @@
           ["Phone", profile.phone || "Phone not provided"],
           ["Address", formattedAddress || "Address not provided"],
           ["Customer project budget", customerBudgetText],
-          ...(isFindContractorLead ? [["Selected contractor", (selectedContractorsById[request.selected_contractor_id] || "Selected contractor") + " · ID: " + request.selected_contractor_id]] : []),
+          ...(request.selected_contractor_id ? (() => {
+            const contractor = selectedContractorsById[request.selected_contractor_id] || {};
+            const contractorProfile = contractorProfilesByUserId[contractor.user_id] || {};
+            return [
+              ["Selected specialist — company", contractor.company_name || "Company not found"],
+              ["Selected specialist — contact", contractorProfile.full_name || "Name not available"],
+              ["Selected specialist — phone", contractor.contractor_phone || contractorProfile.phone || "Phone not available"],
+              ["Selected specialist — email", contractor.email || "Email not available"]
+            ];
+          })() : []),
+          ...(request.purchased_by ? (() => {
+            const buyer = contractorBuyersByUserId[request.purchased_by] || {};
+            const buyerProfile = contractorProfilesByUserId[request.purchased_by] || {};
+            return [
+              ["Lead purchased by — company", buyer.company_name || "Contractor company not found"],
+              ["Lead purchased by — contact", buyerProfile.full_name || "Name not available"],
+              ["Lead purchased by — phone", buyer.contractor_phone || buyerProfile.phone || "Phone not available"],
+              ["Lead purchased by — email", buyer.email || "Email not available"],
+              ["Lead purchased at", request.purchased_at ? new Date(request.purchased_at).toLocaleString() : "Purchase date not recorded"]
+            ];
+          })() : []),
           ["Lead source", isFindContractorLead ? "Find Contractors" : (request.source || "Customer request form")],
           ["Preferred time", request.preferred_time ? new Date(request.preferred_time).toLocaleString() : "Not specified"],
           ["Request ID", request.id]
