@@ -2644,7 +2644,7 @@
           ["Phone", profile.phone || "Phone not provided"],
           ["Address", formattedAddress || "Address not provided"],
           ["Customer project budget", customerBudgetText],
-          ...(isFindContractorLead ? [["Selected contractor", selectedContractorsById[request.selected_contractor_id] || "Selected contractor"]] : []),
+          ...(isFindContractorLead ? [["Selected contractor", (selectedContractorsById[request.selected_contractor_id] || "Selected contractor") + " · ID: " + request.selected_contractor_id]] : []),
           ["Lead source", isFindContractorLead ? "Find Contractors" : (request.source || "Customer request form")],
           ["Preferred time", request.preferred_time ? new Date(request.preferred_time).toLocaleString() : "Not specified"],
           ["Request ID", request.id]
