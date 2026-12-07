@@ -130,6 +130,8 @@ button{height:46px;border:0;border-radius:9px;background:var(--navy);color:#fff;
 .reviews-overlay-header{flex:0 0 auto;display:flex;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid #e5e5e5;background:#fff}
 .reviews-overlay-header h2{font-size:18px;line-height:1.25;margin:0;flex:1}
 .reviews-close{border:0;background:#fff;color:#d96518;font-weight:700;font-size:16px;padding:9px 4px;white-space:nowrap}
+.reviews-close,.reviews-close:focus,.reviews-close:focus-visible,.reviews-close:active{-webkit-tap-highlight-color:transparent;outline:none!important;box-shadow:none!important;background:#fff!important;}
+.reviews-close:focus-visible{ text-decoration:underline; text-decoration-color:#d96518; text-underline-offset:4px; }
 .reviews-overlay-content{flex:1 1 auto;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;overscroll-behavior-x:none;touch-action:pan-y;padding:16px 18px 40px}
 .reviews-overlay-content .profile-comments{display:block}
 @media(max-width:480px){.reviews-open-card{height:auto;min-height:0;padding:17px;line-height:1.4}.reviews-title{font-size:18px;line-height:1.3}.reviews-overlay-header{padding:12px}.reviews-overlay-header h2{font-size:16px}}
