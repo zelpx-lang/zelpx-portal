@@ -325,6 +325,26 @@ async function loadContractors(){
 function closeProfile(){profilePage.hidden=true;listMain.hidden=false;document.querySelector("body > header").hidden=false;document.title="Find Contractors";document.getElementById("estimateMessage").hidden=true;window.scrollTo(0,0);}
 results.addEventListener("click",async e=>{const link=e.target.closest("[data-contractor-id]");if(!link)return;e.preventDefault();await openProfile(link.dataset.contractorId);window.scrollTo(0,0);});
 document.querySelectorAll("[data-profile-back]").forEach(link=>link.addEventListener("click",e=>{e.preventDefault();closeProfile();}));
+const reviewsOverlay=document.getElementById("reviewsOverlay");
+document.getElementById("openReviews").addEventListener("click",()=>{
+  if(!reviewsOverlay)return;
+  reviewsOverlay.hidden=false;
+  document.body.style.overflow="hidden";
+  document.getElementById("closeReviews").focus();
+});
+document.getElementById("closeReviews").addEventListener("click",()=>{
+  if(!reviewsOverlay)return;
+  reviewsOverlay.hidden=true;
+  document.body.style.overflow="";
+  document.getElementById("openReviews").focus();
+});
+document.addEventListener("keydown",event=>{
+  if(event.key==="Escape"&&reviewsOverlay&&!reviewsOverlay.hidden){
+    reviewsOverlay.hidden=true;
+    document.body.style.overflow="";
+    document.getElementById("openReviews").focus();
+  }
+});
 async function openProfile(id){
  const c=contractors.find(x=>x.contractor_id===id);if(!c)return;activeContractor=c;
  listMain.hidden=true;document.querySelector("body > header").hidden=true;profilePage.hidden=false;
