@@ -3600,24 +3600,26 @@ html.zelpx-maintenance-check body{visibility:hidden!important}
     $("requestSort").addEventListener("change", applyRequestFilters);
     $("refreshButton").addEventListener("click", loadRequests);
     $("logoutButton").addEventListener("click", async () => {
-      // A deliberate logout ends the unfinished customer selection.
-      // Keep drafts only during the OAuth sign-in handoff, never across logout.
+      const button = $("logoutButton");
+      if (button) { button.disabled = true; button.textContent = "Logging Out..."; }
+
       try {
-        localStorage.removeItem("zelpx.pendingSphereRequest.v1");
-        localStorage.removeItem("zelpx.pendingCustomerRequest.v1");
-        localStorage.removeItem("zelpx.sphere.auth.pending");
-        sessionStorage.removeItem("zelpx.sphere.auth.pending");
-      } catch (_) {}
-      // Sign out only this browser session; do not revoke other active sessions.
-      const { error } = await db.auth.signOut({ scope: "local" });
+        // End this browser's Supabase session first, then erase all app-local
+        // and tab-session data so drafts and account-related state cannot
+        // reappear after logout on this browser.
+        const { error } = await db.auth.signOut({ scope: "local" });
+        if (error) throw error;
 
-      if (error) {
-        showMessage("requestMessage", error.message, "error");
-        return;
+        try { localStorage.clear(); } catch (_) {}
+        try { sessionStorage.clear(); } catch (_) {}
+
+        // Replace the page and prevent the browser from restoring the
+        // authenticated dashboard from its back/forward cache.
+        window.location.replace("/");
+      } catch (error) {
+        if (button) { button.disabled = false; button.textContent = "Log Out"; }
+        showMessage("requestMessage", error?.message || "Could not log out. Please try again.", "error");
       }
-
-      // Return customers directly to the public ZELPX homepage after logout.
-      window.location.replace("/");
     });
 
     document.querySelectorAll("[data-dashboard-page]").forEach(button => {
