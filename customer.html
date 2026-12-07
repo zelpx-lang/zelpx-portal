@@ -384,6 +384,7 @@ button:focus-visible,a:focus-visible,[role="button"]:focus-visible{outline:2px s
     .customer-order-group { margin:14px 0 22px; padding:14px 15px 8px; border:1px solid var(--customer-line); border-radius:16px; background:#fffdfa; }
     .customer-order-group-title { display:flex; align-items:center; justify-content:space-between; gap:10px; margin:0 0 8px; padding:0 2px 10px; border-bottom:1px solid var(--customer-line); font-size:16px; font-weight:800; }
     .customer-order-count { display:inline-grid; place-items:center; min-width:25px; height:25px; padding:0 7px; border-radius:999px; background:#fff0e8; color:#b94717; font-size:12px; }
+    .customer-order-empty { margin:10px 2px 12px; color:var(--customer-muted); font-size:13px; }
     .customer-order-group[hidden] { display:none!important; }
     #requestsList > .request-card:last-child { border-bottom:0; }
     #requestsList .request-delete-button { min-height:36px; padding:7px 13px; font-size:12px; }
@@ -1129,6 +1130,8 @@ html.zelpx-maintenance-check body{visibility:hidden!important}
             <option value="in progress">In progress</option>
             <option value="completed">Completed</option>
             <option value="cancelled">Cancelled</option>
+            <option value="sold">Sold</option>
+            <option value="not_sold">Not sold yet</option>
           </select>
         </div>
         <div class="request-filter-field">
@@ -3477,7 +3480,10 @@ html.zelpx-maintenance-check body{visibility:hidden!important}
       });
       cards.forEach(card => {
         const matchesService = !serviceFilter || card.dataset.serviceType === serviceFilter;
-        const matchesStatus = !statusFilter || card.dataset.requestStatus.includes(statusFilter);
+        const matchesStatus = !statusFilter
+          || (statusFilter === "sold" ? card.dataset.isSold === "1"
+            : statusFilter === "not_sold" ? card.dataset.isSold !== "1"
+            : card.dataset.requestStatus.includes(statusFilter));
         const matchesUnread = !customerUnreadOnly || Number(card.dataset.unreadCount || 0) > 0;
         card.hidden = !(matchesService && matchesStatus && matchesUnread);
         const target = card.dataset.isSold === "1" ? $("soldOrdersList") : $("unsoldOrdersList");
@@ -3487,8 +3493,22 @@ html.zelpx-maintenance-check body{visibility:hidden!important}
       const unsoldCards = cards.filter(card => card.dataset.isSold !== "1");
       $("soldOrderCount").textContent = soldCards.length;
       $("unsoldOrderCount").textContent = unsoldCards.length;
-      $("soldOrdersList").parentElement.hidden = soldCards.length === 0;
-      $("unsoldOrdersList").parentElement.hidden = unsoldCards.length === 0;
+      $("soldOrdersList").parentElement.hidden = false;
+      $("unsoldOrdersList").parentElement.hidden = false;
+      $("soldOrdersList").querySelector(".customer-order-empty")?.remove();
+      $("unsoldOrdersList").querySelector(".customer-order-empty")?.remove();
+      if (!soldCards.length) {
+        const emptySold = document.createElement("p");
+        emptySold.className = "customer-order-empty";
+        emptySold.textContent = "No sold orders yet.";
+        $("soldOrdersList").appendChild(emptySold);
+      }
+      if (!unsoldCards.length) {
+        const emptyUnsold = document.createElement("p");
+        emptyUnsold.className = "customer-order-empty";
+        emptyUnsold.textContent = "No orders waiting for purchase.";
+        $("unsoldOrdersList").appendChild(emptyUnsold);
+      }
       const visibleCount = cards.filter(card => !card.hidden).length;
       const unreadFilterButton = $("customerUnreadFilter");
       if (unreadFilterButton) {
