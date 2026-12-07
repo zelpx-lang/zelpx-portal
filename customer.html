@@ -3460,7 +3460,7 @@ html.zelpx-maintenance-check body{visibility:hidden!important}
     function applyRequestFilters() {
       const list = $("requestsList");
       const serviceFilter = $("requestServiceFilter").value;
-      const statusFilter = $("requestStatusFilter").value;
+      const statusFilter = String($("requestStatusFilter").value || "").trim().toLowerCase();
       const sortOrder = $("requestSort").value;
       const cards = [...list.querySelectorAll("[data-request-card='1']")];
       const serviceSelect = $("requestServiceFilter");
@@ -3475,10 +3475,12 @@ html.zelpx-maintenance-check body{visibility:hidden!important}
       });
       cards.forEach(card => {
         const matchesService = !serviceFilter || card.dataset.serviceType === serviceFilter;
+        const cardStatus = String(card.dataset.isSold || "").trim().toLowerCase();
+        const visibleStatus = String(card.querySelector(".status")?.textContent || "").trim().toLowerCase();
+        const isSoldOrder = cardStatus === "1" || cardStatus === "true" || visibleStatus === "sold";
         const matchesStatus = !statusFilter
-          || (statusFilter === "sold" ? card.dataset.isSold === "1"
-            : statusFilter === "pending" ? card.dataset.isSold !== "1"
-            : false);
+          || (statusFilter === "sold" && isSoldOrder)
+          || (statusFilter === "pending" && !isSoldOrder);
         const matchesUnread = !customerUnreadOnly || Number(card.dataset.unreadCount || 0) > 0;
         card.hidden = !(matchesService && matchesStatus && matchesUnread);
         const target = card.dataset.isSold === "1" ? $("soldOrdersList") : $("unsoldOrdersList");
