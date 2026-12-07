@@ -135,6 +135,9 @@ button{height:46px;border:0;border-radius:9px;background:var(--navy);color:#fff;
 @media(max-width:480px){.reviews-open-card{height:auto;min-height:0;padding:17px;line-height:1.4}.reviews-title{font-size:18px;line-height:1.3}.reviews-overlay-header{padding:12px}.reviews-overlay-header h2{font-size:16px}}
 
 .profile-estimate .estimate-section-title{font-size:16px;margin:12px 0 2px;padding-bottom:8px;border-bottom:1px solid #eee}
+
+.estimate-cta-button{display:block;width:100%;padding:15px 20px;border:0;border-radius:12px;background:#f47721;color:#fff;text-align:center;text-decoration:none;font-weight:700;font-size:17px;cursor:pointer}
+.estimate-cta-button:hover{background:#df6818}
 </style>
 </head>
 <body>
@@ -179,39 +182,10 @@ button{height:46px;border:0;border-radius:9px;background:var(--navy);color:#fff;
       <span class="profile-review-head"><span><strong class="reviews-title">Customer Reviews &amp; Comments</strong><span class="profile-subtitle">Tap to view reviews and scroll through comments</span></span><span id="profileReviewScore" class="profile-score"></span></span>
       <span class="reviews-open-hint">View customer reviews <span aria-hidden="true">›</span></span>
     </button>
-    <section class="profile-box">
+    <section class="profile-box estimate-cta">
       <h2>Request an Estimate</h2>
-      <form id="profileEstimate" class="profile-estimate">
-        <h3 class="estimate-section-title">Your Contact Information</h3>
-        <p id="estimateAccountStatus" class="estimate-message" role="status">Sign in to your ZELPX Customer Account to load your verified contact information.</p>
-        <a id="estimateAccountLink" href="/customer" hidden style="display:inline-block;margin:0 0 12px;color:#c45a1b;font-weight:700">Open Customer Account</a>
-        <label for="estimateCustomerName">Full Name</label>
-        <input id="estimateCustomerName" type="text" autocomplete="name" placeholder="Enter your full name" readonly>
-        <label for="estimateAddress">Street Address</label>
-        <input id="estimateAddress" type="text" autocomplete="street-address" placeholder="Enter your street address" readonly>
-        <label for="estimateZip">ZIP Code</label>
-        <input id="estimateZip" type="text" maxlength="5" inputmode="numeric" autocomplete="postal-code" pattern="[0-9]{5}" placeholder="Enter your ZIP code" readonly>
-        <label for="estimatePhone">Phone Number</label>
-        <input id="estimatePhone" type="tel" autocomplete="tel" placeholder="(555) 555-5555" readonly>
-        <label for="estimateEmail">Email Address</label>
-        <input id="estimateEmail" type="email" autocomplete="email" placeholder="you@example.com" readonly>
-        <h3 class="estimate-section-title">Project Information</h3>
-        <label>Select services (choose up to 6)</label>
-        <div id="estimateWorkChoices" class="estimate-check-list" role="group" aria-label="Select services"></div>
-        <small id="estimateWorkHint">Tap each service you need. No keyboard shortcuts required.</small>
-        <label>Project details (choose up to 6)</label>
-        <div id="estimatePresetChoices" class="estimate-check-list" role="group" aria-label="Project details">
-          <label class="estimate-check"><input type="checkbox" value="I need a new installation. Please contact me to discuss the project and provide an estimate."><span>New installation</span></label>
-          <label class="estimate-check"><input type="checkbox" value="I need a repair or replacement. Please review the work needed and provide an estimate."><span>Repair or replacement</span></label>
-          <label class="estimate-check"><input type="checkbox" value="I would like to remove and replace the existing materials or equipment. Please provide an estimate."><span>Remove and replace</span></label>
-          <label class="estimate-check"><input type="checkbox" value="I am planning a new project and would like to discuss the options and get an estimate."><span>New project</span></label>
-          <label class="estimate-check"><input type="checkbox" value="I need someone to inspect the project and recommend the best solution."><span>Inspection</span></label>
-          <label class="estimate-check"><input type="checkbox" value="I need maintenance or routine service. Please contact me with an estimate."><span>Maintenance</span></label>
-        </div>
-        <small id="estimatePresetHint" class="multi-select-hint">Tap to select one or more project details.</small>
-        <button id="estimateSubmitButton" type="submit" disabled>Request estimate</button>
-        <p id="estimateMessage" class="estimate-message" hidden>This is a demo page. The estimate form is not connected to the live ZELPX system yet.</p>
-      </form>
+      <p class="profile-subtitle">Submit your project details securely from your ZELPX Customer Account.</p>
+      <a class="estimate-cta-button" href="/customer?open_request=1#requestForm">Request Estimate</a>
     </section>
   </main>
   <div class="reviews-overlay" id="reviewsOverlay" hidden role="dialog" aria-modal="true" aria-labelledby="reviewsOverlayTitle">
@@ -372,79 +346,6 @@ async function openProfile(id){
  content.innerHTML='<div class="profile-comments">'+reviewRows.map(r=>`<div class="profile-comment"><strong>Verified customer</strong><span class="profile-comment-stars">${"★".repeat(Number(r.rating))}${"☆".repeat(5-Number(r.rating))}</span><br>${esc(r.review_text)}</div>`).join("")+'</div>';
 }
 
-const estimateContactIds=["estimateCustomerName","estimateAddress","estimateZip","estimatePhone","estimateEmail"];
-let estimateAccountUser=null,estimateAccountProfile=null;
-function setEstimateFormReady(ready){
-  estimateContactIds.forEach(id=>{const field=document.getElementById(id);field.disabled=!ready;field.readOnly=true;});
-  const submit=document.getElementById("estimateSubmitButton");
-  if(submit)submit.disabled=!ready;
-}
-function setEstimateAccountStatus(message,isError=false,showAccountLink=false){
- const status=document.getElementById("estimateAccountStatus");
- const link=document.getElementById("estimateAccountLink");
- status.textContent=message;status.style.color=isError?"#a52a1c":"#176b43";
- link.hidden=!showAccountLink;
- link.href=showAccountLink?"/customer?account_section=profile":"/customer";
-}
-function showEstimateAccountValues(profile,user){
- document.getElementById("estimateCustomerName").value=profile.full_name||"";
- document.getElementById("estimateAddress").value=profile.customer_address||"";
- document.getElementById("estimateZip").value=profile.customer_zip_code||"";
- document.getElementById("estimatePhone").value=profile.phone||"";
- document.getElementById("estimateEmail").value=user.email||"";
-}
-async function syncEstimateCustomerAccount(){
- setEstimateFormReady(false);
- try{
-  const {data:{session},error:sessionError}=await db.auth.getSession();
-  if(sessionError)throw sessionError;
-  estimateAccountUser=session?.user||null;
-  if(!estimateAccountUser){
-   estimateAccountProfile=null;estimateContactIds.forEach(id=>document.getElementById(id).value="");
-   setEstimateAccountStatus("Sign in to your ZELPX Customer Account. Your contact information will load directly from your account.",true);return;
-  }
-  const {data:profile,error}=await db.from("profiles").select("full_name,phone,phone_verified_at,phone_verified_number,role,customer_address,customer_city,customer_state,customer_zip_code,customer_address_verified_at").eq("id",estimateAccountUser.id).maybeSingle();
-  if(error)throw error;if(!profile)throw new Error("Your ZELPX profile could not be found. Please sign in again.");
-  estimateAccountProfile=profile;showEstimateAccountValues(profile,estimateAccountUser);
-  const phoneVerified=!!profile.phone_verified_at&&!!profile.phone_verified_number&&profile.phone_verified_number===profile.phone;
-  const addressVerified=!!profile.customer_address_verified_at&&!!profile.customer_address;
-  const complete=!!profile.full_name&&!!profile.phone&&!!profile.customer_address&&!!profile.customer_city&&!!profile.customer_state&&/^[0-9]{5}$/.test(String(profile.customer_zip_code||""))&&!!estimateAccountUser.email;
-  if(!complete||!phoneVerified||!addressVerified)setEstimateAccountStatus("Your account information is incomplete or not verified. Update and verify your details in your Customer Account before requesting an estimate.",true,true);
-  else {setEstimateAccountStatus("Verified account information loaded. These fields are locked and will be sent exactly as saved in your ZELPX account.");setEstimateFormReady(true);}
- }catch(error){estimateAccountUser=null;estimateAccountProfile=null;setEstimateFormReady(false);setEstimateAccountStatus(error.message||"Could not verify your ZELPX account. Please sign in again.",true);}
-}
-function buildEstimateHandoffUrl(){
- const selectedServices=Array.from(document.querySelectorAll("#estimateWorkChoices input:checked")).map(x=>x.value.trim()).filter(Boolean);
- const selectedDetails=Array.from(document.querySelectorAll("#estimatePresetChoices input:checked")).map(x=>x.value.trim()).filter(Boolean);
- const params=new URLSearchParams();params.set("service",contractorService(activeContractor));params.set("source","sphere");params.set("services",selectedServices.join("|"));params.set("contractor_id",activeContractor.contractor_id);params.set("lead_source","find_contractor");
- if(selectedDetails.length)params.set("project_details",selectedDetails.join(" | "));
- return "/customer?"+params.toString()+"#requestForm";
-}
-function limitEstimateChecks(containerId){const container=document.getElementById(containerId);container.addEventListener("change",event=>{const checked=container.querySelectorAll('input[type="checkbox"]:checked');if(checked.length>6){event.target.checked=false;const m=document.getElementById("estimateMessage");m.textContent="Please choose no more than 6 options.";m.hidden=false;}else document.getElementById("estimateMessage").hidden=true;});}
-limitEstimateChecks("estimateWorkChoices");limitEstimateChecks("estimatePresetChoices");
-syncEstimateCustomerAccount();
-document.getElementById("profileEstimate").addEventListener("submit",async function(e){
- e.preventDefault();if(!this.reportValidity())return;
- const message=document.getElementById("estimateMessage");
- const selectedServices=Array.from(document.querySelectorAll("#estimateWorkChoices input:checked")).map(x=>x.value.trim()).filter(Boolean);
- if(!selectedServices.length){message.textContent="Please select at least 1 service.";message.hidden=false;return;}
- const handoff=buildEstimateHandoffUrl();
- try{
-  const {data:{session},error:sessionError}=await db.auth.getSession();if(sessionError)throw sessionError;
-  if(!session?.user){setEstimateAccountStatus("You are not signed in. Sign in to your ZELPX Customer Account before requesting an estimate.",true,true);message.hidden=false;message.textContent="Request blocked: an active customer session is required. No account access or estimate request was created.";return;}
-  const {data:profile,error}=await db.from("profiles").select("full_name,phone,phone_verified_at,phone_verified_number,role,customer_address,customer_city,customer_state,customer_zip_code,customer_address_verified_at").eq("id",session.user.id).maybeSingle();
-  if(error)throw error;if(!profile)throw new Error("Your ZELPX account profile was not found. Please sign in again.");
-  const phoneVerified=!!profile.phone_verified_at&&!!profile.phone_verified_number&&profile.phone_verified_number===profile.phone;
-  const addressVerified=!!profile.customer_address_verified_at&&!!profile.customer_address;
-  const complete=!!profile.full_name&&!!profile.phone&&!!profile.customer_address&&!!profile.customer_city&&!!profile.customer_state&&/^[0-9]{5}$/.test(String(profile.customer_zip_code||""))&&!!session.user.email;
-  const exactMatch=document.getElementById("estimateCustomerName").value===String(profile.full_name||"")&&document.getElementById("estimateAddress").value===String(profile.customer_address||"")&&document.getElementById("estimateZip").value===String(profile.customer_zip_code||"")&&document.getElementById("estimatePhone").value===String(profile.phone||"")&&document.getElementById("estimateEmail").value===String(session.user.email||"");
-  if(!complete||!phoneVerified||!addressVerified||!exactMatch){
-   await syncEstimateCustomerAccount();
-   setEstimateAccountStatus("Request blocked. Your details must exactly match your ZELPX account, and your phone and address must be verified. Update them in your Customer Account, then return.",true,true);message.hidden=true;return;
-  }
-  window.location.href=handoff;
- }catch(error){setEstimateAccountStatus(error.message||"We could not verify your account. Please try again.",true);}
-});
 form.addEventListener("submit",e=>{e.preventDefault();loadContractors();});
 serviceSelect.addEventListener("change",loadContractors);zipInput.addEventListener("change",loadContractors);
 professionSearch.addEventListener("input",()=>{const term=professionSearch.value.trim().toLowerCase();render(term?contractors.filter(c=>(c.services||[]).some(x=>x.toLowerCase().includes(term))):contractors);});
