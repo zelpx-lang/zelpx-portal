@@ -2205,6 +2205,8 @@ html.zelpx-maintenance-check body{visibility:hidden!important}
       zip: landingParams.get("zip") || "",
       source: landingParams.get("source") === "sphere" ? "sphere" : "",
       services: (landingParams.get("source") === "sphere" ? (landingParams.get("services") || "") : "").split("|").map(value => value.trim()).filter(Boolean),
+      selectedContractorId: landingParams.get("contractor_id") || "",
+      leadSource: landingParams.get("lead_source") === "find_contractor" ? "find_contractor" : "",
       createdAt: Date.now()
     };
     // A stored selection is restored only during an active sign-in handoff.
@@ -2221,8 +2223,11 @@ html.zelpx-maintenance-check body{visibility:hidden!important}
     // Preserve homepage selections only across the authentication handoff.
     let customerRequestIntent = null;
     try {
-      if (urlSphereDraft.service || urlSphereDraft.zip) {
-        customerRequestIntent = { service: urlSphereDraft.service, zip: urlSphereDraft.zip, createdAt: Date.now() };
+      if (urlSphereDraft.service || urlSphereDraft.zip || urlSphereDraft.selectedContractorId) {
+        customerRequestIntent = { service: urlSphereDraft.service, zip: urlSphereDraft.zip,
+          selectedContractorId: urlSphereDraft.selectedContractorId || "",
+          leadSource: urlSphereDraft.leadSource || "",
+          createdAt: Date.now() };
         localStorage.setItem(CUSTOMER_REQUEST_INTENT_KEY, JSON.stringify(customerRequestIntent));
       } else {
         const savedIntent = JSON.parse(localStorage.getItem(CUSTOMER_REQUEST_INTENT_KEY) || "null");
@@ -2633,6 +2638,8 @@ html.zelpx-maintenance-check body{visibility:hidden!important}
         const request = {
           user_id: session.user.id,
           request_type: isSpherePackage ? "lead_package" : "regular",
+          source: customerRequestIntent?.leadSource === "find_contractor" ? "find_contractor" : (urlSphereDraft.leadSource === "find_contractor" ? "find_contractor" : null),
+          selected_contractor_id: customerRequestIntent?.selectedContractorId || urlSphereDraft.selectedContractorId || null,
           service_type: $("serviceType").value,
           property_address: savedAddress.customer_address,
           service_city: savedAddress.customer_city,
