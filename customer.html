@@ -1631,6 +1631,7 @@ html.zelpx-maintenance-check body{visibility:hidden!important}
         } catch (profileError) {
           showMessage("profileMessage", profileError.message || "Your profile could not be loaded. You can still access your customer dashboard.", "error");
         }
+        await syncSphereDraftForUser(session.user.id);
         await loadRequests(session);
         startCustomerUnreadPolling();
         if (openingScreen) openingScreen.classList.remove("is-visible");
@@ -2257,6 +2258,59 @@ html.zelpx-maintenance-check body{visibility:hidden!important}
       sphereDraft.createdAt = Number(sphereDraft.createdAt) || Date.now();
       try { localStorage.setItem(SPHERE_DRAFT_KEY, JSON.stringify(sphereDraft)); } catch (_) {}
     }
+    async function syncSphereDraftForUser(userId) {
+      if (!userId) return;
+      const hasCurrentSelection = sphereDraft?.source === "sphere" &&
+        Array.isArray(sphereDraft.services) && sphereDraft.services.length > 0;
+
+      if (hasCurrentSelection) {
+        const { error } = await db.from("customer_service_request_drafts").upsert({
+          user_id: userId,
+          draft: {
+            source: "sphere",
+            service: sphereDraft.service || sphereDraft.services[0],
+            zip: sphereDraft.zip || "",
+            services: sphereDraft.services,
+            removedServices: Array.isArray(sphereDraft.removedServices) ? sphereDraft.removedServices : [],
+            createdAt: Number(sphereDraft.createdAt) || Date.now()
+          },
+          updated_at: new Date().toISOString()
+        }, { onConflict: "user_id" });
+        if (error) throw error;
+        return;
+      }
+
+      const { data, error } = await db.from("customer_service_request_drafts")
+        .select("draft")
+        .eq("user_id", userId)
+        .maybeSingle();
+      if (error) throw error;
+      const saved = data?.draft;
+      if (!saved || saved.source !== "sphere" || !Array.isArray(saved.services) || !saved.services.length) return;
+
+      sphereDraft = {
+        service: saved.service || saved.services[0],
+        zip: saved.zip || "",
+        source: "sphere",
+        services: saved.services,
+        removedServices: Array.isArray(saved.removedServices) ? saved.removedServices : [],
+        createdAt: Number(saved.createdAt) || Date.now()
+      };
+      saveSphereDraft();
+      const serviceSelect = $("serviceType");
+      const primary = sphereDraft.service || sphereDraft.services[0];
+      if (serviceSelect && ![...serviceSelect.options].some(option => option.value === primary)) {
+        serviceSelect.add(new Option(primary, primary));
+      }
+      if (serviceSelect) serviceSelect.value = primary;
+      if ($("confirmSelectedServices")) {
+        $("confirmSelectedServices").checked = true;
+        $("confirmSelectedServices").required = false;
+      }
+      renderSelectedServicesReview();
+      renderServiceDetails();
+    }
+
     function renderSelectedServicesReview() {
       selectedServicesReviewList.replaceChildren();
       removedServicesRestoreList.replaceChildren();
@@ -2574,6 +2628,10 @@ html.zelpx-maintenance-check body{visibility:hidden!important}
           .insert(request);
 
         if (error) throw error;
+
+        const { error: draftDeleteError } = await db.from("customer_service_request_drafts")
+          .delete().eq("user_id", session.user.id);
+        if (draftDeleteError) console.warn("Submitted request, but the saved draft could not be cleared:", draftDeleteError);
 
         try { localStorage.removeItem(SPHERE_DRAFT_KEY); } catch (_) {}
         try { localStorage.removeItem(CUSTOMER_REQUEST_INTENT_KEY); } catch (_) {}
