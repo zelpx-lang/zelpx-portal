@@ -2577,7 +2577,7 @@
         serviceCategories = categoryRows || [];
       }
 
-      const userIds = [...new Set(newRequests.map(r => r.user_id).filter(Boolean))];
+      const userIds = [...new Set((requests || []).map(r => r.user_id).filter(Boolean))];
       let profilesById = {};
       if (userIds.length) {
         // Admin-only SECURITY DEFINER RPC: ordinary profile RLS intentionally hides other users.
