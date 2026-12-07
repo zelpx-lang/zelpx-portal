@@ -64,6 +64,11 @@ button{height:46px;border:0;border-radius:9px;background:var(--navy);color:#fff;
 .profile-comments{font-size:13px;color:#555;line-height:1.5}
 .profile-comment{border-top:1px solid #eee;padding:11px 0}.profile-comment:first-child{border-top:0;padding-top:0}
 .profile-comment strong{color:#222}.profile-comment-stars{color:#d69b00;margin-left:6px}
+.estimate-check-list{display:grid;gap:7px;padding:10px;border:1px solid #d8d8d8;border-radius:10px;background:#fff;max-height:260px;overflow:auto}
+.estimate-check{display:flex!important;align-items:center;gap:10px;padding:10px 11px;margin:0!important;border:1px solid #eee;border-radius:8px;background:#fff;cursor:pointer;font-size:14px!important;font-weight:500!important}
+.estimate-check:has(input:checked){border-color:#e47b50;background:#fff5ef}
+.estimate-check input{width:18px!important;height:18px!important;flex:0 0 18px;accent-color:#e47b50;margin:0}
+.estimate-check span{line-height:1.35}
 .profile-estimate{display:grid;gap:8px}.profile-estimate label{font-size:13px;font-weight:700;margin-top:5px}
 .profile-estimate input,.profile-estimate select,.profile-estimate textarea{width:100%;border:1px solid #d8d8d8;border-radius:9px;padding:11px;font:14px Arial;background:#fff}
 .profile-estimate input,.profile-estimate select{height:44px}.profile-estimate button{height:48px;background:#123d4b;color:#fff;border:0;border-radius:25px;font-size:16px;font-weight:700;margin-top:8px}
@@ -242,19 +247,19 @@ button{height:46px;border:0;border-radius:9px;background:var(--navy);color:#fff;
         <label for="estimateEmail">Email Address</label>
         <input id="estimateEmail" type="email" autocomplete="email" placeholder="you@example.com" required>
         <h3 class="estimate-section-title">Project Information</h3>
-        <label for="estimateWork">Select services (choose up to 6)</label>
-        <select id="estimateWork" multiple size="6" required aria-describedby="estimateWorkHint"></select>
-        <small id="estimateWorkHint">Select all services you need. You can choose 2, 3, 4, 5, or up to 6 services.</small>
-        <label for="estimatePreset">Project details</label>
-        <select id="estimatePreset" multiple size="6" aria-label="Choose project requests" required aria-describedby="estimatePresetHint">
-          <option value="I need a new installation. Please contact me to discuss the project and provide an estimate.">New installation</option>
-          <option value="I need a repair or replacement. Please review the work needed and provide an estimate.">Repair or replacement</option>
-          <option value="I would like to remove and replace the existing materials or equipment. Please provide an estimate.">Remove and replace</option>
-          <option value="I am planning a new project and would like to discuss the options and get an estimate.">New project</option>
-          <option value="I need someone to inspect the project and recommend the best solution.">Inspection</option>
-          <option value="I need maintenance or routine service. Please contact me with an estimate.">Maintenance</option>
-        </select>
-        <small id="estimatePresetHint" class="multi-select-hint">Select as many project requests as needed, up to 6.</small>
+        <label>Select services (choose up to 6)</label>
+        <div id="estimateWorkChoices" class="estimate-check-list" role="group" aria-label="Select services"></div>
+        <small id="estimateWorkHint">Tap each service you need. No keyboard shortcuts required.</small>
+        <label>Project details (choose up to 6)</label>
+        <div id="estimatePresetChoices" class="estimate-check-list" role="group" aria-label="Project details">
+          <label class="estimate-check"><input type="checkbox" value="I need a new installation. Please contact me to discuss the project and provide an estimate."><span>New installation</span></label>
+          <label class="estimate-check"><input type="checkbox" value="I need a repair or replacement. Please review the work needed and provide an estimate."><span>Repair or replacement</span></label>
+          <label class="estimate-check"><input type="checkbox" value="I would like to remove and replace the existing materials or equipment. Please provide an estimate."><span>Remove and replace</span></label>
+          <label class="estimate-check"><input type="checkbox" value="I am planning a new project and would like to discuss the options and get an estimate."><span>New project</span></label>
+          <label class="estimate-check"><input type="checkbox" value="I need someone to inspect the project and recommend the best solution."><span>Inspection</span></label>
+          <label class="estimate-check"><input type="checkbox" value="I need maintenance or routine service. Please contact me with an estimate."><span>Maintenance</span></label>
+        </div>
+        <small id="estimatePresetHint" class="multi-select-hint">Tap to select one or more project details.</small>
         <button type="submit">Request estimate</button>
         <p id="estimateMessage" class="estimate-message" hidden>This is a demo page. The estimate form is not connected to the live ZELPX system yet.</p>
       </form>
@@ -463,7 +468,7 @@ function openProfile(id) {
   document.getElementById("profileReviewScore").textContent = `${c.rating} ★`;
   const services = serviceCatalog[c.service] || [c.detail];
   document.getElementById("profileServices").innerHTML = services.map(x=>`<div class="profile-service"><span class="profile-check">✓</span>${x}</div>`).join("");
-  document.getElementById("estimateWork").innerHTML = '<option value="">Select a service</option>' + services.map(x=>`<option>${x}</option>`).join("");
+  document.getElementById("estimateWorkChoices").innerHTML = services.map((service,index) => `<label class="estimate-check"><input type="checkbox" value="${service.replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;")}"><span>${service.replace(/&/g,"&amp;").replace(/</g,"&lt;")}</span></label>`).join("");
   document.getElementById("estimateZip").value = "";
   document.getElementById("reviewsOverlayScore").textContent = `${c.rating} ★`;
   document.getElementById("reviewsOverlayContent").innerHTML = `
@@ -474,53 +479,33 @@ function openProfile(id) {
     </div>`;
 }
 
-const estimatePresetSelect = document.getElementById("estimatePreset");
-estimatePresetSelect.addEventListener("change", function() {
-  const chosen = Array.from(this.selectedOptions);
-  if (chosen.length > 6) {
-    chosen[chosen.length - 1].selected = false;
-    alert("Please select no more than 6 project requests.");
-  }
-});
-
-const reviewsOverlay = document.getElementById("reviewsOverlay");
-document.getElementById("openReviews").addEventListener("click", function() {
-  reviewsOverlay.hidden = false;
-  document.body.style.overflow = "hidden";
-  document.getElementById("closeReviews").focus();
-});
-function closeReviewsOverlay() {
-  reviewsOverlay.hidden = true;
-  document.body.style.overflow = "";
-  document.getElementById("openReviews").focus();
+function limitEstimateChecks(containerId) {
+  const container = document.getElementById(containerId);
+  container.addEventListener("change", event => {
+    const checked = container.querySelectorAll('input[type="checkbox"]:checked');
+    if (checked.length > 6) {
+      event.target.checked = false;
+      document.getElementById("estimateMessage").textContent = "Please choose no more than 6 options.";
+      document.getElementById("estimateMessage").hidden = false;
+    } else {
+      document.getElementById("estimateMessage").hidden = true;
+    }
+  });
 }
-document.getElementById("closeReviews").addEventListener("click", closeReviewsOverlay);
-document.addEventListener("keydown", function(event) {
-  if (event.key === "Escape" && !reviewsOverlay.hidden) closeReviewsOverlay();
-});
-
-const estimateWorkSelect = document.getElementById("estimateWork");
-estimateWorkSelect.addEventListener("change", function() {
-  const chosen = Array.from(this.selectedOptions);
-  if (chosen.length > 6) {
-    chosen[chosen.length - 1].selected = false;
-    alert("Please select no more than 6 services.");
-  }
-});
+limitEstimateChecks("estimateWorkChoices");
+limitEstimateChecks("estimatePresetChoices");
 document.getElementById("profileEstimate").addEventListener("submit",function(e){
   e.preventDefault();
   if(!this.reportValidity()) return;
 
-  const selectedServices = Array.from(estimateWorkSelect.selectedOptions)
-    .map(option => option.value.trim())
-    .filter(Boolean);
-  const selectedDetails = Array.from(estimatePresetSelect.selectedOptions)
-    .map(option => option.value.trim())
-    .filter(Boolean);
+  const selectedServices = Array.from(document.querySelectorAll("#estimateWorkChoices input:checked"))
+    .map(input => input.value.trim()).filter(Boolean);
+  const selectedDetails = Array.from(document.querySelectorAll("#estimatePresetChoices input:checked"))
+    .map(input => input.value.trim()).filter(Boolean);
 
-  if (selectedServices.length < 2) {
+  if (selectedServices.length < 1) {
     document.getElementById("estimateMessage").textContent =
-      "Please select at least 2 services to continue to your customer account.";
+      "Please select at least 1 service to continue to your customer account.";
     document.getElementById("estimateMessage").hidden = false;
     return;
   }
