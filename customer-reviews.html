@@ -488,7 +488,8 @@ async function openProfile(id){
  if(error){content.textContent="Reviews are temporarily unavailable.";return;}
  if(!reviewRows?.length){content.innerHTML='<p class="profile-comments">No customer reviews yet. Be the first customer to share your experience after a purchased project.</p>';return;}
  const renderReviews=(sortMode,ratingFilter=null)=>{
-  const visibleRows=ratingFilter===null?[...reviewRows]:reviewRows.filter(row=>Math.round(Number(row.rating)||0)===ratingFilter);\n  const sorted=visibleRows.sort((a,b)=>{
+  const visibleRows=ratingFilter===null?[...reviewRows]:reviewRows.filter(row=>Math.round(Number(row.rating)||0)===ratingFilter);
+  const sorted=visibleRows.sort((a,b)=>{
    const diff=Number(a.rating||0)-Number(b.rating||0);
    const dateDiff=new Date(b.created_at||0)-new Date(a.created_at||0);
    if(sortMode==="highest")return -diff||dateDiff;
