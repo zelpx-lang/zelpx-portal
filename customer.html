@@ -1110,6 +1110,7 @@ html.zelpx-maintenance-check body{visibility:hidden!important}
         <label for="preferredTime">Preferred Date and Time</label>
         <input id="preferredTime" type="datetime-local">
 
+        <p id="requestProfileGate" class="subtitle" role="status" style="margin:12px 0;color:#a84220">Complete and verify your information in My Profile to enable Submit Request.</p>
         <button id="requestButton" type="submit">
           Submit Request
         </button>
@@ -1436,6 +1437,22 @@ html.zelpx-maintenance-check body{visibility:hidden!important}
       $("customerHomeState").value = data.customer_state || "";
       $("customerHomeZip").value = data.customer_zip_code || "";
       const hasVerifiedHomeAddress = !!data.customer_address_verified_at && !!data.customer_address;
+      const hasCompleteCustomerProfile = !!String(data.full_name || "").trim() &&
+        !!String(data.phone || "").trim() && !!data.phone_verified_at &&
+        data.phone_verified_number === data.phone &&
+        !!String(data.customer_address || "").trim() &&
+        !!String(data.customer_city || "").trim() &&
+        /^[A-Z]{2}$/.test(String(data.customer_state || "").trim().toUpperCase()) &&
+        /^[0-9]{5}$/.test(String(data.customer_zip_code || "").trim()) &&
+        !!data.customer_address_verified_at &&
+        Number.isFinite(Number(data.customer_latitude)) &&
+        Number.isFinite(Number(data.customer_longitude));
+      $("requestButton").disabled = !hasCompleteCustomerProfile;
+      $("requestProfileGate").textContent = hasCompleteCustomerProfile
+        ? "Your profile is complete and verified. You can submit a service request."
+        : "Submit Request is locked. Open My Profile, complete your name, verified phone number, street address, city, state and ZIP code, then tap Save Changes.";
+      $("requestProfileGate").style.color = hasCompleteCustomerProfile ? "#176b43" : "#a84220";
+
       $("customerHomeAddressStatus").textContent = hasVerifiedHomeAddress
         ? "Verified primary address saved to your account."
         : "No verified primary address saved yet. Add one before submitting a service request.";
@@ -2632,6 +2649,22 @@ html.zelpx-maintenance-check body{visibility:hidden!important}
           .single();
         if (profileError) throw profileError;
         if (!savedProfile) throw new Error("Your ZELPX account profile could not be verified. Please sign in again.");
+        const completeSavedCustomerProfile =
+          !!String(savedProfile.full_name || "").trim() &&
+          !!String(savedProfile.phone || "").trim() &&
+          !!savedProfile.phone_verified_at &&
+          savedProfile.phone_verified_number === savedProfile.phone &&
+          !!String(savedProfile.customer_address || "").trim() &&
+          !!String(savedProfile.customer_city || "").trim() &&
+          /^[A-Z]{2}$/.test(String(savedProfile.customer_state || "").trim().toUpperCase()) &&
+          /^[0-9]{5}$/.test(String(savedProfile.customer_zip_code || "").trim()) &&
+          !!savedProfile.customer_address_verified_at &&
+          Number.isFinite(Number(savedProfile.customer_latitude)) &&
+          Number.isFinite(Number(savedProfile.customer_longitude));
+        if (!completeSavedCustomerProfile) {
+          showMessage("requestMessage", "Complete and verify all required information in My Profile before submitting. No lead was created.", "error");
+          throw new Error("Your profile is incomplete. Complete your name, verified phone number, street address, city, state and ZIP code in My Profile, then save your changes.");
+        }
         if (!["customer", "contractor"].includes(savedProfile.role)) {
           throw new Error("This account is not permitted to submit customer service requests.");
         }
