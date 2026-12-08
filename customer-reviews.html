@@ -71,7 +71,7 @@ button{height:46px;border:0;border-radius:9px;background:var(--navy);color:#fff;
 .profile-service{font-size:14px;display:flex;gap:8px;line-height:1.4}
 .profile-check{width:17px;height:17px;border-radius:50%;background:#f47721;color:#fff;display:grid;place-items:center;font-size:11px;flex:none}
 .profile-review-head{display:flex;justify-content:space-between;gap:10px}.profile-score{font-size:14px;font-weight:800;color:#555;white-space:nowrap;display:inline-flex;align-items:center;gap:5px}.profile-score .rating-stars{font-size:17px}
-.profile-comments{font-size:13px;color:#555;line-height:1.5}
+.reviews-sort-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 14px;padding:0 0 12px;border-bottom:1px solid #eee}.reviews-sort-label{font-size:13px;font-weight:700;color:#555}.reviews-sort-select{max-width:210px;min-width:0;padding:10px 34px 10px 12px;border:1px solid #ddd;border-radius:9px;background:#fff;color:#222;font:inherit;font-size:14px}.profile-comments{font-size:13px;color:#555;line-height:1.5}
 .profile-comment{border-top:1px solid #eee;padding:11px 0}.profile-comment:first-child{border-top:0;padding-top:0}
 .profile-comment strong{color:#222}.profile-comment-meta{display:flex;align-items:center;gap:11px;flex-wrap:nowrap}.profile-reviewer-avatar{width:42px;height:42px;flex:0 0 42px;border-radius:50%;object-fit:cover;background:#fff0e6;border:1px solid #f0e1d5}.profile-reviewer-initials{width:42px;height:42px;flex:0 0 42px;border-radius:50%;display:grid;place-items:center;background:#fff0e6;color:#bd5310;font-weight:800}.profile-reviewer-info{flex:1;min-width:0}.profile-comment-date{font-size:13px;color:#777;white-space:nowrap;margin-left:auto}.profile-comment-rating{display:inline-flex;align-items:center;gap:5px;margin-top:3px}.profile-comment-score{font-size:13px;font-weight:700;color:#555}.profile-comment-stars{display:inline-block;font-size:16px;line-height:1;letter-spacing:1px;background:linear-gradient(90deg,#f47721 var(--rating-fill),#d8d8d8 var(--rating-fill));-webkit-background-clip:text;background-clip:text;color:transparent}
 .estimate-check-list{display:grid;gap:7px;padding:10px;border:1px solid #d8d8d8;border-radius:10px;background:#fff;max-height:260px;overflow:auto}
@@ -480,7 +480,24 @@ async function openProfile(id){
  const content=document.getElementById("reviewsOverlayContent");
  if(error){content.textContent="Reviews are temporarily unavailable.";return;}
  if(!reviewRows?.length){content.innerHTML='<p class="profile-comments">No customer reviews yet. Be the first customer to share your experience after a purchased project.</p>';return;}
- content.innerHTML='<div class="profile-comments">'+reviewRows.map(r=>{const photo=safeAvatarUrl(r.customer_avatar_url);const initials=String(r.customer_display_name||"V").trim().split(/\s+/).slice(0,2).map(x=>x[0]||"").join("").toUpperCase();return `<div class="profile-comment"><div class="profile-comment-meta">${photo?`<img class="profile-reviewer-avatar" src="${esc(photo)}" alt="${esc(r.customer_display_name||"Customer")} profile photo" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement(\'span\'),{className:\'profile-reviewer-initials\',textContent:\'${esc(initials)}\'}))">`:`<span class="profile-reviewer-initials">${esc(initials)}</span>`}<div class="profile-reviewer-info"><strong>${esc(r.customer_display_name||"Verified customer")}</strong><br><span class="profile-comment-rating"><span class="profile-comment-score">${Number(r.rating).toFixed(1)}</span><span class="profile-comment-stars" style="--rating-fill:${Math.max(0,Math.min(5,Number(r.rating)||0))*20}%">★★★★★</span></span></div><time class="profile-comment-date">${esc(formatReviewDate(r.created_at))}</time></div><p>${esc(r.review_text)}</p></div>`;}).join("")+'</div>';
+ const renderReviews=(sortMode)=>{
+  const sorted=[...reviewRows].sort((a,b)=>{
+   const diff=Number(a.rating||0)-Number(b.rating||0);
+   const dateDiff=new Date(b.created_at||0)-new Date(a.created_at||0);
+   if(sortMode==="highest")return -diff||dateDiff;
+   if(sortMode==="lowest")return diff||dateDiff;
+   return dateDiff;
+  });
+  const comments=sorted.map(r=>{
+   const photo=safeAvatarUrl(r.customer_avatar_url);
+   const initials=String(r.customer_display_name||"V").trim().split(/\s+/).slice(0,2).map(x=>x[0]||"").join("").toUpperCase();
+   const avatar=photo?'<img class="profile-reviewer-avatar" src="'+esc(photo)+'" alt="'+esc(r.customer_display_name||"Customer")+' profile photo" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement(\\'span\\'),{className:\\'profile-reviewer-initials\\',textContent:\\''+esc(initials)+'\\'}))">':'<span class="profile-reviewer-initials">'+esc(initials)+'</span>';
+   return '<div class="profile-comment"><div class="profile-comment-meta">'+avatar+'<div class="profile-reviewer-info"><strong>'+esc(r.customer_display_name||"Verified customer")+'</strong><br><span class="profile-comment-rating"><span class="profile-comment-score">'+Number(r.rating).toFixed(1)+'</span><span class="profile-comment-stars" style="--rating-fill:'+Math.max(0,Math.min(5,Number(r.rating)||0))*20+'%">★★★★★</span></span></div><time class="profile-comment-date">'+esc(formatReviewDate(r.created_at))+'</time></div><p>'+esc(r.review_text)+'</p></div>';
+  }).join("");
+  content.innerHTML='<div class="reviews-sort-bar"><label class="reviews-sort-label" for="reviewsSort">Sort reviews</label><select class="reviews-sort-select" id="reviewsSort"><option value="newest" '+(sortMode==="newest"?"selected":"")+' >Newest First</option><option value="highest" '+(sortMode==="highest"?"selected":"")+' >Highest Rating</option><option value="lowest" '+(sortMode==="lowest"?"selected":"")+' >Lowest Rating</option></select></div><div class="profile-comments">'+comments+'</div>';
+  document.getElementById("reviewsSort").addEventListener("change",event=>renderReviews(event.target.value));
+ };
+ renderReviews("newest");
 }
 
 form.addEventListener("submit",e=>{e.preventDefault();loadContractors();});
