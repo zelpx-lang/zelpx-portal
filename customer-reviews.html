@@ -386,7 +386,7 @@ function render(list){
  <div class="avatar">${avatarMarkup(c.avatar_url,"VC")}</div>
  <div class="details"><div class="name">Verified Contractor</div>
  <div class="profession">${esc((c.services||[]).join(", ")||"Verified Contractor")}</div>
- <div class="meta">${esc(contractorLocation(c))}<br><span class="listing-rating">${ratingMarkup(c.average_rating,`${Number(c.review_count||0)} reviews`)}</span></div></div><span class="view">View profile ›</span></a>`).join("");
+ <div class="meta"><span class="listing-rating">${ratingMarkup(c.average_rating,`${Number(c.review_count||0)} reviews`)}</span></div></div><span class="view">View profile ›</span></a>`).join("");
 }
 async function loadContractors(){
  const zip=zipInput.value.trim(), service=serviceSelect.value==="all"?professionSearch.value.trim():serviceSelect.value;
