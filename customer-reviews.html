@@ -478,9 +478,11 @@ async function openProfile(id){
   window.location.href="/customer?"+params.toString()+"#requestForm";
  };
  const estimateZip=document.getElementById("estimateZip");if(estimateZip)estimateZip.value=c.zip_code||"";
- document.getElementById("reviewsOverlayScore").innerHTML=ratingMarkup(score);
+ const reviewsOverlayScore=document.getElementById("reviewsOverlayScore");
+ reviewsOverlayScore.innerHTML=reviewSummaryMarkup(score,reviews);
  document.getElementById("reviewsOverlayContent").innerHTML='<p>Loading approved customer reviews…</p>';
  const {data:reviewRows,error}=await db.rpc("get_public_contractor_reviews",{p_contractor_id:c.contractor_id});
+ if(!error){reviewsOverlayScore.innerHTML=reviewSummaryMarkup(score,Array.isArray(reviewRows)?reviewRows.length:0);}
  if(!error){profileReviewScore.innerHTML=reviewSummaryMarkup(score,Array.isArray(reviewRows)?reviewRows.length:0);}
  const content=document.getElementById("reviewsOverlayContent");
  if(error){content.textContent="Reviews are temporarily unavailable.";return;}
