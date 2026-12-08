@@ -502,7 +502,7 @@ async function openProfile(id){
    const avatar=photo?'<img class="profile-reviewer-avatar" src="'+esc(photo)+'" alt="'+esc(r.customer_display_name||"Customer")+' profile photo" loading="lazy" onerror="this.remove()">':'<span class="profile-reviewer-initials">'+esc(initials)+'</span>';
    return '<div class="profile-comment"><div class="profile-comment-meta">'+avatar+'<div class="profile-reviewer-info"><strong>'+esc(r.customer_display_name||"Verified customer")+'</strong><br><span class="profile-comment-rating"><span class="profile-comment-score">'+Number(r.rating).toFixed(1)+'</span><span class="profile-comment-stars" style="--rating-fill:'+Math.max(0,Math.min(5,Number(r.rating)||0))*20+'%">★★★★★</span></span></div><time class="profile-comment-date">'+esc(formatReviewDate(r.created_at))+'</time></div><p>'+esc(r.review_text)+'</p></div>';
   }).join("");
-  const sortOptions=[["newest","Newest First"],["highest","Highest Rating"],["lowest","Lowest Rating"]];
+  const sortOptions=[["newest","Newest First"]];
   const selectedLabel=ratingFilter===null?(sortOptions.find(option=>option[0]===sortMode)?.[1]||"Newest First"):(ratingFilter+" Stars");
   const sortMarkup=sortOptions.map(option=>'<button type="button" class="reviews-sort-option" role="radio" aria-checked="'+(ratingFilter===null&&option[0]===sortMode)+'" data-sort="'+option[0]+'"><span>'+option[1]+'</span><span class="reviews-sort-check">'+(ratingFilter===null&&option[0]===sortMode?'✓':'')+'</span></button>').join('');
   const ratingMarkup=[5,4,3,2,1].map(stars=>{
