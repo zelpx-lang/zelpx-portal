@@ -73,7 +73,7 @@ button{height:46px;border:0;border-radius:9px;background:var(--navy);color:#fff;
 .profile-review-head{display:flex;justify-content:space-between;gap:10px}.profile-score{font-size:14px;font-weight:800;color:#bd8500;white-space:nowrap}
 .profile-comments{font-size:13px;color:#555;line-height:1.5}
 .profile-comment{border-top:1px solid #eee;padding:11px 0}.profile-comment:first-child{border-top:0;padding-top:0}
-.profile-comment strong{color:#222}.profile-comment-stars{color:#d69b00;margin-left:6px}
+.profile-comment strong{color:#222}.profile-comment-meta{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.profile-comment-date{font-size:13px;color:#777;white-space:nowrap}.profile-comment-stars{color:#d69b00;margin-left:6px}
 .estimate-check-list{display:grid;gap:7px;padding:10px;border:1px solid #d8d8d8;border-radius:10px;background:#fff;max-height:260px;overflow:auto}
 .estimate-check{display:flex!important;align-items:center;gap:10px;padding:10px 11px;margin:0!important;border:1px solid #eee;border-radius:8px;background:#fff;cursor:pointer;font-size:14px!important;font-weight:500!important}
 .estimate-check:has(input:checked){border-color:#e47b50;background:#fff5ef}
@@ -368,6 +368,7 @@ async function loadProfessionCatalog(){
 const listMain=document.querySelector("body > main"), profilePage=document.getElementById("profilePage");
 let contractors=[], activeContractor=null;
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function formatReviewDate(value){const date=value?new Date(value):null;if(!date||Number.isNaN(date.getTime()))return "";return new Intl.DateTimeFormat("en-US",{month:"short",day:"numeric",year:"numeric"}).format(date);}
 function contractorService(c){return (c.services&&c.services[0])||"Home Services";}
 function contractorLocation(c){return [c.city,c.state,c.zip_code].filter(Boolean).join(", ")||"Service area available";}
 function safeAvatarUrl(value){const url=String(value||"").trim();return url.startsWith("https://")||url.startsWith("http://")?url:"";}
@@ -478,7 +479,7 @@ async function openProfile(id){
  const content=document.getElementById("reviewsOverlayContent");
  if(error){content.textContent="Reviews are temporarily unavailable.";return;}
  if(!reviewRows?.length){content.innerHTML='<p class="profile-comments">No customer reviews yet. Be the first customer to share your experience after a purchased project.</p>';return;}
- content.innerHTML='<div class="profile-comments">'+reviewRows.map(r=>`<div class="profile-comment"><strong>${esc(r.customer_display_name||"Verified customer")}</strong><span class="profile-comment-stars">${"★".repeat(Number(r.rating))}${"☆".repeat(5-Number(r.rating))}</span><br>${esc(r.review_text)}</div>`).join("")+'</div>';
+ content.innerHTML='<div class="profile-comments">'+reviewRows.map(r=>`<div class="profile-comment"><div class="profile-comment-meta"><strong>${esc(r.customer_display_name||"Verified customer")}</strong><time class="profile-comment-date">${esc(formatReviewDate(r.created_at))}</time></div><span class="profile-comment-stars">${"★".repeat(Number(r.rating))}${"☆".repeat(5-Number(r.rating))}</span><br>${esc(r.review_text)}</div>`).join("")+'</div>';
 }
 
 form.addEventListener("submit",e=>{e.preventDefault();loadContractors();});
