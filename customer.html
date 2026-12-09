@@ -6225,5 +6225,24 @@ html body #dashboardView:not(.hidden){
 }
 </style>
 
+<style id="zelpx-customer-refresh-icon-guard">
+/* During initial session validation, hide the entire customer page chrome.
+   Keep only the dedicated ZELPX opening screen visible so auth SVG icons,
+   labels, and buttons cannot flash independently while the page initializes. */
+html.zelpx-session-check body > header.top,
+html.zelpx-session-check body > main.container {
+  display:none!important;
+  visibility:hidden!important;
+}
+html.zelpx-session-check body > #zelpxAccountOpening {
+  display:flex!important;
+  visibility:visible!important;
+}
+html.zelpx-session-check #authView .auth-field-icon {
+  display:none!important;
+  visibility:hidden!important;
+}
+</style>
+
 </body>
 </html>
