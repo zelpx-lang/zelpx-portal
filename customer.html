@@ -5209,5 +5209,32 @@ html body main.container #authView #phoneField.hidden{display:none!important}
  html body:has(#authView:not(.hidden)):not(:has(#nameField:not(.hidden)))>main.container #authView .login-card{padding-top:7px!important;padding-bottom:7px!important}
 }
 </style>
+
+<style id="zelpx-customer-login-lock-header-position">
+/* Stabilize the customer login viewport: fixed header and fixed content frame, no rubber-band movement. */
+@media(max-width:700px){
+ html,body{
+   width:100%!important;height:100%!important;min-height:100%!important;
+   margin:0!important;overflow:hidden!important;overscroll-behavior:none!important;
+ }
+ body:has(#authView:not(.hidden)):not(:has(#nameField:not(.hidden))){
+   position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;
+   display:block!important;overflow:hidden!important;overscroll-behavior:none!important;
+   touch-action:pan-x!important;
+ }
+ body:has(#authView:not(.hidden)):not(:has(#nameField:not(.hidden)))>header.top{
+   position:fixed!important;z-index:1000!important;top:0!important;left:0!important;right:0!important;
+   width:100%!important;height:58px!important;min-height:58px!important;max-height:58px!important;
+   margin:0!important;transform:none!important;transition:none!important;
+ }
+ body:has(#authView:not(.hidden)):not(:has(#nameField:not(.hidden)))>main.container{
+   position:fixed!important;z-index:1!important;top:58px!important;left:0!important;right:0!important;bottom:0!important;
+   width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;
+   margin:0!important;overflow:hidden!important;overscroll-behavior:none!important;
+   transform:none!important;transition:none!important;
+   display:flex!important;align-items:center!important;justify-content:center!important;
+ }
+}
+</style>
 </body>
 </html>
