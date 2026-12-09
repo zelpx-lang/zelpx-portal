@@ -789,37 +789,50 @@ html.zelpx-maintenance-check body{visibility:hidden!important}
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
 <style id="contractor-user-template">
 :root{--orange:#FF6A0D;--orange2:#FF8A2B;--text:#111;--muted:#6B6F76;--line:#E2E2E5}
+*{box-sizing:border-box}
+html,body{min-height:100%;margin:0}
 body{font-family:Inter,system-ui,-apple-system,Arial,sans-serif!important;color:var(--text)!important;min-height:100vh;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 120' preserveAspectRatio='none'%3E%3Cpath d='M0 0h400v40C330 10 260 70 180 45S60 30 0 70z' fill='%23FFC89E' opacity='.35'/%3E%3Cpath d='M0 0h400v20C320 0 250 50 170 30S50 10 0 45z' fill='%23FFE2CC' opacity='.6'/%3E%3C/svg%3E") top 96px left/100% 120px no-repeat,url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 140' preserveAspectRatio='none'%3E%3Cpath d='M0 60C80 20 170 80 250 55S360 20 400 40v100H0z' fill='%23FFD1AD' opacity='.8'/%3E%3Cpath d='M0 95C90 60 160 110 260 85S360 70 400 80v60H0z' fill='%23FFA463' opacity='.7'/%3E%3C/svg%3E") bottom left/100% 140px no-repeat,linear-gradient(180deg,#FFF3EA 0%,#FFF9F5 40%,#FFF6EF 100%)!important}
-.zl-header{height:96px!important;display:flex!important;justify-content:space-between!important;align-items:center!important;padding:0 16px 0 22px!important;background:#fff!important;box-shadow:0 2px 10px rgba(150,80,20,.06)!important}
+.zl-header{height:96px!important;display:flex!important;justify-content:space-between!important;align-items:center!important;padding:0 22px!important;background:#fff!important;box-shadow:0 2px 10px rgba(150,80,20,.06)!important;position:relative;z-index:2}
 .zl-brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:#111;font-weight:900;font-size:31px;letter-spacing:-.3px}
 .zl-logo{width:38px;height:37px;border-radius:9px;background:linear-gradient(135deg,#FF8A2B,#F45A0A);color:#fff;display:grid;place-items:center;font-size:27px;font-weight:900;box-shadow:0 3px 8px rgba(255,106,13,.3)}
-.zl-home{display:flex;align-items:center;gap:8px;background:linear-gradient(180deg,#FF8A2B,#FF6206);color:#fff;text-decoration:none;font-weight:700;font-size:17px;height:38px;padding:0 18px;border-radius:999px;box-shadow:0 4px 12px rgba(255,106,13,.3)}
-.zl-home svg{width:18px;height:18px}
-.zl-wrap{max-width:1120px;margin:0 auto;padding:40px 14px 60px}
-.zl-side{display:none}
-.zl-main{max-width:420px!important;margin:0 auto!important;padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important}
-#authView{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important}
-#authView h1{margin:0!important;text-align:center;font-size:33px!important;font-weight:800!important;letter-spacing:-.8px!important;color:#111!important}
-#authView>p:first-of-type{margin:12px auto 28px!important;text-align:center;color:#6B6F76!important;font-size:15px!important;line-height:1.35!important;max-width:320px}
-#authView .login-card{background:#fff!important;border-radius:20px!important;padding:18px 14px!important;box-shadow:0 8px 26px rgba(150,80,20,.07)!important;border:0!important}
-#authView .grid{display:block!important}
-#authView label{display:flex;align-items:center;gap:10px;font-weight:700;font-size:16px;margin:0 0 8px 6px;color:#111}
-#authView input:not([type=checkbox]):not([type=radio]),#authView select{width:100%;font:inherit;font-size:15.5px;height:43px;min-height:43px;padding:0 16px;border:1.3px solid #E2E2E5;border-radius:12px;background:#fff;box-shadow:none}
-#authView .grid>.field,#authView .grid>.password-field{margin:0 4px 28px}
-#authView .password-field{position:relative}
-#authView .password-field input{padding-right:48px}
-#authView .password-toggle{position:absolute;right:8px;top:50%;transform:translateY(-50%);background:none;border:0;padding:6px;display:flex;width:auto;height:auto;min-height:0;box-shadow:none}
-#authView .actions{display:flex;flex-direction:column;align-items:stretch;gap:0}
-#authView #loginBtn{height:47px;min-height:47px;border:0;border-radius:999px;background:linear-gradient(180deg,#FF7A1F,#FF5E05);color:#fff;font-size:21px;font-weight:700;box-shadow:0 6px 16px rgba(255,106,13,.28)}
-#authView #showSignupBtn{height:45px;min-height:45px;margin-top:14px;border:1.3px solid #FF8A2B;border-radius:999px;background:#fff;color:#111;font-size:16px}
-#authView #forgotPasswordLink{align-self:stretch!important;text-align:center;color:#FF6A0D;font-weight:700;font-size:17px;margin:20px 0 26px!important;text-decoration:none}
-#authView .social-auth{margin:0}
-#authView .social-auth-divider{display:flex;align-items:center;gap:12px;color:#6B6F76;font-weight:600;font-size:14px;margin:0 0 18px}
+.zl-home{display:flex;align-items:center;justify-content:center;gap:8px;background:linear-gradient(180deg,#FF8A2B,#FF6206);color:#fff;text-decoration:none;font-weight:700;font-size:17px;height:42px;padding:0 20px;border-radius:999px;box-shadow:0 4px 12px rgba(255,106,13,.3)}
+.zl-home svg{width:18px;height:18px;flex:0 0 auto}
+.zl-wrap{width:100%;max-width:1120px;margin:0 auto;padding:40px 14px 60px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,440px);gap:80px;align-items:center}
+.zl-side{display:block;min-width:0;padding:0 0 20px}
+.zl-side h2{margin:0 0 18px;font-size:52px;line-height:1.05;font-weight:800;letter-spacing:-1.4px;color:#111}
+.zl-side p{max-width:500px;margin:0 0 24px;font-size:19px;line-height:1.5;color:#6B6F76}
+.zl-side ul{list-style:none;padding:0;margin:0;display:grid;gap:16px;font-size:18px;line-height:1.35;font-weight:600;color:#252525}
+.zl-main{width:100%;max-width:440px!important;min-width:0;margin:0 auto!important;padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important}
+#authView{width:100%;max-width:440px;margin:0 auto;padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important}
+#authView>h1{margin:0!important;text-align:center;font-size:33px!important;font-weight:800!important;line-height:1.15;letter-spacing:-.8px!important;color:#111!important}
+#authView>p:first-of-type{max-width:360px;margin:12px auto 28px!important;text-align:center;color:#6B6F76!important;font-size:15px!important;line-height:1.4!important}
+#authView .login-card{width:100%;min-width:0;background:#fff!important;border-radius:20px!important;padding:22px 18px!important;box-shadow:0 8px 26px rgba(150,80,20,.07)!important;border:0!important}
+#authView .login-card>.grid:not(#signupFields){display:block!important;margin:0!important}
+#authView .login-card>.grid:not(#signupFields)>div{display:block!important;width:100%;min-width:0;margin:0 0 20px!important}
+#authView .login-card>#signupFields{display:block!important;margin:0!important}
+#authView .login-card>#signupFields.hidden{display:none!important}
+#authView #signupFields>div{display:block!important;width:100%;min-width:0;margin:0 0 18px!important}
+#authView label{display:block!important;font-weight:700!important;font-size:15px!important;line-height:1.3;margin:0 0 8px 2px!important;color:#111!important}
+#authView input:not([type=checkbox]):not([type=radio]),#authView select{display:block;width:100%;min-width:0;font-family:inherit!important;font-size:15.5px!important;height:43px!important;min-height:43px!important;padding:0 14px!important;border:1.3px solid #E2E2E5!important;border-radius:12px!important;background:#fff!important;color:#111!important;box-shadow:none!important}
+#authView .password-field{position:relative!important;width:100%;margin:0!important}
+#authView .password-field input{padding-right:48px!important}
+#authView .password-toggle{position:absolute!important;right:8px!important;top:50%!important;transform:translateY(-50%)!important;background:transparent!important;border:0!important;padding:6px!important;display:flex!important;align-items:center;justify-content:center;width:auto!important;height:auto!important;min-height:0!important;box-shadow:none!important;color:#6B6F76!important}
+#authView .actions{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:0!important;margin:0!important}
+#authView #loginBtn{width:100%!important;height:47px!important;min-height:47px!important;margin:0!important;border:0!important;border-radius:999px!important;background:linear-gradient(180deg,#FF7A1F,#FF5E05)!important;color:#fff!important;font-size:20px!important;font-weight:700!important;box-shadow:0 6px 16px rgba(255,106,13,.28)!important}
+#authView #showSignupBtn{width:100%!important;height:45px!important;min-height:45px!important;margin:14px 0 0!important;border:1.3px solid #FF8A2B!important;border-radius:999px!important;background:#fff!important;color:#111!important;font-size:16px!important;font-weight:700!important;box-shadow:none!important}
+#authView #forgotPasswordLink{display:block!important;align-self:stretch!important;text-align:center!important;color:#FF6A0D!important;font-weight:700!important;font-size:16px!important;margin:18px 0 24px!important;text-decoration:none!important}
+#authView #signupBtn,#authView #cancelSignupBtn{width:100%;margin-top:12px}
+#authView #contractorSocialAuth{margin:0!important}
+#authView .social-auth-divider{display:flex!important;align-items:center;gap:12px;color:#6B6F76;font-weight:600;font-size:14px;margin:0 0 16px!important}
 #authView .social-auth-divider:before,#authView .social-auth-divider:after{content:"";flex:1;height:1px;background:#D9D9DC}
-#authView .social-auth-button{height:44px;min-height:44px;width:100%;border:1.3px solid #E2E2E5;border-radius:999px;background:#fff;color:#111;font-weight:700;font-size:16px}
-#authView .social-auth-button+.social-auth-button{margin-top:10px}
-@media(min-width:900px){.zl-header{height:84px!important;padding:0 48px!important}body{background-position:top 84px left,bottom left,0 0!important;background-size:100% 160px,100% 200px,auto!important}.zl-wrap{padding:64px 40px 90px;display:grid;grid-template-columns:1fr 440px;gap:80px;align-items:center}.zl-side{display:block}.zl-side h2{font-size:52px;line-height:1.05;font-weight:800}.zl-side p{font-size:19px;line-height:1.5;color:#6B6F76}.zl-side ul{list-style:none;padding:0;display:grid;gap:16px;font-size:18px;font-weight:600}.zl-main{max-width:none!important}#authView .login-card{padding:26px 24px!important}}
-@media(max-width:899px){.zl-header{height:clamp(54px,9dvh,96px)!important}.zl-logo{width:clamp(30px,4.6dvh,38px);height:clamp(30px,4.6dvh,37px);font-size:clamp(21px,3.3dvh,27px)}.zl-brand{font-size:clamp(24px,3.8dvh,31px)}.zl-home{height:clamp(32px,4.6dvh,38px)}.zl-wrap{padding:clamp(10px,2.6dvh,40px) 14px clamp(10px,2dvh,40px)}#authView h1{font-size:clamp(24px,4dvh,33px)!important}#authView>p:first-of-type{font-size:clamp(13px,1.9dvh,15px);margin:clamp(4px,1dvh,12px) auto clamp(10px,2.4dvh,28px)!important}#authView .login-card{padding:clamp(10px,2dvh,18px) 14px!important}#authView label{font-size:clamp(14px,2dvh,16px);margin-bottom:clamp(4px,.8dvh,8px)}#authView input:not([type=checkbox]):not([type=radio]){height:clamp(36px,5.2dvh,43px);min-height:clamp(36px,5.2dvh,43px)}#authView .grid>.field,#authView .grid>.password-field{margin-bottom:clamp(10px,2.4dvh,28px)}#authView #loginBtn{height:clamp(40px,5.6dvh,47px);min-height:clamp(40px,5.6dvh,47px);font-size:clamp(18px,2.5dvh,21px)}#authView #showSignupBtn{height:clamp(38px,5.4dvh,45px);min-height:clamp(38px,5.4dvh,45px);margin-top:clamp(8px,1.4dvh,14px)}#authView #forgotPasswordLink{margin:clamp(8px,1.8dvh,20px) 0 clamp(10px,2.2dvh,26px)!important;font-size:clamp(15px,2dvh,17px)}#authView .social-auth-divider{margin-bottom:clamp(8px,1.6dvh,18px)}#authView .social-auth-button{height:clamp(38px,5.2dvh,44px);min-height:clamp(38px,5.2dvh,44px)}#authView .social-auth-button+.social-auth-button{margin-top:clamp(6px,1dvh,10px)}}
+#authView .social-auth-button{display:flex!important;align-items:center;justify-content:center;gap:10px;width:100%!important;height:44px!important;min-height:44px!important;margin:0!important;border:1.3px solid #E2E2E5!important;border-radius:999px!important;background:#fff!important;color:#111!important;font-weight:700!important;font-size:15px!important;box-shadow:none!important}
+#authView .social-auth-button+.social-auth-button{margin-top:10px!important}
+#authView .social-google-mark,#authView .social-facebook-mark{display:inline-grid;place-items:center;font-size:19px;font-weight:800}
+#authView .message{margin:12px 0!important}
+#authView>p.muted{max-width:420px;margin:18px auto 0!important;text-align:center;font-size:12px;line-height:1.45;color:#6B6F76!important}
+@media(min-width:900px){.zl-wrap{padding:64px 40px 90px;grid-template-columns:minmax(0,1fr) 440px;gap:80px}.zl-side h2{font-size:52px}.zl-main{max-width:440px!important}#authView .login-card{padding:26px 24px!important}}
+@media(max-width:899px){.zl-header{height:clamp(54px,9dvh,96px)!important;padding:0 16px!important}.zl-logo{width:clamp(30px,4.6dvh,38px);height:clamp(30px,4.6dvh,37px);font-size:clamp(21px,3.3dvh,27px)}.zl-brand{font-size:clamp(24px,3.8dvh,31px)}.zl-home{height:clamp(32px,4.6dvh,42px);font-size:15px;padding:0 16px}.zl-wrap{display:block;max-width:440px;padding:clamp(10px,2.6dvh,28px) 14px 36px}.zl-side{display:none!important}.zl-main{max-width:440px!important}#authView>h1{font-size:clamp(24px,4dvh,33px)!important}#authView>p:first-of-type{font-size:clamp(13px,1.9dvh,15px)!important;margin:clamp(4px,1dvh,12px) auto clamp(12px,2.4dvh,24px)!important}#authView .login-card{padding:clamp(14px,2dvh,20px) 14px!important}#authView .login-card>.grid:not(#signupFields)>div{margin-bottom:clamp(14px,2.2dvh,20px)!important}#authView #loginBtn{height:clamp(40px,5.6dvh,47px)!important;min-height:clamp(40px,5.6dvh,47px)!important;font-size:clamp(18px,2.5dvh,20px)!important}#authView #showSignupBtn{height:clamp(38px,5.4dvh,45px)!important;min-height:clamp(38px,5.4dvh,45px)!important;margin-top:clamp(10px,1.4dvh,14px)!important}#authView #forgotPasswordLink{margin:clamp(12px,1.8dvh,18px) 0 clamp(16px,2.2dvh,24px)!important;font-size:clamp(14px,2dvh,16px)!important}#authView .social-auth-divider{margin-bottom:clamp(10px,1.6dvh,16px)!important}#authView .social-auth-button{height:clamp(40px,5.2dvh,44px)!important;min-height:clamp(40px,5.2dvh,44px)!important}}
+@media(max-width:380px){.zl-header{padding:0 12px!important}.zl-brand{font-size:24px}.zl-home{padding:0 12px;font-size:14px}.zl-wrap{padding-left:12px;padding-right:12px}#authView .login-card{padding-left:12px!important;padding-right:12px!important}}
 </style>
 </head>
 <body class="auth-pending">
