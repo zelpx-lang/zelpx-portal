@@ -5786,5 +5786,23 @@ html body main.container #authView #phoneField.hidden{display:none!important}
 }
 </style>
 
+
+<style id="zelpx-customer-auth-dashboard-visibility-fix">
+/* Critical state visibility: the login screen must never render alongside an authenticated dashboard. */
+html body #authView.hidden,
+html body:has(#dashboardView:not(.hidden)) #authView{
+  display:none!important;
+  visibility:hidden!important;
+  pointer-events:none!important;
+}
+html body #dashboardView.hidden{
+  display:none!important;
+}
+html body #dashboardView:not(.hidden){
+  display:block!important;
+  visibility:visible!important;
+}
+</style>
+
 </body>
 </html>
