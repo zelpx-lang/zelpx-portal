@@ -1185,6 +1185,12 @@ body{font-family:Inter,system-ui,-apple-system,Arial,sans-serif!important;color:
   }
   function setSignupMode(enabled) {
     signupMode = enabled;
+    const authHeading = $("authView")?.querySelector("h1");
+    const authSubtitle = $("authView")?.querySelector(":scope > p");
+    if (authHeading) authHeading.textContent = enabled ? "Create Contractor Account" : "Contractor Log In";
+    if (authSubtitle) authSubtitle.textContent = enabled
+      ? "Create your contractor account to join the ZELPX lead marketplace."
+      : "Sign in to access your contractor account and the lead marketplace.";
     enabled ? show($("signupFields")) : hide($("signupFields"));
     enabled ? hide($("loginBtn")) : show($("loginBtn"));
     enabled ? hide($("showSignupBtn")) : show($("showSignupBtn"));
