@@ -5684,5 +5684,30 @@ html body main.container #authView #phoneField.hidden{display:none!important}
 }
 </style>
 
+
+<style id="zelpx-customer-icons-single-source-final">
+@media(max-width:899px){
+ /* Override the more-specific legacy [for] pseudo-icon rules. */
+ html body main.container #authView #authForm > label[for="email"]::before,
+ html body main.container #authView #authForm > label[for="email"]::after,
+ html body main.container #authView #authForm > label[for="password"]::before,
+ html body main.container #authView #authForm > label[for="password"]::after,
+ html body main.container #authView #authForm#authForm > label[for="email"]::before,
+ html body main.container #authView #authForm#authForm > label[for="password"]::before{
+  content:none!important;display:none!important;visibility:hidden!important;
+  background:none!important;background-image:none!important;
+  width:0!important;height:0!important;min-width:0!important;max-width:0!important;
+  flex:0 0 0!important;margin:0!important;padding:0!important;border:0!important;
+ }
+ html body main.container #authView #authForm > label .auth-field-icon{
+  display:block!important;visibility:visible!important;opacity:1!important;
+  position:static!important;flex:0 0 27px!important;width:27px!important;height:27px!important;
+  min-width:27px!important;max-width:27px!important;margin:0!important;padding:0!important;
+  background:none!important;fill:none!important;stroke:#ed6b2b!important;
+  stroke-width:2.1!important;stroke-linecap:round!important;stroke-linejoin:round!important;
+ }
+}
+</style>
+
 </body>
 </html>
