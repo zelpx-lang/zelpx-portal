@@ -5247,12 +5247,13 @@ html body main.container #authView #phoneField.hidden{display:none!important}
 @media(max-width:700px){
  html,body{width:100%!important;height:100%!important;height:100svh!important;min-height:0!important;margin:0!important;overflow:hidden!important;overscroll-behavior:none!important}
  body:has(#authView:not(.hidden)):not(:has(#nameField:not(.hidden))){
-   position:relative!important;display:flex!important;flex-direction:column!important;
+   position:fixed!important;inset:0!important;display:block!important;
    width:100%!important;height:100%!important;height:100svh!important;min-height:0!important;
-   padding:0!important;overflow:hidden!important;background:#fff7f1!important;touch-action:pan-x pan-y!important
+   margin:0!important;padding:0!important;overflow:hidden!important;background:#fff7f1!important;
+   overscroll-behavior:none!important;touch-action:pan-x pan-y!important
  }
  body:has(#authView:not(.hidden)):not(:has(#nameField:not(.hidden)))>header.top{
-   position:relative!important;inset:auto!important;z-index:2!important;flex:0 0 58px!important;
+   position:fixed!important;top:0!important;left:0!important;right:0!important;z-index:200001!important;display:flex!important;flex:0 0 58px!important;
    display:flex!important;align-items:center!important;justify-content:space-between!important;
    box-sizing:border-box!important;width:100%!important;height:58px!important;min-height:58px!important;max-height:58px!important;
    margin:0!important;padding:6px 14px!important;background:#fff!important;border-bottom:1px solid #f1eee9!important;
@@ -5278,7 +5279,7 @@ html body main.container #authView #phoneField.hidden{display:none!important}
    box-shadow:0 5px 14px rgba(239,104,34,.18)!important;transform:none!important
  }
  body:has(#authView:not(.hidden)):not(:has(#nameField:not(.hidden)))>main.container{
-   position:relative!important;inset:auto!important;z-index:1!important;flex:1 1 auto!important;
+   position:fixed!important;top:58px!important;left:0!important;right:0!important;bottom:0!important;z-index:1!important;
    display:flex!important;align-items:center!important;justify-content:center!important;
    box-sizing:border-box!important;width:100%!important;max-width:100%!important;height:auto!important;min-height:0!important;
    margin:0!important;padding:8px 14px 12px!important;overflow:hidden!important;background:linear-gradient(180deg,#ffe1c8 0,#fff7f1 150px,#fffaf6 100%)!important;
