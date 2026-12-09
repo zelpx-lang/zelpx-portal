@@ -1604,7 +1604,16 @@ body{font-family:Inter,system-ui,-apple-system,Arial,sans-serif!important;color:
     $("welcomeTitle").textContent = "Contractor dashboard";
     $("accountLine").textContent = user.email || "";
     hide($("authView")); hide($("oauthReturnLoading")); show($("appView")); show($("topUser"));
+    // The login form can be taller than the dashboard. Reset the previous
+    // login scroll offset as soon as the authenticated dashboard is revealed.
+    window.scrollTo(0, 0);
+    document.documentElement.scrollTop = 0;
+    document.body.scrollTop = 0;
     await loadAccount(roleProfile);
+    // Account hydration can change dashboard height; keep the dashboard at top.
+    window.scrollTo(0, 0);
+    document.documentElement.scrollTop = 0;
+    document.body.scrollTop = 0;
     // This shared setting controls visibility for every contractor account.
     const subscriptionPlansLink = $("subscriptionPlansLink");
     if (subscriptionPlansLink) {
