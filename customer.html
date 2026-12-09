@@ -724,8 +724,9 @@ html.zelpx-session-check #dashboardView{display:none!important;visibility:hidden
 html.zelpx-session-check #zelpxAccountOpening,
 #zelpxAccountOpening.is-visible{display:flex}
 html.zelpx-session-check #zelpxAccountOpening{background:#fff!important}
-html.zelpx-session-check #zelpxAccountOpening .opening-glow,
-html.zelpx-session-check #zelpxAccountOpening .opening-copy{display:none!important}
+/* Keep the branded loading message visible while the customer page restores its session. */
+html.zelpx-session-check #zelpxAccountOpening .opening-glow{display:block!important}
+html.zelpx-session-check #zelpxAccountOpening .opening-copy{display:flex!important}
 
 /* Original ZELPX account-opening screen — centered single-line message */
 #zelpxAccountOpening{position:fixed;inset:0;z-index:200000;display:none;align-items:center;justify-content:center;overflow:hidden;padding:18px;background:#f6f2ec;color:#171513;font-family:Arial,sans-serif}
