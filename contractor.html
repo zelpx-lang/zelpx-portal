@@ -4724,5 +4724,150 @@ body:has(#authView:not(.hidden)) #authView #forgotPasswordLink{align-self:center
 #authView #signupFields:not(.hidden){display:grid!important;visibility:visible!important}
 </style>
 
+
+<style id="zelpx-contractor-login-reference-compact">
+/* Match the approved 9:36 Contractor Login reference on phones. Visual-only overrides. */
+@media(max-width:700px){
+  html,body{width:100%!important;max-width:100%!important;overflow-x:hidden!important}
+  body.auth-pending .zl-header{
+    box-sizing:border-box!important;width:100%!important;max-width:100%!important;
+    height:64px!important;min-height:64px!important;padding:0 16px!important;
+    margin:0!important;display:flex!important;align-items:center!important;
+    justify-content:space-between!important;gap:8px!important;background:#fff!important;
+  }
+  body.auth-pending .zl-brand{
+    display:flex!important;align-items:center!important;gap:8px!important;
+    flex:0 1 auto!important;min-width:0!important;margin:0!important;padding:0!important;
+    font-size:27px!important;line-height:1!important;letter-spacing:-.4px!important;
+    white-space:nowrap!important;color:#111!important;
+  }
+  body.auth-pending .zl-logo{
+    display:grid!important;place-items:center!important;flex:0 0 38px!important;
+    width:38px!important;height:38px!important;min-width:38px!important;
+    border-radius:9px!important;font-size:27px!important;line-height:1!important;
+  }
+  body.auth-pending .zl-home{
+    display:flex!important;align-items:center!important;justify-content:center!important;
+    flex:0 0 auto!important;height:38px!important;min-height:38px!important;
+    padding:0 17px!important;gap:7px!important;font-size:16px!important;
+    line-height:1!important;white-space:nowrap!important;
+  }
+  body.auth-pending .zl-home svg{width:19px!important;height:19px!important;flex:0 0 19px!important}
+  body.auth-pending .zl-wrap{
+    box-sizing:border-box!important;display:block!important;width:100%!important;
+    max-width:100%!important;margin:0 auto!important;padding:20px 14px 34px!important;
+  }
+  body.auth-pending .zl-main{
+    box-sizing:border-box!important;width:100%!important;max-width:420px!important;
+    margin:0 auto!important;padding:0!important;
+  }
+  body.auth-pending #authView{
+    box-sizing:border-box!important;width:100%!important;max-width:100%!important;
+    margin:0 auto!important;padding:0!important;background:transparent!important;
+    border:0!important;box-shadow:none!important;
+  }
+  body.auth-pending #authView>h1{
+    margin:0 0 7px!important;padding:0!important;text-align:center!important;
+    font-size:29px!important;line-height:1.16!important;letter-spacing:-.7px!important;
+    font-weight:850!important;color:#111!important;
+  }
+  body.auth-pending #authView>p:first-of-type{
+    max-width:340px!important;margin:0 auto 18px!important;padding:0!important;
+    text-align:center!important;font-size:15px!important;line-height:1.35!important;
+    font-weight:400!important;color:#777!important;
+  }
+  body.auth-pending #authView .login-card{
+    box-sizing:border-box!important;width:100%!important;max-width:100%!important;
+    margin:0 auto!important;padding:15px 14px 16px!important;
+    border:0!important;border-radius:22px!important;background:#fff!important;
+    box-shadow:0 8px 24px rgba(150,80,20,.07)!important;
+  }
+  body.auth-pending #authView .grid:not(#signupFields){
+    display:block!important;margin:0!important;padding:0!important;
+  }
+  body.auth-pending #authView .grid:not(#signupFields)>div{
+    display:block!important;margin:0 0 13px!important;padding:0!important;
+  }
+  body.auth-pending #authView label{
+    display:flex!important;align-items:center!important;gap:8px!important;
+    margin:0 0 5px 4px!important;padding:0!important;
+    font-size:15px!important;line-height:1.25!important;font-weight:800!important;
+    color:#111!important;text-transform:uppercase!important;
+  }
+  body.auth-pending #authView input:not([type=checkbox]):not([type=radio]),
+  body.auth-pending #authView select{
+    box-sizing:border-box!important;width:100%!important;height:38px!important;
+    min-height:38px!important;max-height:38px!important;padding:0 14px!important;
+    border:1.3px solid #d8d8d8!important;border-radius:12px!important;
+    background:#fff!important;font-size:15px!important;line-height:1.2!important;
+    box-shadow:none!important;
+  }
+  body.auth-pending #authView .password-field{
+    position:relative!important;width:100%!important;height:38px!important;
+    min-height:38px!important;margin:0!important;padding:0!important;
+  }
+  body.auth-pending #authView .password-field input{padding-right:44px!important}
+  body.auth-pending #authView .password-toggle{
+    position:absolute!important;right:5px!important;top:50%!important;
+    transform:translateY(-50%)!important;width:30px!important;height:30px!important;
+    min-height:30px!important;padding:4px!important;border:0!important;
+    background:transparent!important;box-shadow:none!important;
+  }
+  body.auth-pending #authView .actions{
+    display:flex!important;flex-direction:column!important;gap:0!important;
+    margin:0!important;padding:0!important;
+  }
+  body.auth-pending #authView #loginBtn,
+  body.auth-pending #authView button[type="submit"]{
+    box-sizing:border-box!important;width:100%!important;height:46px!important;
+    min-height:46px!important;max-height:46px!important;margin:0!important;
+    padding:0 12px!important;border:0!important;border-radius:999px!important;
+    background:linear-gradient(105deg,#ff781b,#ff5900)!important;
+    color:#fff!important;font-size:19px!important;font-weight:850!important;
+    line-height:1!important;box-shadow:0 6px 15px rgba(255,100,10,.18)!important;
+  }
+  body.auth-pending #authView .switch,
+  body.auth-pending #authView .create-account,
+  body.auth-pending #authView .signup-switch{margin:9px 0 0!important}
+  body.auth-pending #authView #switchLink,
+  body.auth-pending #authView .switch a{
+    box-sizing:border-box!important;display:flex!important;align-items:center!important;
+    justify-content:center!important;width:100%!important;height:44px!important;
+    min-height:44px!important;margin:0!important;padding:0 10px!important;
+    border:1.5px solid #ed873e!important;border-radius:999px!important;
+    background:#fff!important;color:#111!important;font-size:16px!important;
+    font-weight:800!important;text-decoration:none!important;
+  }
+  body.auth-pending #authView #forgotPasswordLink{
+    display:block!important;margin:10px 0 15px!important;text-align:center!important;
+    color:#c45b1e!important;font-size:15px!important;font-weight:800!important;
+    text-decoration:none!important;
+  }
+  body.auth-pending #authView .social-auth{display:grid!important;gap:7px!important;margin:0!important}
+  body.auth-pending #authView .social-auth-divider{
+    display:flex!important;align-items:center!important;gap:10px!important;
+    margin:0 0 4px!important;font-size:13px!important;line-height:1.2!important;
+    color:#777!important;
+  }
+  body.auth-pending #authView .social-auth-divider:before,
+  body.auth-pending #authView .social-auth-divider:after{
+    content:""!important;display:block!important;flex:1!important;height:1px!important;background:#d8d8d8!important;
+  }
+  body.auth-pending #authView .social-auth-button{
+    display:flex!important;align-items:center!important;justify-content:center!important;
+    width:100%!important;height:38px!important;min-height:38px!important;
+    max-height:38px!important;margin:0!important;padding:0 10px!important;
+    border:1.3px solid #dedede!important;border-radius:999px!important;
+    background:#fff!important;color:#111!important;font-size:15px!important;
+    font-weight:800!important;box-shadow:none!important;
+  }
+  body.auth-pending #authView .social-auth-button+.social-auth-button{margin-top:0!important}
+  body.auth-pending #authView .muted{
+    margin:12px auto 0!important;max-width:360px!important;text-align:center!important;
+    font-size:11px!important;line-height:1.35!important;color:#888!important;
+  }
+  body.auth-pending #authView #signupFields.hidden{display:none!important}
+}
+</style>
 </body>
 </html>
