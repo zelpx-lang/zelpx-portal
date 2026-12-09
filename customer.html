@@ -1998,9 +1998,14 @@ body:has(#authView:not(.hidden)) #authView .social-auth-button{
 
     async function checkSession(sessionOverride = undefined) {
       const openingScreen = $("zelpxAccountOpening");
-      document.documentElement.classList.add("zelpx-session-check");
-      $("dashboardView").classList.add("hidden");
-      if (openingScreen) openingScreen.classList.add("is-visible");
+      // Revalidate quietly when the customer dashboard is already open.
+      // Only the first page load should replace the screen with the opening view.
+      const dashboardWasVisible = !$("dashboardView").classList.contains("hidden");
+      if (!dashboardWasVisible) {
+        document.documentElement.classList.add("zelpx-session-check");
+        $("dashboardView").classList.add("hidden");
+        if (openingScreen) openingScreen.classList.add("is-visible");
+      }
 
       const rejectSession = async (message) => {
         try { await db.auth.signOut({ scope: "local" }); } catch (_) {}
