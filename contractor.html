@@ -6112,5 +6112,43 @@ body:has(#authView #signupFields:not(.hidden)) #authView .actions #cancelSignupB
 }
 </style>
 
+
+<style id="zelpx-contractor-tablet-dashboard-hero-compact">
+/* Tablet: reduce the height of the brown dashboard banner without changing desktop/mobile layouts. */
+@media (min-width:701px) and (max-width:900px){
+ html body #appView>.card:first-child .dashboard-intro{
+   min-height:0!important;
+   padding:14px 22px 13px!important;
+   margin:0 0 12px!important;
+   gap:12px!important;
+   border-radius:0 0 22px 22px!important;
+ }
+ html body #appView>.card:first-child .dashboard-eyebrow{
+   margin:0 0 4px!important;
+   font-size:9px!important;
+   line-height:1.25!important;
+   letter-spacing:.12em!important;
+ }
+ html body #appView>.card:first-child .dashboard-intro-copy h1{
+   margin:0 0 3px!important;
+   font-size:clamp(21px,3vw,25px)!important;
+   line-height:1.12!important;
+ }
+ html body #appView>.card:first-child #accountLine{
+   margin:0!important;
+   font-size:13px!important;
+   line-height:1.25!important;
+ }
+ html body #appView>.card:first-child #topUser.contractor-dashboard-logout{
+   margin-left:8px!important;
+ }
+ html body #appView>.card:first-child #logoutBtn{
+   min-height:38px!important;
+   padding:7px 15px!important;
+   font-size:14px!important;
+ }
+}
+</style>
+
 </body>
 </html>
