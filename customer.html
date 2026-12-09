@@ -945,6 +945,67 @@ html.zelpx-maintenance-check body{visibility:hidden!important}
 }
 /* Keep the signed-in customer dashboard layout untouched. */
 </style>
+<style id="customer-login-reference-finish">
+/* Final alignment with the contractor sign-in reference: visible brand bar,
+   wave accents, and a dedicated outlined account-creation action. */
+body:has(#authView) {position:relative;isolation:isolate;overflow-x:hidden}
+body:has(#authView)::before,
+body:has(#authView)::after {
+  content:"";position:fixed;left:0;right:0;height:92px;z-index:-1;pointer-events:none;
+  background:linear-gradient(180deg,rgba(255,173,105,.55),rgba(255,222,194,.12));
+}
+body:has(#authView)::before {top:100px;clip-path:polygon(0 0,100% 0,100% 50%,83% 70%,65% 54%,48% 82%,27% 63%,10% 78%,0 58%)}
+body:has(#authView)::after {bottom:0;transform:rotate(180deg);clip-path:polygon(0 0,100% 0,100% 50%,83% 70%,65% 54%,48% 82%,27% 63%,10% 78%,0 58%)}
+body:has(#authView) > header.top,
+body:has(#authView) header.top {
+  display:flex!important;visibility:visible!important;opacity:1!important;
+  position:relative!important;min-height:100px!important;padding:14px 28px!important;
+  align-items:center!important;justify-content:space-between!important;
+  background:#fff!important;border-bottom:1px solid #f0e7df!important;
+}
+body:has(#authView) header.top>div {display:flex!important;align-items:center!important;gap:14px!important}
+body:has(#authView) header.top .brand {
+  display:flex!important;align-items:center!important;gap:14px!important;
+  color:#111!important;font-size:clamp(28px,6vw,40px)!important;
+  font-weight:900!important;letter-spacing:.08em!important;
+}
+body:has(#authView) header.top .brand::before {
+  content:"Z";display:grid;place-items:center;width:62px;height:62px;flex:0 0 62px;
+  border-radius:17px;background:linear-gradient(145deg,#ff8b3c,#ed641e);
+  color:white;font-size:42px;font-weight:900;letter-spacing:0;
+}
+body:has(#authView) header.top .brand::after,
+body:has(#authView) header.top small {display:none!important;content:none!important}
+body:has(#authView) header.top .zelpx-auth-home {
+  position:static!important;display:inline-flex!important;visibility:visible!important;
+  min-height:54px!important;padding:0 25px!important;border:0!important;
+  border-radius:999px!important;background:linear-gradient(135deg,#ff8a3d,#ed641e)!important;
+  color:#fff!important;font-size:19px!important;font-weight:800!important;
+}
+body:has(#authView) .customer-create-account {
+  display:flex!important;flex-direction:column!important;align-items:stretch!important;
+  gap:10px!important;margin:24px 0 0!important;text-align:center!important;
+}
+body:has(#authView) .customer-create-account #switchText {
+  color:#77716c!important;font-size:17px!important;
+}
+body:has(#authView) .customer-create-account #switchLink {
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  width:100%!important;min-height:66px!important;padding:12px 18px!important;
+  border:2px solid #f07832!important;border-radius:999px!important;
+  background:#fff!important;color:#171513!important;text-decoration:none!important;
+  font-size:19px!important;font-weight:850!important;line-height:1.25!important;
+}
+body:has(#authView) #forgotPasswordRow {margin:20px 0 0!important}
+body:has(#authView) #authView .social-auth {margin-top:24px!important}
+@media(max-width:600px) {
+  body:has(#authView) header.top {min-height:94px!important;padding:12px 16px!important}
+  body:has(#authView) header.top .brand {gap:11px!important;font-size:31px!important}
+  body:has(#authView) header.top .brand::before {width:58px;height:58px;flex-basis:58px;font-size:39px}
+  body:has(#authView) header.top .zelpx-auth-home {min-height:52px!important;padding:0 20px!important;font-size:18px!important}
+  body:has(#authView)::before {top:94px}
+}
+</style>
 </head>
 
 <body>
@@ -986,15 +1047,14 @@ html.zelpx-maintenance-check body{visibility:hidden!important}
         </div>
 
         <button id="submitButton" type="submit">Log In</button>
+        <div class="switch customer-create-account">
+          <span id="switchText">Don't have an account?</span>
+          <a id="switchLink" href="#">Create Account</a>
+        </div>
         <div id="forgotPasswordRow" class="switch"><a id="forgotPasswordLink" href="/forgot-password.html">Forgot password?</a></div>
       </form>
 
       <div id="message" class="message" role="status"></div>
-
-      <div class="switch">
-        <span id="switchText">Don't have an account?</span>
-        <a id="switchLink" href="#">Create Account</a>
-      </div>
 
       <div class="social-auth" aria-label="Other sign-in options">
         <div class="social-auth-divider"><span>Or continue with</span></div>
