@@ -6243,13 +6243,17 @@ body:has(#authView #signupFields:not(.hidden)) #authView .actions #cancelSignupB
   height:1px!important;background:#d8d8d8!important;
 }
 #authView #contractorSocialAuth .social-auth-button{
-  display:flex!important;align-items:center!important;justify-content:center!important;
-  gap:18px!important;width:100%!important;min-height:68px!important;height:68px!important;
+  /* Shared grid columns align both logos and both text labels exactly. */
+  display:grid!important;grid-template-columns:38px max-content!important;
+  align-items:center!important;justify-content:center!important;
+  column-gap:18px!important;row-gap:0!important;
+  width:100%!important;min-height:68px!important;height:68px!important;
   max-height:none!important;margin:0!important;padding:8px 18px!important;
   border:1.5px solid #d8d8d8!important;border-radius:999px!important;
   background:#fff!important;color:#080808!important;box-shadow:none!important;
   font-family:Inter,Arial,sans-serif!important;font-size:20px!important;
-  line-height:1.2!important;font-weight:800!important;white-space:normal!important;
+  line-height:1.2!important;font-weight:800!important;white-space:nowrap!important;
+  text-align:left!important;
 }
 #authView #contractorSocialAuth .social-auth-button:hover:not(:disabled){
   background:#fff!important;border-color:#c9c9c9!important;color:#080808!important;
@@ -6265,8 +6269,9 @@ body:has(#authView #signupFields:not(.hidden)) #authView .actions #cancelSignupB
   #authView #contractorSocialAuth{gap:12px!important;margin-top:22px!important}
   #authView #contractorSocialAuth .social-auth-divider{font-size:16px!important;gap:11px!important}
   #authView #contractorSocialAuth .social-auth-button{
+    grid-template-columns:32px max-content!important;
     min-height:60px!important;height:60px!important;padding:7px 12px!important;
-    gap:13px!important;font-size:17px!important;
+    column-gap:13px!important;font-size:17px!important;
   }
   #authView #contractorSocialAuth .social-google-mark,
   #authView #contractorSocialAuth .social-facebook-mark{
