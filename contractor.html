@@ -4961,5 +4961,112 @@ body:has(#authView:not(.hidden)) #authView #forgotPasswordLink{align-self:center
  }
 }
 </style>
+
+<style id="zelpx-contractor-login-screenshot-match">
+/* Screenshot-matched Contractor Log In presentation. Login-only, visual styles; auth handlers and registration flow remain untouched. */
+@media(max-width:700px){
+  body:has(#authView #signupFields.hidden) .zl-header{
+    height:64px!important;min-height:64px!important;padding:0 16px!important;
+    display:flex!important;align-items:center!important;justify-content:space-between!important;
+    background:#fff!important;
+  }
+  body:has(#authView #signupFields.hidden) .zl-wrap{
+    width:100%!important;max-width:100%!important;margin:0 auto!important;
+    padding:20px 14px 28px!important;
+  }
+  body:has(#authView #signupFields.hidden) .zl-main{
+    width:100%!important;max-width:420px!important;margin:0 auto!important;padding:0!important;
+  }
+  body:has(#authView #signupFields.hidden) #authView>h1{
+    margin:0 0 7px!important;font-size:29px!important;line-height:1.16!important;
+    font-weight:850!important;text-align:center!important;color:#111!important;
+  }
+  body:has(#authView #signupFields.hidden) #authView>p:first-of-type{
+    max-width:350px!important;margin:0 auto 18px!important;padding:0!important;
+    font-size:15px!important;line-height:1.35!important;text-align:center!important;color:#777!important;
+  }
+  body:has(#authView #signupFields.hidden) #authView .login-card{
+    box-sizing:border-box!important;width:100%!important;max-width:100%!important;
+    margin:0!important;padding:18px 18px 17px!important;border:0!important;
+    border-radius:22px!important;background:#fff!important;
+    box-shadow:0 8px 24px rgba(150,80,20,.07)!important;
+  }
+  body:has(#authView #signupFields.hidden) #authView .login-card>.grid:not(#signupFields){
+    display:flex!important;flex-direction:column!important;gap:0!important;
+    margin:0!important;padding:0!important;
+  }
+  body:has(#authView #signupFields.hidden) #authView .login-card>.grid:not(#signupFields)>div{
+    display:block!important;width:100%!important;margin:0 0 15px!important;
+    padding:0!important;min-height:0!important;
+  }
+  body:has(#authView #signupFields.hidden) #authView label[for="authEmail"],
+  body:has(#authView #signupFields.hidden) #authView label[for="authPassword"]{
+    display:flex!important;align-items:center!important;gap:9px!important;
+    margin:0 0 6px 3px!important;padding:0!important;font-size:16px!important;
+    line-height:1.2!important;font-weight:800!important;text-transform:none!important;color:#111!important;
+  }
+  body:has(#authView #signupFields.hidden) #authView #authEmail,
+  body:has(#authView #signupFields.hidden) #authView #authPassword{
+    box-sizing:border-box!important;display:block!important;width:100%!important;
+    height:39px!important;min-height:39px!important;max-height:39px!important;
+    margin:0!important;padding:0 15px!important;border:1.3px solid #dedede!important;
+    border-radius:13px!important;background:#fff!important;font-size:16px!important;
+    line-height:39px!important;box-shadow:none!important;
+  }
+  body:has(#authView #signupFields.hidden) #authView .password-field{
+    position:relative!important;width:100%!important;height:39px!important;
+    min-height:39px!important;margin:0!important;padding:0!important;
+  }
+  body:has(#authView #signupFields.hidden) #authView .password-field #authPassword{padding-right:46px!important}
+  body:has(#authView #signupFields.hidden) #authView .password-toggle{
+    position:absolute!important;right:5px!important;top:50%!important;
+    transform:translateY(-50%)!important;width:30px!important;height:30px!important;
+    min-height:30px!important;margin:0!important;padding:4px!important;
+  }
+  body:has(#authView #signupFields.hidden) #authView .actions{
+    display:flex!important;flex-direction:column!important;align-items:stretch!important;
+    gap:9px!important;margin:0!important;padding:0!important;
+  }
+  body:has(#authView #signupFields.hidden) #authView .actions #loginBtn{
+    display:flex!important;align-items:center!important;justify-content:center!important;
+    width:100%!important;height:44px!important;min-height:44px!important;max-height:44px!important;
+    margin:0!important;padding:0 12px!important;border:0!important;border-radius:999px!important;
+    background:linear-gradient(105deg,#ff781b,#ff5900)!important;color:#fff!important;
+    font-size:19px!important;font-weight:850!important;line-height:1!important;
+    box-shadow:0 6px 15px rgba(255,100,10,.18)!important;
+  }
+  body:has(#authView #signupFields.hidden) #authView .actions #showSignupBtn{
+    display:flex!important;align-items:center!important;justify-content:center!important;
+    width:100%!important;height:42px!important;min-height:42px!important;max-height:42px!important;
+    margin:0!important;padding:0 10px!important;border:1.5px solid #ed873e!important;
+    border-radius:999px!important;background:#fff!important;color:#111!important;
+    font-size:16px!important;font-weight:800!important;line-height:1.15!important;
+  }
+  body:has(#authView #signupFields.hidden) #authView #forgotPasswordLink{
+    display:block!important;align-self:center!important;margin:5px 0 14px!important;
+    font-size:16px!important;line-height:1.2!important;font-weight:800!important;
+    text-align:center!important;color:#c45b1e!important;text-decoration:none!important;
+  }
+  body:has(#authView #signupFields.hidden) #authView #contractorSocialAuth{
+    display:grid!important;gap:8px!important;margin:0!important;padding:0!important;
+  }
+  body:has(#authView #signupFields.hidden) #authView #contractorSocialAuth .social-auth-divider{
+    display:flex!important;align-items:center!important;gap:10px!important;
+    margin:0 0 4px!important;font-size:15px!important;line-height:1.2!important;color:#777!important;
+  }
+  body:has(#authView #signupFields.hidden) #authView #contractorSocialAuth .social-auth-button{
+    display:flex!important;align-items:center!important;justify-content:center!important;gap:12px!important;
+    width:100%!important;height:42px!important;min-height:42px!important;max-height:42px!important;
+    margin:0!important;padding:0 10px!important;border:1.3px solid #dedede!important;
+    border-radius:999px!important;background:#fff!important;color:#111!important;
+    font-size:17px!important;font-weight:800!important;box-shadow:none!important;
+  }
+  body:has(#authView #signupFields.hidden) #authView #contractorSocialAuth .social-auth-button+.social-auth-button{margin:0!important}
+  body:has(#authView #signupFields.hidden) #authView>.muted{
+    margin:10px auto 0!important;font-size:11px!important;line-height:1.3!important;
+  }
+}
+</style>
+
 </body>
 </html>
