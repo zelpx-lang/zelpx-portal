@@ -4718,6 +4718,10 @@ body:has(#authView:not(.hidden)) #authView #forgotPasswordLink{align-self:center
  body:has(#authView:not(.hidden)) #authView .login-card{padding:26px 18px 27px!important}
  body:has(#authView:not(.hidden)) #authView .login-card>.grid:not(#signupFields){gap:14px!important}
 }
+
+/* Keep contractor registration fields hidden on the initial login screen. */
+#authView #signupFields.hidden{display:none!important;visibility:hidden!important}
+#authView #signupFields:not(.hidden){display:grid!important;visibility:visible!important}
 </style>
 
 </body>
