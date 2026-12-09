@@ -818,8 +818,10 @@ html.zelpx-maintenance-check body{visibility:hidden!important}
 </div>
 
   <main class="container">
-    <div class="logo">ZELPX</div>
-    <a class="zelpx-auth-home" href="/" aria-label="Return to ZELPX home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:17px;height:17px;flex:none"><path d="m3 10 9-7 9 7"/><path d="M5 9v11h14V9M9 20v-6h6v6"/></svg><span>Home</span></a>
+    <header class="top customer-login-top">
+      <div><div class="brand">ZELPX</div></div>
+      <a class="zelpx-auth-home" href="/" aria-label="Return to ZELPX home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:20px;height:20px;flex:none"><path d="m3 10 9-7 9 7"/><path d="M5 9v11h14V9M9 20v-6h6v6"/></svg><span>Home</span></a>
+    </header>
 
     <section id="authView">
       <h1 id="formTitle">Customer Log In</h1>
@@ -3984,6 +3986,36 @@ body:has(#authView){background:#fff!important}
 #authView .social-auth-divider:before,#authView .social-auth-divider:after{content:"";height:1px;flex:1;background:#e9e1db}
 #authView .social-auth-button{width:100%!important;min-height:64px!important;margin:0 0 14px!important;border:1.5px solid #ddd!important;border-radius:999px!important;background:#fff!important;color:#211f1d!important;font-size:19px!important;font-weight:750!important;box-shadow:none!important}
 @media(max-width:600px){.container:has(#authView){padding:18px 26px 45px!important}.container>.logo{font-size:31px!important;height:54px!important;line-height:54px!important;padding-left:66px!important;margin-bottom:24px!important}.container>.logo:before{width:54px;height:54px;margin-left:-66px;font-size:34px}.container>.zelpx-auth-home{top:20px!important;right:26px!important;min-height:50px!important;padding:0 19px!important;font-size:17px!important}#authView>h1{font-size:35px!important;margin:20px 0 16px!important}#authView>.subtitle{font-size:19px!important;margin-bottom:30px!important}#authView .login-card{padding:28px 18px!important;border-radius:25px!important}#authForm>input,#authForm .password-field input{min-height:59px!important;font-size:18px!important}#authForm #submitButton{min-height:66px!important;font-size:21px!important}#authView .social-auth-button{min-height:61px!important;font-size:18px!important}}
+
+
+/* Customer login header and page now use the exact same component geometry as contractor login. */
+main.container{max-width:760px!important;padding:0 26px 48px!important;margin:0 auto!important;position:relative!important;isolation:isolate}
+.customer-login-top{position:relative!important;left:50%!important;transform:translateX(-50%)!important;width:calc(100% + 52px)!important;min-height:92px!important;padding:16px 30px!important;display:flex!important;align-items:center!important;justify-content:space-between!important;background:#fff!important;border-bottom:1px solid #f0e7df!important;margin:0 0 22px!important}
+.customer-login-top>div:first-child{text-align:left!important}
+.customer-login-top .brand{position:relative!important;padding-left:68px!important;font-size:35px!important;line-height:58px!important;letter-spacing:.13em!important;font-weight:900!important;color:#111!important}
+.customer-login-top .brand:before{content:"Z";position:absolute;left:0;top:50%;transform:translateY(-50%);width:56px;height:56px;border-radius:15px;background:linear-gradient(140deg,#ff8a36,#ed5e18);color:white;display:grid;place-items:center;font-size:36px;letter-spacing:0}
+.customer-login-top .zelpx-auth-home{position:static!important;min-height:56px!important;padding:0 25px!important;display:inline-flex!important;align-items:center!important;gap:10px!important;background:linear-gradient(110deg,#f78335,#ed641e)!important;border:0!important;border-radius:999px!important;color:#fff!important;font-size:19px!important;font-weight:800!important;box-shadow:0 8px 20px #ed641e30!important}
+main.container:before,main.container:after{content:"";position:absolute;left:0;right:0;height:75px;pointer-events:none;z-index:-1;background:linear-gradient(165deg,#ffd5b4 0%,#fff4e9 55%,transparent 100%);clip-path:ellipse(85% 70% at 40% 0%)}
+main.container:before{top:92px}
+main.container:after{bottom:0;transform:rotate(180deg)}
+#authView{max-width:710px!important;margin:0 auto!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;position:relative!important}
+#authView>h1{margin:20px 0 14px!important;text-align:center!important;font-size:clamp(34px,6vw,44px)!important;line-height:1.12!important;font-weight:850!important;letter-spacing:-1px!important;color:#171717!important}
+#authView>.subtitle{max-width:600px!important;margin:0 auto 32px!important;text-align:center!important;color:#81766d!important;font-size:clamp(19px,3.4vw,22px)!important;line-height:1.5!important}
+#authView .login-card{padding:34px 30px 32px!important;border:1px solid #f0e7df!important;border-radius:28px!important;background:#fff!important;box-shadow:0 16px 38px rgba(69,43,25,.08)!important}
+#authForm>label{margin:0 0 9px!important;color:#514941!important;font-size:16px!important;font-weight:800!important;text-transform:uppercase!important;letter-spacing:.035em}
+#authForm>input,#authForm .password-field input,#authForm #nameField input,#authForm #phoneField input{width:100%!important;min-height:62px!important;margin:0 0 24px!important;padding:14px 18px!important;border:1.5px solid #e5ded8!important;border-radius:20px!important;background:#fffdfa!important;font-size:19px!important;box-shadow:none!important}
+#authForm .password-field{margin:0 0 24px!important}
+#authForm .password-field input{margin:0!important;padding-right:58px!important}
+#authForm .password-toggle{right:17px!important;color:#777!important}
+#authForm #submitButton{width:100%!important;min-height:66px!important;margin:14px 0 20px!important;border:0!important;border-radius:22px!important;background:linear-gradient(110deg,#f58a43,#e9672b)!important;color:white!important;font-size:22px!important;font-weight:850!important;box-shadow:0 9px 20px #ed742c26!important}
+#forgotPasswordRow{margin:20px 0 26px!important;text-align:center!important}
+#forgotPasswordLink,#switchLink{color:#c9501c!important;font-weight:800!important;text-decoration:none!important}
+#authView>.login-card>.switch{text-align:center!important;margin:8px 0 24px!important;color:#81766d!important;font-size:18px!important}
+#authView .social-auth{margin-top:28px!important}
+#authView .social-auth-divider{display:flex;align-items:center;gap:16px;color:#81766d;font-size:17px;font-weight:700;margin:0 0 22px}
+#authView .social-auth-divider:before,#authView .social-auth-divider:after{content:"";height:1px;flex:1;background:#e9e1db}
+#authView .social-auth-button{width:100%!important;min-height:64px!important;margin:0 0 14px!important;border:1.5px solid #ddd!important;border-radius:999px!important;background:#fff!important;color:#211f1d!important;font-size:19px!important;font-weight:750!important;box-shadow:none!important}
+@media(max-width:600px){main.container{padding:0 26px 42px!important}.customer-login-top{min-height:92px!important;padding:16px 30px!important;margin-bottom:22px!important}.customer-login-top .brand{font-size:31px!important;line-height:54px!important;padding-left:62px!important}.customer-login-top .brand:before{width:52px;height:52px;font-size:33px}.customer-login-top .zelpx-auth-home{min-height:50px!important;padding:0 19px!important;font-size:17px!important}main.container:before{top:92px}#authView>h1{font-size:35px!important;margin:20px 0 16px!important}#authView>.subtitle{font-size:19px!important;margin-bottom:30px!important}#authView .login-card{padding:28px 18px!important;border-radius:25px!important}#authForm>input,#authForm .password-field input{min-height:59px!important;font-size:18px!important}#authForm #submitButton{min-height:66px!important;font-size:21px!important}#authView .social-auth-button{min-height:61px!important;font-size:18px!important}}
 
 </style>
   <div id="commercialSharingModal" hidden role="dialog" aria-modal="true" aria-labelledby="commercialSharingHeading" aria-describedby="commercialSharingIntro">
