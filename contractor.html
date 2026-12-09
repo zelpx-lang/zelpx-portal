@@ -6341,5 +6341,16 @@ html body #appView:not(.hidden){
 }
 </style>
 
+<style id="zelpx-contractor-dashboard-remove-decorative-background">
+/* Remove the decorative peach waves/gradient from the authenticated
+   contractor dashboard only. Keep the white header, brown dashboard banner,
+   cards and all login/signup backgrounds unchanged. */
+html body:has(#appView:not(.hidden)){
+  background:#fff!important;
+  background-image:none!important;
+  background-color:#fff!important;
+}
+</style>
+
 </body>
 </html>
