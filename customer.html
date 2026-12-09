@@ -5761,5 +5761,30 @@ html body main.container #authView #phoneField.hidden{display:none!important}
 }
 </style>
 
+
+<style id="zelpx-customer-social-gap-exact-reference">
+@media(max-width:899px){
+ html body main.container #authView .login-card > .social-auth{
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:stretch!important;
+  gap:12px!important;
+  row-gap:12px!important;
+ }
+ html body main.container #authView .login-card > .social-auth > #googleSignInButton,
+ html body main.container #authView .login-card > .social-auth > #facebookSignInButton{
+  display:flex!important;
+  box-sizing:border-box!important;
+  width:100%!important;
+  min-height:42px!important;
+  flex:0 0 auto!important;
+  margin:0!important;
+ }
+ html body main.container #authView .login-card > .social-auth > #googleSignInButton + #facebookSignInButton{
+  margin-top:12px!important;
+ }
+}
+</style>
+
 </body>
 </html>
