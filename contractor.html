@@ -851,7 +851,7 @@ body{font-family:Inter,system-ui,-apple-system,Arial,sans-serif!important;color:
       <div><label for="serviceCity">City</label><input id="serviceCity" autocomplete="address-level2" required></div>
       <div><label for="serviceState">State where you will work</label><select id="serviceState" autocomplete="address-level1" required><option value="">Select state</option></select></div>
       <div><label for="serviceRadius">Service radius</label><select id="serviceRadius" required><option value="10">10 miles</option><option value="25" selected>25 miles</option><option value="50">50 miles</option><option value="100">100 miles</option><option value="150">150 miles</option><option value="250">250 miles</option></select><small class="muted">Only leads within this distance of your Business ZIP code will be shown.</small><small class="muted" style="display:block">Your service radius is saved with your registration and can be changed later in My Company.</small></div>
-      <div style="grid-column:1/-1;border:1px solid var(--line);border-radius:14px;padding:14px;background:#fffaf5">
+      <div class="signup-profession-section" style="grid-column:1/-1;border:1px solid var(--line);border-radius:14px;padding:14px;background:#fffaf5">
         <h3>Choose your work before creating your account</h3>
         <p class="muted">Select your work status and every profession you want to offer. ZELPX checks the selected state's licensing rules before account creation.</p>
         <label for="signupWorkRole">Work status</label><select id="signupWorkRole"><option value="independent">Independent contractor / business</option><option value="employee">Worker looking for employment</option></select>
@@ -5428,6 +5428,160 @@ html body #signupFields #signupServiceSearch{
   font-size:16px!important;
   margin:12px 0 7px!important;
  }
+}
+</style>
+
+
+<style id="zelpx-contractor-profession-section-premium-design">
+/* Premium mobile-first profession picker. Only presentation changes; selection logic is untouched. */
+#signupFields .signup-profession-section{
+  grid-column:1/-1!important;
+  padding:18px!important;
+  border:1px solid #f0dfd2!important;
+  border-radius:20px!important;
+  background:linear-gradient(180deg,#fffaf5 0%,#fff 100%)!important;
+  box-shadow:0 8px 24px rgba(78,48,24,.07)!important;
+}
+#signupFields .signup-profession-section h3{
+  margin:0 0 7px!important;
+  color:#171717!important;
+  font-size:19px!important;
+  line-height:1.25!important;
+  font-weight:800!important;
+  letter-spacing:-.02em!important;
+}
+#signupFields .signup-profession-section > p.muted{
+  margin:0 0 14px!important;
+  color:#77716b!important;
+  font-size:14px!important;
+  line-height:1.5!important;
+  text-align:left!important;
+}
+#signupFields .signup-profession-section label.profession-search-heading{
+  display:block!important;
+  margin:16px 0 8px!important;
+  color:#202020!important;
+  font-size:16px!important;
+  line-height:1.3!important;
+  font-weight:800!important;
+  letter-spacing:0!important;
+  text-transform:none!important;
+}
+#signupFields #signupServiceSearch{
+  height:50px!important;
+  min-height:50px!important;
+  padding:0 16px!important;
+  border:1.5px solid #e4ded7!important;
+  border-radius:14px!important;
+  background:#fff!important;
+  box-shadow:0 2px 7px rgba(25,25,25,.035)!important;
+  font-size:16px!important;
+}
+#signupFields #signupServiceSearch:focus{
+  border-color:#f0783c!important;
+  box-shadow:0 0 0 3px rgba(240,120,60,.13)!important;
+  outline:none!important;
+}
+#signupFields #signupProfessionOptions{
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr)!important;
+  gap:9px!important;
+  max-height:340px!important;
+  overflow-y:auto!important;
+  overflow-x:hidden!important;
+  padding:4px 3px 8px!important;
+  margin-top:7px!important;
+  overscroll-behavior:contain!important;
+  -webkit-overflow-scrolling:touch!important;
+}
+#signupFields #signupProfessionOptions > label{
+  display:flex!important;
+  align-items:center!important;
+  gap:12px!important;
+  min-height:52px!important;
+  margin:0!important;
+  padding:10px 13px!important;
+  border:1px solid #e8e3dd!important;
+  border-radius:14px!important;
+  background:#fff!important;
+  color:#252525!important;
+  box-shadow:0 2px 7px rgba(32,25,18,.035)!important;
+  font-family:Arial,Helvetica,sans-serif!important;
+  font-size:15px!important;
+  line-height:1.35!important;
+  font-weight:650!important;
+  letter-spacing:0!important;
+  text-transform:none!important;
+  cursor:pointer!important;
+}
+#signupFields #signupProfessionOptions > label:has(input:checked){
+  border-color:#f0783c!important;
+  background:#fff5ee!important;
+  box-shadow:0 0 0 1px rgba(240,120,60,.12)!important;
+}
+#signupFields #signupProfessionOptions > label > input[type="checkbox"]{
+  display:block!important;
+  flex:0 0 22px!important;
+  width:22px!important;
+  min-width:22px!important;
+  max-width:22px!important;
+  height:22px!important;
+  min-height:22px!important;
+  margin:0!important;
+  padding:0!important;
+  accent-color:#f0783c!important;
+}
+#signupFields #clearSignupProfessionsBtn{
+  min-height:44px!important;
+  padding:10px 17px!important;
+  border:1.5px solid #f0783c!important;
+  border-radius:999px!important;
+  background:#fff!important;
+  color:#d95f25!important;
+  font-size:14px!important;
+  font-weight:750!important;
+  box-shadow:none!important;
+}
+#signupFields #clearSignupProfessionsBtn:hover{
+  background:#fff3eb!important;
+}
+#signupFields #signupSelectedServicesPanel{
+  margin-top:14px!important;
+  padding:16px!important;
+  border:1.5px solid #f0783c!important;
+  border-radius:16px!important;
+  background:linear-gradient(135deg,#fff5ed 0%,#fffaf6 100%)!important;
+}
+#signupFields #signupSelectedServicesPanel strong{
+  color:#202020!important;
+  font-size:16px!important;
+  font-weight:800!important;
+}
+#signupFields #signupSelectedServicesCount{
+  color:#d9652c!important;
+  font-size:14px!important;
+  font-weight:750!important;
+}
+#signupFields #signupSelectedServicesList{
+  gap:8px!important;
+}
+#signupFields #signupSelectedServicesList > span{
+  font-size:13px!important;
+  line-height:1.45!important;
+}
+@media(max-width:700px){
+  #signupFields .signup-profession-section{
+    padding:14px!important;
+    border-radius:17px!important;
+  }
+  #signupFields .signup-profession-section h3{font-size:18px!important}
+  #signupFields #signupProfessionOptions{max-height:320px!important;gap:8px!important}
+  #signupFields #signupProfessionOptions > label{
+    min-height:50px!important;
+    padding:9px 11px!important;
+    font-size:14px!important;
+  }
+  #signupFields #clearSignupProfessionsBtn{width:auto!important;max-width:100%!important}
 }
 </style>
 
