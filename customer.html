@@ -1178,7 +1178,7 @@ body:has(#authView:not(.hidden)) #authView .social-auth-button{
         <button id="submitButton" type="submit">Log In</button>
         <div class="switch customer-create-account">
           <span id="switchText">Don't have an account?</span>
-          <a id="switchLink" href="#">Create Account</a>
+          <a id="switchLink" href="#">Create Customer Account</a>
         </div>
         <div id="forgotPasswordRow" class="switch"><a id="forgotPasswordLink" href="/forgot-password.html">Forgot password?</a></div>
       </form>
@@ -4731,6 +4731,15 @@ body:has(#authView:not(.hidden)) #authView .login-card .social-auth{display:bloc
  body:has(#authView:not(.hidden)) #authView>.subtitle{margin-bottom:22px!important}
  body:has(#authView:not(.hidden)) #authView .login-card{padding:18px 14px 22px!important}
 }
+</style>
+
+<style id="zelpx-customer-login-order-fix">
+body:has(#authView:not(.hidden)) #authView .login-card #authForm{display:flex!important;flex-direction:column!important}
+body:has(#authView:not(.hidden)) #authView .login-card #authForm #submitButton{order:1!important}
+body:has(#authView:not(.hidden)) #authView .login-card #authForm .customer-create-account{order:2!important}
+body:has(#authView:not(.hidden)) #authView .login-card #authForm #forgotPasswordRow{order:3!important}
+body:has(#authView:not(.hidden)) #authView .login-card #authForm .customer-create-account #switchLink{font-size:16px!important}
+body:has(#authView:not(.hidden)) #authView .login-card #authForm #forgotPasswordLink{margin:18px 0 22px!important}
 </style>
 </body>
 </html>
