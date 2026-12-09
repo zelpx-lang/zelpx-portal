@@ -821,6 +821,31 @@ body{font-family:Inter,system-ui,-apple-system,Arial,sans-serif!important;color:
 @media(min-width:900px){.zl-header{height:84px!important;padding:0 48px!important}body{background-position:top 84px left,bottom left,0 0!important;background-size:100% 160px,100% 200px,auto!important}.zl-wrap{padding:64px 40px 90px;display:grid;grid-template-columns:1fr 440px;gap:80px;align-items:center}.zl-side{display:block}.zl-side h2{font-size:52px;line-height:1.05;font-weight:800}.zl-side p{font-size:19px;line-height:1.5;color:#6B6F76}.zl-side ul{list-style:none;padding:0;display:grid;gap:16px;font-size:18px;font-weight:600}.zl-main{max-width:none!important}#authView .login-card{padding:26px 24px!important}}
 @media(max-width:899px){.zl-header{height:clamp(54px,9dvh,96px)!important}.zl-logo{width:clamp(30px,4.6dvh,38px);height:clamp(30px,4.6dvh,37px);font-size:clamp(21px,3.3dvh,27px)}.zl-brand{font-size:clamp(24px,3.8dvh,31px)}.zl-home{height:clamp(32px,4.6dvh,38px)}.zl-wrap{padding:clamp(10px,2.6dvh,40px) 14px clamp(10px,2dvh,40px)}#authView h1{font-size:clamp(24px,4dvh,33px)!important}#authView>p:first-of-type{font-size:clamp(13px,1.9dvh,15px);margin:clamp(4px,1dvh,12px) auto clamp(10px,2.4dvh,28px)!important}#authView .login-card{padding:clamp(10px,2dvh,18px) 14px!important}#authView label{font-size:clamp(14px,2dvh,16px);margin-bottom:clamp(4px,.8dvh,8px)}#authView input:not([type=checkbox]):not([type=radio]){height:clamp(36px,5.2dvh,43px);min-height:clamp(36px,5.2dvh,43px)}#authView .grid>.field,#authView .grid>.password-field{margin-bottom:clamp(10px,2.4dvh,28px)}#authView #loginBtn{height:clamp(40px,5.6dvh,47px);min-height:clamp(40px,5.6dvh,47px);font-size:clamp(18px,2.5dvh,21px)}#authView #showSignupBtn{height:clamp(38px,5.4dvh,45px);min-height:clamp(38px,5.4dvh,45px);margin-top:clamp(8px,1.4dvh,14px)}#authView #forgotPasswordLink{margin:clamp(8px,1.8dvh,20px) 0 clamp(10px,2.2dvh,26px)!important;font-size:clamp(15px,2dvh,17px)}#authView .social-auth-divider{margin-bottom:clamp(8px,1.6dvh,18px)}#authView .social-auth-button{height:clamp(38px,5.2dvh,44px);min-height:clamp(38px,5.2dvh,44px)}#authView .social-auth-button+.social-auth-button{margin-top:clamp(6px,1dvh,10px)}}
 </style>
+<style id="zelpx-unified-home-button">
+.zelpx-auth-home,.top .zelpx-auth-home,.jobs-home-button,.zl-home{
+  display:inline-flex!important;align-items:center;justify-content:center;gap:8px;
+  box-sizing:border-box;min-height:44px;height:44px;padding:0 22px;
+  border:1px solid #e96e25;border-radius:999px;
+  background:linear-gradient(135deg,#ff8a3d 0%,#ed641e 100%)!important;
+  color:#fff!important;text-decoration:none!important;font-size:15px;font-weight:800;
+  letter-spacing:.2px;line-height:1;white-space:nowrap;
+  box-shadow:0 5px 14px rgba(237,100,30,.22);
+  -webkit-tap-highlight-color:transparent;outline:none!important;
+  -webkit-appearance:none;appearance:none;overflow:hidden;
+}
+.zelpx-auth-home svg,.jobs-home-button svg,.zl-home svg{width:17px;height:17px;flex:none}
+.zelpx-auth-home:focus,.zelpx-auth-home:focus-visible,.zelpx-auth-home:active,
+.jobs-home-button:focus,.jobs-home-button:focus-visible,.jobs-home-button:active,
+.zl-home:focus,.zl-home:focus-visible,.zl-home:active{
+  outline:none!important;-webkit-tap-highlight-color:transparent;
+  box-shadow:0 5px 14px rgba(237,100,30,.22);
+}
+@media(max-width:420px){
+  .zelpx-auth-home,.top .zelpx-auth-home,.jobs-home-button,.zl-home{
+    min-height:40px;height:40px;padding:0 16px;font-size:14px;
+  }
+}
+</style>
 </head>
 <body class="auth-pending">
 <header class="zl-header">
