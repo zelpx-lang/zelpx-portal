@@ -4274,6 +4274,91 @@ body:has(#authView:not(.hidden)) main.container:after{bottom:0!important;transfo
 #authView .social-auth-button{width:100%!important;min-height:64px!important;margin:0 0 14px!important;border:1.5px solid #ddd!important;border-radius:999px!important;background:#fff!important;color:#211f1d!important;font-size:19px!important;font-weight:750!important;box-shadow:none!important}
 @media(max-width:700px){.top{min-height:88px!important;padding:16px 30px!important}.top .brand{font-size:35px!important;line-height:58px!important;padding-left:68px!important}.top .brand:before{width:56px;height:56px;font-size:36px}.top .zelpx-auth-home{min-height:56px!important;padding:0 25px!important;font-size:19px!important}body:has(#authView:not(.hidden)) main.container{padding:22px 26px 48px!important}#authView{width:100%!important;margin:28px auto 36px!important}#authView>h1{font-size:clamp(32px,6vw,42px)!important}#authView>.subtitle{font-size:19px!important;margin-bottom:30px!important}#authView .login-card{padding:34px 30px 32px!important}#authForm>input,#authForm .password-field input{min-height:62px!important;font-size:19px!important}#authForm #submitButton{min-height:66px!important;font-size:22px!important}#authView .social-auth-button{min-height:64px!important;font-size:19px!important}}
 </style>
+  <style id="zelpx-customer-terms-modal-fix">
+    /* Keep the service-request agreement above the dashboard and its fixed tab bar. */
+    #commercialSharingModal[hidden]{display:none!important}
+    #commercialSharingModal:not([hidden]){
+      position:fixed!important;inset:0!important;z-index:2147483000!important;
+      display:flex!important;align-items:center!important;justify-content:center!important;
+      box-sizing:border-box!important;
+      padding:calc(14px + env(safe-area-inset-top)) 14px calc(14px + env(safe-area-inset-bottom))!important;
+      overflow-y:auto!important;overscroll-behavior:contain!important;
+      background:rgba(28,20,15,.62)!important;
+      isolation:isolate!important;
+    }
+    #commercialSharingModal .terms-dialog{
+      position:relative!important;z-index:1!important;
+      width:min(100%,560px)!important;max-height:calc(100dvh - 28px - env(safe-area-inset-top) - env(safe-area-inset-bottom))!important;
+      overflow-y:auto!important;overscroll-behavior:contain!important;
+      box-sizing:border-box!important;margin:auto!important;
+      padding:clamp(18px,4vw,28px)!important;
+      border:1px solid #f0dfd3!important;border-radius:24px!important;
+      background:linear-gradient(155deg,#fffefa 0%,#fff7f0 100%)!important;
+      color:#211f1c!important;
+      box-shadow:0 24px 80px rgba(0,0,0,.28)!important;
+      -webkit-overflow-scrolling:touch!important;
+    }
+    #commercialSharingModal .terms-dialog h2{
+      margin:4px 0 10px!important;font-size:clamp(22px,5vw,28px)!important;
+      line-height:1.2!important;text-align:left!important;color:#211f1c!important;
+    }
+    #commercialSharingModal .terms-eyebrow{
+      margin:0 0 8px!important;color:#c75a24!important;
+      font-size:11px!important;font-weight:850!important;letter-spacing:.12em!important;text-transform:uppercase!important;
+    }
+    #commercialSharingModal .terms-intro{
+      margin:0 0 18px!important;color:#7a7069!important;font-size:14px!important;line-height:1.5!important;
+    }
+    #commercialSharingModal .terms-item{
+      display:grid!important;grid-template-columns:34px minmax(0,1fr)!important;
+      gap:12px!important;align-items:start!important;
+      margin:0!important;padding:14px 0!important;
+      border-bottom:1px solid #eee3da!important;
+    }
+    #commercialSharingModal .terms-number{
+      display:grid!important;place-items:center!important;width:32px!important;height:32px!important;
+      border-radius:10px!important;background:#ffeadb!important;color:#bd4d18!important;
+      font-size:15px!important;font-weight:850!important;
+    }
+    #commercialSharingModal .terms-item strong{display:block!important;margin:1px 0 5px!important;font-size:15px!important;line-height:1.3!important}
+    #commercialSharingModal .terms-item p{margin:0!important;color:#716961!important;font-size:13px!important;line-height:1.5!important}
+    #commercialSharingModal .terms-consent{
+      display:flex!important;align-items:center!important;gap:12px!important;
+      margin:18px 0 14px!important;padding:13px!important;
+      border:1px solid #f0b58f!important;border-radius:14px!important;
+      background:#fff4eb!important;color:#49352a!important;
+      font-size:12px!important;font-weight:800!important;line-height:1.4!important;
+    }
+    #commercialSharingModal .terms-consent input{
+      width:22px!important;height:22px!important;flex:0 0 22px!important;
+      margin:0!important;accent-color:#ef6b22!important;
+    }
+    #commercialSharingModal .terms-actions{
+      position:sticky!important;bottom:-1px!important;
+      display:grid!important;grid-template-columns:1fr 1fr!important;gap:10px!important;
+      margin:0 -2px -2px!important;padding:12px 2px 2px!important;
+      background:linear-gradient(180deg,rgba(255,247,240,0),#fff7f0 22%)!important;
+    }
+    #commercialSharingModal .terms-actions button{
+      min-width:0!important;min-height:48px!important;margin:0!important;
+      border-radius:14px!important;font-size:14px!important;font-weight:800!important;
+    }
+    #commercialSharingModal .terms-cancel{
+      border:1px solid #e7d8cd!important;background:#fff!important;color:#75665c!important;box-shadow:none!important;
+    }
+    #commercialSharingModal .terms-accept{
+      border:0!important;background:linear-gradient(110deg,#f78335,#ed641e)!important;color:#fff!important;
+    }
+    #commercialSharingModal .terms-accept:disabled{opacity:.48!important;cursor:not-allowed!important;box-shadow:none!important}
+    body.zelpx-modal-open{overflow:hidden!important;overscroll-behavior:none!important}
+    body.zelpx-modal-open .dashboard-menu{z-index:1!important;pointer-events:none!important}
+    @media(max-width:600px){
+      #commercialSharingModal:not([hidden]){align-items:center!important;padding:calc(10px + env(safe-area-inset-top)) 10px calc(10px + env(safe-area-inset-bottom))!important}
+      #commercialSharingModal .terms-dialog{width:100%!important;max-height:calc(100dvh - 20px - env(safe-area-inset-top) - env(safe-area-inset-bottom))!important;border-radius:20px!important;padding:18px!important}
+      #commercialSharingModal .terms-item{padding:12px 0!important}
+      #commercialSharingModal .terms-actions{grid-template-columns:1fr!important}
+    }
+  </style>
   <div id="commercialSharingModal" hidden role="dialog" aria-modal="true" aria-labelledby="commercialSharingHeading" aria-describedby="commercialSharingIntro">
     <div class="terms-dialog">
       <p class="terms-eyebrow">ZELPX · Before submitting</p>
