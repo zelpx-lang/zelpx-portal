@@ -5210,29 +5210,34 @@ html body main.container #authView #phoneField.hidden{display:none!important}
 }
 </style>
 
-<style id="zelpx-customer-login-lock-header-position">
-/* Stabilize the customer login viewport: fixed header and fixed content frame, no rubber-band movement. */
+<style id="zelpx-customer-login-stable-viewport">
+/* Keep the login header stationary without fixed-position jumps or page rubber-banding. */
 @media(max-width:700px){
  html,body{
-   width:100%!important;height:100%!important;min-height:100%!important;
+   width:100%!important;height:100%!important;height:100dvh!important;min-height:0!important;
    margin:0!important;overflow:hidden!important;overscroll-behavior:none!important;
  }
  body:has(#authView:not(.hidden)):not(:has(#nameField:not(.hidden))){
-   position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;
-   display:block!important;overflow:hidden!important;overscroll-behavior:none!important;
-   touch-action:pan-x!important;
+   display:flex!important;flex-direction:column!important;position:relative!important;
+   padding:0!important;overflow:hidden!important;touch-action:pan-x pan-y!important;
  }
  body:has(#authView:not(.hidden)):not(:has(#nameField:not(.hidden)))>header.top{
-   position:fixed!important;z-index:1000!important;top:0!important;left:0!important;right:0!important;
-   width:100%!important;height:58px!important;min-height:58px!important;max-height:58px!important;
-   margin:0!important;transform:none!important;transition:none!important;
+   position:relative!important;inset:auto!important;z-index:2!important;
+   flex:0 0 58px!important;width:100%!important;height:58px!important;
+   min-height:58px!important;max-height:58px!important;margin:0!important;
+   transform:none!important;transition:none!important;
  }
  body:has(#authView:not(.hidden)):not(:has(#nameField:not(.hidden)))>main.container{
-   position:fixed!important;z-index:1!important;top:58px!important;left:0!important;right:0!important;bottom:0!important;
-   width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;
-   margin:0!important;overflow:hidden!important;overscroll-behavior:none!important;
-   transform:none!important;transition:none!important;
+   position:relative!important;inset:auto!important;z-index:1!important;
+   flex:1 1 auto!important;min-height:0!important;height:auto!important;max-height:none!important;
+   width:100%!important;margin:0 auto!important;overflow:hidden!important;
+   overscroll-behavior:none!important;transform:none!important;transition:none!important;
    display:flex!important;align-items:center!important;justify-content:center!important;
+   padding:4px 14px 6px!important;
+ }
+ body:has(#authView:not(.hidden)):not(:has(#nameField:not(.hidden)))>main.container #authView{
+   width:100%!important;max-width:440px!important;max-height:100%!important;
+   margin:0 auto!important;padding:0!important;overflow:visible!important;
  }
 }
 </style>
