@@ -1565,7 +1565,7 @@ body:has(#authView:not(.hidden)) #authView .social-auth-button{
         : "new-password";
 
       $("submitButton").textContent = isLogin
-        ? "Log In"
+        ? "Sign In"
         : "Create Account";
       $("forgotPasswordRow").classList.toggle("hidden", !isLogin);
 
@@ -1574,8 +1574,8 @@ body:has(#authView:not(.hidden)) #authView .social-auth-button{
         : "Already have an account?";
 
       $("switchLink").textContent = isLogin
-        ? "Create Account"
-        : "Log In";
+        ? "Create Customer Account"
+        : "Back to Log In";
     }
 
     // Social sign-in is available only on the customer portal.
@@ -4779,6 +4779,39 @@ body:has(#authView:not(.hidden)) #authView .social-auth-button{height:40px!impor
  body:has(#authView:not(.hidden)) #authView>h1{font-size:52px!important}
  body:has(#authView:not(.hidden)) #authView>.subtitle{font-size:19px!important}
  body:has(#authView:not(.hidden)) #authView .login-card{padding:26px 24px!important}
+}
+</style>
+
+<style id="zelpx-customer-login-match-reference-final">
+/* Direct element selectors: mirror the approved Contractor Login proportions on Customer Login. */
+#authView .login-card{box-sizing:border-box!important;width:100%!important;max-width:100%!important;padding:18px 14px 20px!important;border-radius:22px!important;background:#fff!important;box-shadow:0 8px 24px rgba(130,80,35,.08)!important}
+#authView #authForm{display:flex!important;flex-direction:column!important;gap:0!important}
+#authView #authForm>label{display:block!important;margin:0 0 6px 5px!important;font-size:16px!important;font-weight:800!important;line-height:1.25!important;text-transform:uppercase!important;color:#111!important}
+#authView #authForm>input,
+#authView #authForm .password-field input{box-sizing:border-box!important;width:100%!important;height:44px!important;min-height:44px!important;max-height:44px!important;margin:0 0 18px!important;padding:0 14px!important;border:1.4px solid #d5d5d5!important;border-radius:12px!important;background:#fff!important;font-size:16px!important;color:#111!important;box-shadow:none!important}
+#authView #authForm .password-field{position:relative!important;height:44px!important;min-height:44px!important;margin:0 0 18px!important}
+#authView #authForm .password-field input{margin:0!important;padding-right:48px!important}
+#authView #authForm .password-toggle{position:absolute!important;right:8px!important;top:50%!important;transform:translateY(-50%)!important;width:34px!important;height:34px!important;min-height:34px!important;padding:5px!important;border:0!important;background:transparent!important;box-shadow:none!important}
+#authView #authForm #submitButton{display:flex!important;align-items:center!important;justify-content:center!important;width:100%!important;height:48px!important;min-height:48px!important;max-height:48px!important;margin:0!important;padding:0 12px!important;border:0!important;border-radius:999px!important;background:linear-gradient(100deg,#ff7a1f,#ff5c05)!important;color:#fff!important;font-size:20px!important;font-weight:800!important;box-shadow:0 5px 14px rgba(255,106,13,.22)!important}
+#authView #authForm .customer-create-account{display:flex!important;flex-direction:column!important;margin:10px 0 0!important}
+#authView #authForm .customer-create-account #switchText{display:none!important}
+#authView #authForm #switchLink{display:flex!important;align-items:center!important;justify-content:center!important;width:100%!important;height:48px!important;min-height:48px!important;max-height:48px!important;margin:0!important;padding:0 10px!important;border:1.5px solid #ee873f!important;border-radius:999px!important;background:#fff!important;color:#111!important;font-size:16px!important;font-weight:800!important;text-decoration:none!important}
+#authView #authForm #forgotPasswordRow{display:block!important;margin:12px 0 18px!important;text-align:center!important}
+#authView #authForm #forgotPasswordLink{display:inline-block!important;margin:0!important;color:#c85d1d!important;font-size:16px!important;font-weight:800!important;text-decoration:none!important}
+#authView .social-auth{display:grid!important;gap:8px!important;margin:10px 0 0!important}
+#authView .social-auth-divider{display:flex!important;align-items:center!important;gap:10px!important;margin:0 0 4px!important;color:#777!important;font-size:14px!important;font-weight:600!important}
+#authView .social-auth-divider:before,#authView .social-auth-divider:after{content:""!important;flex:1!important;height:1px!important;background:#d8d8d8!important}
+#authView .social-auth-button{display:flex!important;align-items:center!important;justify-content:center!important;width:100%!important;height:42px!important;min-height:42px!important;margin:0!important;padding:0 10px!important;border:1.4px solid #d5d5d5!important;border-radius:999px!important;background:#fff!important;color:#111!important;font-size:15px!important;font-weight:800!important;box-shadow:none!important}
+#authView .social-auth-button+.social-auth-button{margin-top:0!important}
+@media(max-width:899px){
+ #authView>h1{font-size:33px!important;line-height:1.15!important;margin:0!important}
+ #authView>.subtitle{max-width:340px!important;margin:10px auto 20px!important;font-size:15px!important;line-height:1.35!important}
+ #authView .login-card{padding:16px 14px 18px!important}
+ #authView #authForm>input,#authView #authForm .password-field input{height:42px!important;min-height:42px!important;max-height:42px!important;margin-bottom:14px!important}
+ #authView #authForm .password-field{height:42px!important;min-height:42px!important;margin-bottom:14px!important}
+ #authView #authForm #submitButton,#authView #authForm #switchLink{height:46px!important;min-height:46px!important;max-height:46px!important}
+ #authView #authForm #forgotPasswordRow{margin:10px 0 14px!important}
+ #authView .social-auth-button{height:40px!important;min-height:40px!important}
 }
 </style>
 </body>
