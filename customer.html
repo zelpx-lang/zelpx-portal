@@ -5929,5 +5929,42 @@ html body #dashboardView:not(.hidden){
 }
 </style>
 
+
+<style id="zelpx-customer-dashboard-header-extra-compact">
+@media(max-width:899px){
+ html body:has(#dashboardView:not(.hidden))>header.top{
+   height:60px!important;
+   min-height:60px!important;
+   max-height:60px!important;
+   padding:0 16px!important;
+ }
+ html body:has(#dashboardView:not(.hidden))>header.top .brand{
+   height:40px!important;
+   line-height:40px!important;
+   padding-left:45px!important;
+   font-size:25px!important;
+   letter-spacing:-.4px!important;
+ }
+ html body:has(#dashboardView:not(.hidden))>header.top .brand:before{
+   width:38px!important;
+   height:38px!important;
+   font-size:26px!important;
+   border-radius:10px!important;
+ }
+ html body:has(#dashboardView:not(.hidden))>header.top .zelpx-auth-home{
+   height:38px!important;
+   min-height:38px!important;
+   max-height:38px!important;
+   padding:0 15px!important;
+   font-size:15px!important;
+   gap:6px!important;
+ }
+ html body:has(#dashboardView:not(.hidden))>header.top .zelpx-auth-home svg{
+   width:17px!important;
+   height:17px!important;
+ }
+}
+</style>
+
 </body>
 </html>
