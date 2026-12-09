@@ -5965,5 +5965,90 @@ body:has(#authView #signupFields:not(.hidden)) #authView .actions #cancelSignupB
 #authView #signupFields #signupLicenseFields:not(.hidden){display:grid!important}
 </style>
 
+
+<style id="zelpx-mobile-profession-width-and-scrollbar-cleanup">
+/* Remove nested vertical rails and prevent child cards from shrinking on mobile. */
+@media(max-width:700px){
+  #authView #signupFields:not(.hidden),
+  #authView #signupFields .signup-profession-section,
+  #authView #signupFields #signupProfessionOptions,
+  #authView #signupFields #signupSelectedServicesPanel,
+  #authView #signupFields #signupLicenseReviewPanel{
+    box-sizing:border-box!important;
+    width:100%!important;
+    max-width:100%!important;
+    min-width:0!important;
+    margin-left:0!important;
+    margin-right:0!important;
+  }
+  #authView #signupFields .signup-profession-section{
+    padding:12px!important;
+    border-left:0!important;
+    border-right:0!important;
+    border-radius:16px!important;
+    overflow:visible!important;
+  }
+  #authView #signupFields #signupProfessionOptions{
+    display:grid!important;
+    grid-template-columns:minmax(0,1fr)!important;
+    align-items:stretch!important;
+    justify-items:stretch!important;
+    padding:2px 0 6px!important;
+    overflow-x:hidden!important;
+    scrollbar-width:none!important;
+    -ms-overflow-style:none!important;
+  }
+  #authView #signupFields #signupProfessionOptions::-webkit-scrollbar,
+  #authView #signupFields #signupLicenseReviewPanel::-webkit-scrollbar{
+    width:0!important;
+    height:0!important;
+    display:none!important;
+  }
+  #authView #signupFields #signupProfessionOptions>label{
+    box-sizing:border-box!important;
+    display:flex!important;
+    width:100%!important;
+    max-width:100%!important;
+    min-width:0!important;
+    margin:0!important;
+  }
+  #authView #signupFields #signupSelectedServicesPanel{
+    display:block!important;
+    padding:14px!important;
+    border-radius:16px!important;
+    overflow-wrap:anywhere!important;
+  }
+  #authView #signupFields #signupSelectedServicesPanel>div:first-child{
+    display:flex!important;
+    flex-direction:row!important;
+    align-items:center!important;
+    justify-content:space-between!important;
+    flex-wrap:nowrap!important;
+    gap:10px!important;
+    width:100%!important;
+  }
+  #authView #signupFields #signupSelectedServicesPanel strong{
+    min-width:0!important;
+    flex:1 1 auto!important;
+    white-space:normal!important;
+  }
+  #authView #signupFields #signupSelectedServicesCount{
+    flex:0 0 auto!important;
+    white-space:nowrap!important;
+    text-align:right!important;
+  }
+  #authView #signupFields #signupLicenseReviewPanel{
+    padding:12px!important;
+    border-left:0!important;
+    border-right:0!important;
+    border-radius:15px!important;
+    overflow-y:auto!important;
+    overflow-x:hidden!important;
+    scrollbar-width:none!important;
+    -ms-overflow-style:none!important;
+  }
+}
+</style>
+
 </body>
 </html>
