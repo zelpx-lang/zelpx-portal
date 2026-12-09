@@ -23,6 +23,19 @@
   try { sessionStorage.removeItem("zelpx.oauth.pending"); } catch (_) {}
 })();
 </script>
+<style id="zelpx-customer-critical-first-paint">
+/* Match the contractor portal's auth-pending first-paint protection.
+   This rule is intentionally placed before every external script and
+   stylesheet so customer form SVG icons cannot paint during navigation. */
+html.zelpx-session-check body > :not(#zelpxAccountOpening) {
+  display:none!important;
+  visibility:hidden!important;
+}
+html.zelpx-session-check body > #zelpxAccountOpening {
+  visibility:visible!important;
+}
+</style>
+
 <style>
 
     /* Compact, touch-friendly service answer controls */
@@ -6222,25 +6235,6 @@ html body #dashboardView:not(.hidden){
    width:17px!important;
    height:17px!important;
  }
-}
-</style>
-
-<style id="zelpx-customer-refresh-icon-guard">
-/* During initial session validation, hide the entire customer page chrome.
-   Keep only the dedicated ZELPX opening screen visible so auth SVG icons,
-   labels, and buttons cannot flash independently while the page initializes. */
-html.zelpx-session-check body > header.top,
-html.zelpx-session-check body > main.container {
-  display:none!important;
-  visibility:hidden!important;
-}
-html.zelpx-session-check body > #zelpxAccountOpening {
-  display:flex!important;
-  visibility:visible!important;
-}
-html.zelpx-session-check #authView .auth-field-icon {
-  display:none!important;
-  visibility:hidden!important;
 }
 </style>
 
