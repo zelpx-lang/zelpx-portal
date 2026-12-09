@@ -5572,6 +5572,16 @@ html body main.container #authView #phoneField.hidden{display:none!important}
    width:100%!important;max-width:100%!important;padding-left:9px!important;padding-right:9px!important
  }
 }
+
+/* Widen the customer login composition by 10% while keeping it inside the phone viewport. */
+@media(max-width:700px){
+ body:has(#authView:not(.hidden)):not(:has(#nameField:not(.hidden)))>main.container #authView{
+   width:110%!important;max-width:none!important;margin-left:-5%!important;margin-right:-5%!important
+ }
+ body:has(#authView:not(.hidden)):not(:has(#nameField:not(.hidden)))>main.container #authView .login-card{
+   width:100%!important;max-width:none!important
+ }
+}
 </style>
 
 </body>
