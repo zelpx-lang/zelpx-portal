@@ -2931,9 +2931,7 @@ body:has(#authView:not(.hidden)) #authView .social-auth-button{
             if (purpose === "request_submission" && !window.zelpxCommercialSharingAccepted) {
               const termsAccepted = await window.zelpxShowCommercialSharingTerms();
               if (!termsAccepted) {
-                status.style.cssText="padding:10px;border-radius:10px;background:#fff0ed;color:#a83224";
-                status.textContent="Please review and accept the ZELPX conditions before submitting your request.";
-                confirmButton.disabled=false; confirmButton.textContent="Verify";
+                finish(false);
                 return;
               }
             }
