@@ -5241,5 +5241,141 @@ html body main.container #authView #phoneField.hidden{display:none!important}
  }
 }
 </style>
+
+<style id="zelpx-customer-login-final-verified-layout">
+/* Final customer sign-in layout: same compact proportions as the approved Contractor Login. */
+@media(max-width:700px){
+ html,body{width:100%!important;height:100%!important;height:100dvh!important;min-height:0!important;margin:0!important;overflow:hidden!important;overscroll-behavior:none!important}
+ body:has(#authView:not(.hidden)):not(:has(#nameField:not(.hidden))){
+   position:relative!important;display:flex!important;flex-direction:column!important;
+   width:100%!important;height:100%!important;height:100dvh!important;min-height:0!important;
+   padding:0!important;overflow:hidden!important;background:#fff7f1!important;touch-action:pan-x pan-y!important
+ }
+ body:has(#authView:not(.hidden)):not(:has(#nameField:not(.hidden)))>header.top{
+   position:relative!important;inset:auto!important;z-index:2!important;flex:0 0 58px!important;
+   display:flex!important;align-items:center!important;justify-content:space-between!important;
+   box-sizing:border-box!important;width:100%!important;height:58px!important;min-height:58px!important;max-height:58px!important;
+   margin:0!important;padding:6px 14px!important;background:#fff!important;border-bottom:1px solid #f1eee9!important;
+   transform:none!important;transition:none!important
+ }
+ body:has(#authView:not(.hidden)):not(:has(#nameField:not(.hidden)))>header.top>div{display:flex!important;align-items:center!important}
+ body:has(#authView:not(.hidden)):not(:has(#nameField:not(.hidden)))>header.top small{display:none!important}
+ body:has(#authView:not(.hidden)):not(:has(#nameField:not(.hidden)))>header.top .brand{
+   position:relative!important;display:flex!important;align-items:center!important;
+   margin:0!important;padding:0 0 0 44px!important;color:#080808!important;
+   font-size:26px!important;font-weight:900!important;line-height:38px!important;letter-spacing:0!important
+ }
+ body:has(#authView:not(.hidden)):not(:has(#nameField:not(.hidden)))>header.top .brand:before{
+   content:"Z"!important;position:absolute!important;left:0!important;top:50%!important;transform:translateY(-50%)!important;
+   display:grid!important;place-items:center!important;width:36px!important;height:36px!important;border-radius:10px!important;
+   background:linear-gradient(135deg,#ff8b35,#f15b18)!important;color:#fff!important;font-size:25px!important;font-weight:900!important
+ }
+ body:has(#authView:not(.hidden)):not(:has(#nameField:not(.hidden)))>header.top .zelpx-auth-home{
+   position:static!important;display:flex!important;align-items:center!important;justify-content:center!important;gap:7px!important;
+   flex:0 0 auto!important;height:38px!important;min-height:38px!important;padding:0 15px!important;
+   border:0!important;border-radius:999px!important;background:linear-gradient(105deg,#ff8126,#f35d12)!important;
+   color:#fff!important;font-size:15px!important;font-weight:800!important;line-height:1!important;white-space:nowrap!important;
+   box-shadow:0 5px 14px rgba(239,104,34,.18)!important;transform:none!important
+ }
+ body:has(#authView:not(.hidden)):not(:has(#nameField:not(.hidden)))>main.container{
+   position:relative!important;inset:auto!important;z-index:1!important;flex:1 1 auto!important;
+   display:flex!important;align-items:center!important;justify-content:center!important;
+   box-sizing:border-box!important;width:100%!important;max-width:100%!important;height:auto!important;min-height:0!important;
+   margin:0!important;padding:8px 14px 12px!important;overflow:hidden!important;background:linear-gradient(180deg,#ffe1c8 0,#fff7f1 150px,#fffaf6 100%)!important;
+   border:0!important;border-radius:0!important;box-shadow:none!important;transform:none!important;transition:none!important
+ }
+ body:has(#authView:not(.hidden)):not(:has(#nameField:not(.hidden)))>main.container #authView{
+   display:block!important;box-sizing:border-box!important;width:100%!important;max-width:420px!important;
+   max-height:100%!important;margin:0 auto!important;padding:0!important;overflow:visible!important;background:transparent!important
+ }
+ body:has(#authView:not(.hidden)):not(:has(#nameField:not(.hidden)))>main.container #authView>h1{
+   margin:0 0 5px!important;padding:0!important;text-align:center!important;
+   color:#111!important;font-size:clamp(23px,5.5vw,29px)!important;font-weight:850!important;
+   line-height:1.12!important;letter-spacing:-.6px!important
+ }
+ body:has(#authView:not(.hidden)):not(:has(#nameField:not(.hidden)))>main.container #authView>.subtitle{
+   max-width:350px!important;margin:0 auto 9px!important;padding:0!important;text-align:center!important;
+   color:#777!important;font-size:13px!important;line-height:1.3!important
+ }
+ body:has(#authView:not(.hidden)):not(:has(#nameField:not(.hidden)))>main.container #authView .login-card{
+   display:block!important;box-sizing:border-box!important;width:100%!important;max-width:100%!important;
+   max-height:calc(100dvh - 82px)!important;margin:0 auto!important;padding:12px 13px!important;
+   overflow:visible!important;border:0!important;border-radius:21px!important;background:#fff!important;
+   box-shadow:0 8px 24px rgba(150,80,20,.07)!important
+ }
+ body:has(#authView:not(.hidden)):not(:has(#nameField:not(.hidden)))>main.container #authView #authForm{
+   display:flex!important;flex-direction:column!important;gap:0!important;width:100%!important;margin:0!important;padding:0!important
+ }
+ body:has(#authView:not(.hidden)):not(:has(#nameField:not(.hidden)))>main.container #authView #authForm>label{
+   display:block!important;margin:0 0 4px 3px!important;padding:0!important;color:#111!important;
+   font-size:14px!important;font-weight:800!important;line-height:1.2!important;text-transform:uppercase!important;letter-spacing:0!important
+ }
+ body:has(#authView:not(.hidden)):not(:has(#nameField:not(.hidden)))>main.container #authView #authForm>input#email,
+ body:has(#authView:not(.hidden)):not(:has(#nameField:not(.hidden)))>main.container #authView #authForm .password-field,
+ body:has(#authView:not(.hidden)):not(:has(#nameField:not(.hidden)))>main.container #authView #authForm .password-field #password{
+   box-sizing:border-box!important;width:100%!important;height:36px!important;min-height:36px!important;max-height:36px!important
+ }
+ body:has(#authView:not(.hidden)):not(:has(#nameField:not(.hidden)))>main.container #authView #authForm>input#email{
+   margin:0 0 9px!important;padding:0 13px!important;border:1.3px solid #d8d8d8!important;border-radius:11px!important;
+   background:#fff!important;font-size:14px!important;line-height:36px!important;box-shadow:none!important
+ }
+ body:has(#authView:not(.hidden)):not(:has(#nameField:not(.hidden)))>main.container #authView #authForm .password-field{
+   position:relative!important;margin:0 0 10px!important;padding:0!important
+ }
+ body:has(#authView:not(.hidden)):not(:has(#nameField:not(.hidden)))>main.container #authView #authForm .password-field #password{
+   margin:0!important;padding:0 44px 0 13px!important;border:1.3px solid #d8d8d8!important;border-radius:11px!important;
+   background:#fff!important;font-size:14px!important;line-height:36px!important;box-shadow:none!important
+ }
+ body:has(#authView:not(.hidden)):not(:has(#nameField:not(.hidden)))>main.container #authView #authForm .password-toggle{
+   position:absolute!important;right:4px!important;top:50%!important;transform:translateY(-50%)!important;
+   width:30px!important;height:30px!important;min-height:30px!important;margin:0!important;padding:4px!important;
+   border:0!important;background:transparent!important;box-shadow:none!important
+ }
+ body:has(#authView:not(.hidden)):not(:has(#nameField:not(.hidden)))>main.container #authView #authForm #submitButton{
+   display:flex!important;align-items:center!important;justify-content:center!important;width:100%!important;
+   height:41px!important;min-height:41px!important;max-height:41px!important;margin:0!important;padding:0 12px!important;
+   border:0!important;border-radius:999px!important;background:linear-gradient(105deg,#ff781b,#ff5900)!important;
+   color:#fff!important;font-size:18px!important;font-weight:850!important;line-height:1!important;
+   box-shadow:0 6px 15px rgba(255,100,10,.18)!important
+ }
+ body:has(#authView:not(.hidden)):not(:has(#nameField:not(.hidden)))>main.container #authView #authForm .customer-create-account{
+   display:flex!important;flex-direction:column!important;align-items:stretch!important;margin:7px 0 0!important;padding:0!important
+ }
+ body:has(#authView:not(.hidden)):not(:has(#nameField:not(.hidden)))>main.container #authView #authForm .customer-create-account #switchText{display:none!important}
+ body:has(#authView:not(.hidden)):not(:has(#nameField:not(.hidden)))>main.container #authView #authForm #switchLink{
+   display:flex!important;align-items:center!important;justify-content:center!important;width:100%!important;
+   height:37px!important;min-height:37px!important;max-height:37px!important;margin:0!important;padding:0 10px!important;
+   border:1.4px solid #ed873e!important;border-radius:999px!important;background:#fff!important;
+   color:#111!important;font-size:14px!important;font-weight:800!important;line-height:1.15!important;text-decoration:none!important
+ }
+ body:has(#authView:not(.hidden)):not(:has(#nameField:not(.hidden)))>main.container #authView #authForm #forgotPasswordRow{
+   display:block!important;margin:7px 0 9px!important;text-align:center!important
+ }
+ body:has(#authView:not(.hidden)):not(:has(#nameField:not(.hidden)))>main.container #authView #authForm #forgotPasswordLink{
+   display:inline-block!important;margin:0!important;color:#c45b1e!important;font-size:13px!important;font-weight:800!important;text-decoration:none!important
+ }
+ body:has(#authView:not(.hidden)):not(:has(#nameField:not(.hidden)))>main.container #authView .social-auth{
+   display:grid!important;grid-template-columns:1fr!important;gap:6px!important;margin:0!important;padding:0!important
+ }
+ body:has(#authView:not(.hidden)):not(:has(#nameField:not(.hidden)))>main.container #authView .social-auth-divider{
+   display:flex!important;align-items:center!important;gap:10px!important;margin:0 0 2px!important;
+   color:#777!important;font-size:12px!important;line-height:1.2!important
+ }
+ body:has(#authView:not(.hidden)):not(:has(#nameField:not(.hidden)))>main.container #authView .social-auth-button{
+   display:flex!important;align-items:center!important;justify-content:center!important;width:100%!important;
+   height:34px!important;min-height:34px!important;max-height:34px!important;margin:0!important;padding:0 10px!important;
+   border:1.2px solid #dedede!important;border-radius:999px!important;background:#fff!important;color:#111!important;
+   font-size:13px!important;font-weight:800!important;box-shadow:none!important
+ }
+ body:has(#authView:not(.hidden)):not(:has(#nameField:not(.hidden)))>main.container #authView #message:empty{display:none!important}
+}
+@media(max-width:700px) and (max-height:650px){
+ body:has(#authView:not(.hidden)):not(:has(#nameField:not(.hidden)))>main.container{padding-top:3px!important;padding-bottom:3px!important}
+ body:has(#authView:not(.hidden)):not(:has(#nameField:not(.hidden)))>main.container #authView>h1{font-size:22px!important;margin-bottom:3px!important}
+ body:has(#authView:not(.hidden)):not(:has(#nameField:not(.hidden)))>main.container #authView>.subtitle{font-size:12px!important;margin-bottom:5px!important}
+ body:has(#authView:not(.hidden)):not(:has(#nameField:not(.hidden)))>main.container #authView .login-card{padding:7px 10px!important}
+}
+</style>
+
 </body>
 </html>
