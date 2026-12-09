@@ -4446,6 +4446,39 @@ html.zelpx-android #additionalLicenseStatesWrap,
 html.zelpx-android #additionalLicenseStateModal {
   display: none !important;
 }
+
+/* Match the customer login: identical ZELPX brand, orange waves and white sign-in card. */
+body.auth-pending{background:radial-gradient(ellipse at 0% 12%,#ffe0c7 0,transparent 34%),radial-gradient(ellipse at 100% 92%,#ffd4aa 0,transparent 34%),#fffdfa!important}
+.top{min-height:92px!important;padding:16px 30px!important;justify-content:space-between!important;background:rgba(255,255,255,.97)!important;border-bottom:1px solid #f0e7df!important}
+.top>div:first-child{text-align:left!important}
+.brand{position:relative;padding-left:70px!important;font-size:34px!important;font-weight:900!important;letter-spacing:.16em!important;color:#171717!important}
+.brand::before{content:"Z";position:absolute;left:0;top:50%;transform:translateY(-50%);width:54px;height:54px;border-radius:15px;background:linear-gradient(140deg,#ff8b39,#ed5e18);color:white;display:grid;place-items:center;font-size:35px;font-weight:900;letter-spacing:0;box-shadow:0 6px 15px rgba(237,104,39,.18)}
+.brand::after{content:none!important}
+.top .zelpx-auth-home{min-height:54px!important;padding:0 24px!important;border:0!important;border-radius:999px!important;background:linear-gradient(110deg,#f78335,#ed641e)!important;color:#fff!important;font-size:18px!important;font-weight:800!important;box-shadow:0 8px 18px rgba(237,104,39,.2)!important}
+body.auth-pending main{position:relative;isolation:isolate;padding-top:36px!important;padding-bottom:48px!important}
+body.auth-pending main::before,body.auth-pending main::after{content:"";position:absolute;left:0;right:0;height:105px;z-index:-1;pointer-events:none;background:linear-gradient(165deg,rgba(255,180,112,.45),rgba(255,231,211,.08) 65%,transparent);clip-path:ellipse(85% 70% at 40% 0%)}
+body.auth-pending main::before{top:0}
+body.auth-pending main::after{bottom:0;transform:rotate(180deg)}
+#authView{max-width:680px!important;margin:0 auto 24px!important;padding:32px 30px 34px!important;border:1px solid #f0e7df!important;border-radius:28px!important;background:rgba(255,255,255,.96)!important;box-shadow:0 18px 42px rgba(69,43,25,.09)!important}
+#authView>h1{margin:2px 0 14px!important;text-align:center!important;font-size:clamp(34px,6vw,44px)!important;line-height:1.12!important;font-weight:850!important;letter-spacing:-.9px!important;color:#171717!important}
+#authView>p:first-of-type{max-width:540px;margin:0 auto 32px!important;text-align:center!important;color:#77716c!important;font-size:clamp(18px,3vw,21px)!important;line-height:1.5!important}
+#authView>.grid:not(#signupFields){display:grid!important;grid-template-columns:1fr!important;gap:14px!important}
+#authView label{margin:0 0 8px!important;color:#514941!important;font-size:15px!important;font-weight:800!important;letter-spacing:.04em}
+#authView input:not([type=checkbox]):not([type=radio]),#authView select{min-height:62px!important;padding:14px 18px!important;border:1px solid #e5ded8!important;border-radius:18px!important;background:#fff!important;color:#25211e!important;font-size:19px!important;box-shadow:inset 0 1px 2px rgba(0,0,0,.025)}
+#authView .password-field{margin:0!important}
+#authView .password-field input{padding-right:58px!important}
+#authView .password-toggle{right:16px!important;color:#777!important}
+#authView .actions{display:flex!important;flex-direction:column!important;gap:14px!important;margin-top:28px!important}
+#authView .actions #loginBtn{width:100%!important;min-height:66px!important;border:0!important;border-radius:999px!important;background:linear-gradient(110deg,#f78a3b,#ed5f18)!important;color:#fff!important;font-size:21px!important;font-weight:850!important;box-shadow:0 10px 22px rgba(237,104,39,.2)!important}
+#authView .actions #showSignupBtn{width:100%!important;min-height:62px!important;border:1.5px solid #ef8b4a!important;border-radius:999px!important;background:#fff!important;color:#25211e!important;font-size:18px!important;font-weight:800!important}
+#authView #forgotPasswordLink{align-self:center!important;color:#d95819!important;font-size:17px!important;font-weight:800!important;text-decoration:none!important}
+#authView #contractorSocialAuth{margin-top:28px!important}
+#authView .social-auth-divider{display:flex;align-items:center;gap:14px;color:#81766d;font-weight:700;margin:0 0 18px}
+#authView .social-auth-divider::before,#authView .social-auth-divider::after{content:"";height:1px;flex:1;background:#e9e1db}
+#authView .social-auth-button{width:100%!important;min-height:62px!important;margin:0 0 14px!important;border:1px solid #ddd!important;border-radius:999px!important;background:#fff!important;color:#211f1d!important;font-size:18px!important;font-weight:750!important;box-shadow:none!important}
+#authView>p.muted{margin-top:20px!important;color:#81766d!important;font-size:13px!important;line-height:1.5}
+@media(max-width:700px){.top{min-height:76px!important;padding:12px 14px!important}.brand{font-size:29px!important;padding-left:62px!important}.brand::before{width:48px;height:48px;font-size:31px;border-radius:13px}.top .zelpx-auth-home{min-height:48px!important;padding:0 18px!important;font-size:16px!important}body.auth-pending main{padding:28px 14px 38px!important}#authView{width:100%!important;padding:28px 18px!important;border-radius:25px!important}#authView>h1{font-size:34px!important}#authView>p:first-of-type{font-size:18px!important;margin-bottom:27px!important}#authView input:not([type=checkbox]):not([type=radio]),#authView select{min-height:58px!important;font-size:18px!important}#authView .actions #loginBtn{min-height:62px!important}#authView .social-auth-button{min-height:58px!important;font-size:17px!important}}
+
 </style>
 </body>
 </html>
