@@ -718,7 +718,7 @@ button:hover:not(:disabled){background:linear-gradient(135deg,#f79a61,#d95d24);b
 }
 
 /* Keep the incomplete sign-in form and dashboard out of view during refresh/session validation. */
-html.zelpx-session-check body > :not(#zelpxAccountOpening){visibility:hidden!important}
+html.zelpx-session-check body > :not(#zelpxAccountOpening){display:none!important;visibility:hidden!important}
 html.zelpx-session-check #zelpxAccountOpening,
 #zelpxAccountOpening.is-visible{display:flex}
 html.zelpx-session-check #zelpxAccountOpening{background:#fff!important}
