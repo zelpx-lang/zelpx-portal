@@ -6352,5 +6352,22 @@ html body:has(#appView:not(.hidden)){
 }
 </style>
 
+<style id="zelpx-contractor-dashboard-remove-decorative-background">
+/* Remove the beige/orange decorative page artwork from the authenticated
+   contractor dashboard only. Keep the login and signup backgrounds intact. */
+html body:has(#appView:not(.hidden)){
+  background:#fff!important;
+  background-image:none!important;
+  background-color:#fff!important;
+}
+html body:has(#appView:not(.hidden))::before,
+html body:has(#appView:not(.hidden))::after{
+  content:none!important;
+  display:none!important;
+  background:none!important;
+  background-image:none!important;
+}
+</style>
+
 </body>
 </html>
