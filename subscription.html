@@ -16,6 +16,143 @@
 .summary{margin-top:20px;background:#171717;color:white;border-radius:18px;padding:22px;display:grid;grid-template-columns:1fr auto;gap:18px;align-items:center}.summary h3{margin:0 0 7px;font-size:17px}.summary p{margin:0;color:#d4d4d4;font-size:13px;line-height:1.5}.amount{text-align:right}.amount strong{display:block;font-size:20px;color:#fdba74}.amount span{display:block;font-size:11px;color:#a3a3a3;margin-top:5px}.checkout{grid-column:1/-1;border:0;border-radius:12px;padding:15px 18px;background:var(--orange);color:white;font-size:14px;font-weight:850;cursor:pointer}.checkout:disabled{background:#525252;color:#d4d4d4;cursor:not-allowed}.footnote{font-size:12px;color:var(--muted);line-height:1.6;margin:15px 2px 0}.footnote strong{color:#525252}.status{margin-top:14px;padding:12px 14px;border-radius:12px;background:#fff7ed;color:#9a3412;font-size:13px;line-height:1.5}.status:empty{display:none} #currentSubscriptionCard[hidden]{display:none!important}.fine{margin-top:28px;text-align:center;color:#a3a3a3;font-size:11px}
 @media(max-width:760px){.plans{grid-template-columns:repeat(2,minmax(0,1fr))}.shell{padding:20px 15px 40px}.top{margin-bottom:28px}.plan{padding:17px}.plan.selected{padding:16.5px}}
 @media(max-width:420px){.plans{gap:9px}.plan{padding:14px;min-height:168px}.plan.selected{padding:13.5px}.plan-count{font-size:25px}.term-wrap{padding:15px}.term-options{grid-template-columns:1fr}.summary{grid-template-columns:1fr}.amount{text-align:left}.checkout{grid-column:auto}}
+
+/* ZELPX premium membership cards — visual-only refinement */
+.plans{
+  gap:16px;
+  align-items:stretch;
+}
+.plan{
+  display:flex;
+  flex-direction:column;
+  align-items:stretch;
+  min-width:0;
+  min-height:226px;
+  padding:21px 20px 18px;
+  overflow:hidden;
+  border:1px solid #e8e2dc;
+  border-radius:20px;
+  background:linear-gradient(155deg,#fff 0%,#fffdfa 100%);
+  box-shadow:0 5px 18px rgba(54,38,25,.045);
+  transition:border-color .18s ease,box-shadow .18s ease,background .18s ease,transform .18s ease;
+}
+.plan::before{
+  content:"";
+  position:absolute;
+  inset:0 0 auto;
+  height:4px;
+  background:linear-gradient(90deg,#f7a15e,#ef6b20);
+  opacity:0;
+  transition:opacity .18s ease;
+}
+.plan:hover{
+  border-color:#efb184;
+  transform:translateY(-2px);
+  box-shadow:0 10px 24px rgba(93,55,25,.08);
+}
+.plan.selected{
+  border:1.8px solid #ed741f;
+  padding:20.2px 19.2px 17.2px;
+  background:linear-gradient(155deg,#fffaf5 0%,#fff4e9 100%);
+  box-shadow:0 10px 28px rgba(226,105,29,.12),inset 0 0 0 1px rgba(255,255,255,.9);
+}
+.plan.selected::before{opacity:1}
+.plan .check{
+  right:17px;
+  top:17px;
+  width:25px;
+  height:25px;
+  border:1.5px solid #d8d2cc;
+  background:#fff;
+  color:transparent;
+  font-size:13px;
+  font-weight:900;
+}
+.plan.selected .check{
+  color:#fff;
+  background:linear-gradient(145deg,#fa8a32,#e85e13);
+  border-color:#ed741f;
+  box-shadow:0 3px 8px rgba(226,105,29,.22);
+}
+.plan-name{
+  margin:0 34px 15px 0;
+  color:#24211e;
+  font-size:clamp(16px,1.7vw,19px);
+  font-weight:850;
+  line-height:1.2;
+  letter-spacing:-.35px;
+}
+.plan-count{
+  display:flex;
+  align-items:baseline;
+  gap:7px;
+  color:#201d1a;
+  font-size:36px;
+  font-weight:900;
+  line-height:1;
+  letter-spacing:-1.4px;
+}
+.plan-count small{
+  font-size:12px;
+  letter-spacing:0;
+  color:#77716b;
+  font-weight:700;
+  white-space:nowrap;
+}
+.plan-desc{
+  min-height:54px;
+  margin:13px 0 15px;
+  color:#77716b;
+  font-size:13px;
+  line-height:1.5;
+}
+.plan-price{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:baseline;
+  gap:3px 7px;
+  margin:auto 0 0;
+  padding-top:13px;
+  border-top:1px solid #eee7e0;
+  color:#d85c16;
+}
+.plan-price .price-value{
+  min-width:0;
+  display:inline-block;
+  font-size:clamp(19px,2.2vw,25px);
+  font-weight:900;
+  line-height:1.1;
+  letter-spacing:-.8px;
+  white-space:nowrap;
+}
+.plan-price .price-term{
+  font-size:11px;
+  line-height:1.25;
+  color:#77716b;
+  font-weight:700;
+  white-space:nowrap;
+}
+.plan.selected .plan-price{border-top-color:#f2d8c5}
+@media(max-width:760px){
+  .plans{gap:13px}
+  .plan{min-height:220px;padding:19px 17px 16px}
+  .plan.selected{padding:18.2px 16.2px 15.2px}
+}
+@media(max-width:420px){
+  .plans{gap:10px}
+  .plan{min-height:210px;padding:16px 13px 14px;border-radius:17px}
+  .plan.selected{padding:15.2px 12.2px 13.2px}
+  .plan-name{font-size:16px;margin-bottom:13px}
+  .plan-count{font-size:31px}
+  .plan-count small{font-size:11px}
+  .plan-desc{font-size:12px;min-height:52px;margin:11px 0 13px}
+  .plan-price .price-value{font-size:20px}
+  .plan-price .price-term{font-size:10px}
+  .plan .check{right:12px;top:13px;width:22px;height:22px}
+}
+@media(hover:none){
+  .plan:hover{transform:none;box-shadow:0 5px 18px rgba(54,38,25,.045)}
+}
 </style>
 <style id="zelpx-global-page-background">html,body{background:#fff!important}</style>
 </head>
