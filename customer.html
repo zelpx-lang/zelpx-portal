@@ -1337,7 +1337,7 @@ body:has(#authView:not(.hidden)) #authView .social-auth-button{
         </div>
         <p class="service-search-hint">Type a few letters and tap a matching service, or choose from the full list below.</p>
         <label for="serviceType">Service Type</label>
-        <select id="serviceType" required>
+        <select id="serviceType" aria-hidden="true" tabindex="-1" style="display:none">
           <option value="">Select a service</option>
           <optgroup label="Remodeling & Construction">
             <option>Bathroom Remodeling</option><option>Kitchen Remodeling</option><option>Tile Installation</option><option>Flooring Installation</option><option>Carpet Installation</option><option>Drywall & Framing</option><option>Concrete & Foundation</option><option>Roofing</option><option>Gutters</option><option>Painting</option><option>Doors & Windows</option><option>Decks & Fences</option>
@@ -2609,6 +2609,136 @@ body:has(#authView:not(.hidden)) #authView .social-auth-button{
       $("serviceSearch").setAttribute("aria-expanded","false");
     });
 
+    // Branded service picker: replace Android's unstyleable native select popup.
+    (() => {
+      const select = $("serviceType");
+      if (!select) return;
+      const style = document.createElement("style");
+      style.id = "zelpx-customer-service-picker-style";
+      style.textContent = `
+        .zelpx-service-picker-trigger{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:54px;margin:7px 0 12px;padding:13px 16px;border:1.5px solid #e8d9cd;border-radius:15px;background:linear-gradient(180deg,#fff 0%,#fffaf6 100%);color:#342b25;font-size:16px;font-weight:700;text-align:left;box-shadow:0 3px 12px rgba(74,48,29,.045)}
+        .zelpx-service-picker-trigger:focus-visible{outline:3px solid #ffd1b8;outline-offset:2px;border-color:#e97843}
+        .zelpx-service-picker-trigger .picker-value{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+        .zelpx-service-picker-trigger .picker-chevron{flex:0 0 auto;color:#d96b35;font-size:20px;line-height:1}
+        .zelpx-service-picker-backdrop{position:fixed;inset:0;z-index:10050;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(35,28,24,.48);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
+        .zelpx-service-picker-backdrop[hidden]{display:none!important}
+        .zelpx-service-picker-dialog{display:flex;flex-direction:column;width:min(540px,100%);max-height:min(82dvh,760px);overflow:hidden;border:1px solid #f0e3d9;border-radius:24px;background:#fffdfa;box-shadow:0 24px 80px rgba(30,20,14,.25);color:#302923}
+        .zelpx-service-picker-head{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:20px 20px 15px;border-bottom:1px solid #f0e8e1;background:linear-gradient(135deg,#fffaf6,#fff)}
+        .zelpx-service-picker-heading{min-width:0}
+        .zelpx-service-picker-kicker{margin:0 0 4px;color:#d56b36;font-size:10px;font-weight:850;letter-spacing:.14em;text-transform:uppercase}
+        .zelpx-service-picker-title{margin:0;color:#2c2621;font-size:21px;font-weight:850;letter-spacing:-.5px}
+        .zelpx-service-picker-close{flex:0 0 auto;width:38px;height:38px;padding:0;border:1px solid #eee2d8;border-radius:50%;background:#fff;color:#74675e;font-size:22px;line-height:1;box-shadow:none}
+        .zelpx-service-picker-search-wrap{padding:14px 18px 10px;background:#fffdfa}
+        .zelpx-service-picker-search{width:100%;min-height:46px;padding:11px 14px;border:1px solid #e8ded5;border-radius:13px;background:#fff;color:#302923;font-size:15px;box-shadow:inset 0 1px 2px rgba(45,30,20,.025)}
+        .zelpx-service-picker-search:focus{outline:3px solid #ffe0ce;border-color:#e97843}
+        .zelpx-service-picker-list{min-height:90px;overflow-y:auto;overscroll-behavior:contain;padding:2px 14px 16px}
+        .zelpx-service-picker-group{margin:8px 0 5px;padding:9px 8px 6px;color:#a05a35;font-size:10px;font-weight:850;letter-spacing:.12em;text-transform:uppercase}
+        .zelpx-service-picker-option{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:51px;margin:3px 0;padding:11px 13px;border:1px solid #f0e9e2;border-radius:13px;background:#fff;color:#39312b;text-align:left;font-size:14px;font-weight:650;line-height:1.35;box-shadow:none}
+        .zelpx-service-picker-option:hover{border-color:#efc2a8;background:#fff8f3}
+        .zelpx-service-picker-option[aria-selected="true"]{border-color:#e97843;background:#fff2e9;color:#a94f24}
+        .zelpx-service-picker-check{display:grid;place-items:center;flex:0 0 21px;width:21px;height:21px;border:1.5px solid #d9d0c8;border-radius:50%;color:transparent;font-size:12px;font-weight:900}
+        .zelpx-service-picker-option[aria-selected="true"] .zelpx-service-picker-check{border-color:#e97843;background:#e97843;color:#fff}
+        .zelpx-service-picker-empty{padding:24px 12px;color:#81766d;text-align:center;font-size:14px}
+        .zelpx-service-picker-foot{padding:11px 18px;border-top:1px solid #f0e8e1;background:#fffaf6;color:#8a7c71;font-size:11px;text-align:center}
+        body.zelpx-service-picker-open{overflow:hidden!important}
+        @media(max-width:520px){.zelpx-service-picker-backdrop{padding:12px}.zelpx-service-picker-dialog{max-height:84dvh;border-radius:21px}.zelpx-service-picker-head{padding:17px 16px 13px}.zelpx-service-picker-title{font-size:19px}.zelpx-service-picker-search-wrap{padding:12px 14px 8px}.zelpx-service-picker-list{padding:2px 11px 13px}.zelpx-service-picker-option{min-height:49px;font-size:13.5px}}
+      `;
+      document.head.appendChild(style);
+      const trigger = document.createElement("button");
+      trigger.type = "button";
+      trigger.className = "zelpx-service-picker-trigger";
+      trigger.setAttribute("aria-haspopup","dialog");
+      trigger.setAttribute("aria-expanded","false");
+      trigger.innerHTML = '<span class="picker-value">Choose a service</span><span class="picker-chevron" aria-hidden="true">⌄</span>';
+      select.insertAdjacentElement("afterend", trigger);
+      const backdrop = document.createElement("div");
+      backdrop.className = "zelpx-service-picker-backdrop";
+      backdrop.hidden = true;
+      backdrop.innerHTML = `
+        <section class="zelpx-service-picker-dialog" role="dialog" aria-modal="true" aria-labelledby="zelpxServicePickerTitle">
+          <header class="zelpx-service-picker-head">
+            <div class="zelpx-service-picker-heading"><p class="zelpx-service-picker-kicker">ZELPX · Service request</p><h3 class="zelpx-service-picker-title" id="zelpxServicePickerTitle">Choose a service</h3></div>
+            <button type="button" class="zelpx-service-picker-close" aria-label="Close service list">×</button>
+          </header>
+          <div class="zelpx-service-picker-search-wrap"><input class="zelpx-service-picker-search" type="search" placeholder="Search available services…" autocomplete="off" aria-label="Search available services"></div>
+          <div class="zelpx-service-picker-list" role="listbox" aria-label="Available services"></div>
+          <footer class="zelpx-service-picker-foot">Select the service that best matches your project</footer>
+        </section>`;
+      document.body.appendChild(backdrop);
+      const list = backdrop.querySelector(".zelpx-service-picker-list");
+      const search = backdrop.querySelector(".zelpx-service-picker-search");
+      const closeButton = backdrop.querySelector(".zelpx-service-picker-close");
+      const valueLabel = trigger.querySelector(".picker-value");
+      const syncLabel = () => {
+        const option = select.selectedOptions[0];
+        valueLabel.textContent = option?.value ? option.textContent : "Choose a service";
+      };
+      const close = () => {
+        backdrop.hidden = true;
+        document.body.classList.remove("zelpx-service-picker-open");
+        trigger.setAttribute("aria-expanded","false");
+        trigger.focus({preventScroll:true});
+      };
+      const choose = option => {
+        select.value = option.value;
+        select.dispatchEvent(new Event("change",{bubbles:true}));
+        syncLabel();
+        close();
+      };
+      const render = () => {
+        const query = search.value.trim().toLocaleLowerCase();
+        list.replaceChildren();
+        let count = 0;
+        const groups = [...select.children].filter(node => node.tagName === "OPTGROUP");
+        const optionsToRender = groups.length ? groups.map(group => ({label:group.label,options:[...group.querySelectorAll("option")]})) : [{label:"Available Services",options:[...select.querySelectorAll("option")]}];
+        optionsToRender.forEach(group => {
+          const matching = group.options.filter(option => option.value && option.textContent.toLocaleLowerCase().includes(query));
+          if (!matching.length) return;
+          const heading = document.createElement("div");
+          heading.className = "zelpx-service-picker-group";
+          heading.textContent = group.label || "Available Services";
+          list.appendChild(heading);
+          matching.forEach(option => {
+            const item = document.createElement("button");
+            item.type = "button";
+            item.className = "zelpx-service-picker-option";
+            item.setAttribute("role","option");
+            item.setAttribute("aria-selected",String(select.value === option.value));
+            const name = document.createElement("span");
+            name.textContent = option.textContent;
+            const check = document.createElement("span");
+            check.className = "zelpx-service-picker-check";
+            check.textContent = "✓";
+            item.append(name,check);
+            item.addEventListener("click",()=>choose(option));
+            list.appendChild(item);
+            count++;
+          });
+        });
+        if (!count) {
+          const empty = document.createElement("div");
+          empty.className = "zelpx-service-picker-empty";
+          empty.textContent = "No matching services. Try another search.";
+          list.appendChild(empty);
+        }
+      };
+      trigger.addEventListener("click",()=>{
+        render();
+        search.value="";
+        render();
+        backdrop.hidden=false;
+        document.body.classList.add("zelpx-service-picker-open");
+        trigger.setAttribute("aria-expanded","true");
+        requestAnimationFrame(()=>search.focus());
+      });
+      search.addEventListener("input",render);
+      closeButton.addEventListener("click",close);
+      backdrop.addEventListener("click",event=>{if(event.target===backdrop)close();});
+      document.addEventListener("keydown",event=>{if(event.key==="Escape"&&!backdrop.hidden)close();});
+      select.addEventListener("change",syncLabel);
+      syncLabel();
+    })();
+
 
     // Keep the sphere selection across Google/Facebook OAuth redirects and URL cleanup.
     // The draft is browser-local until the customer successfully posts the request.
@@ -2957,6 +3087,9 @@ body:has(#authView:not(.hidden)) #authView .social-auth-button{
       button.textContent = "Submitting...";
 
       try {
+        if (!$("serviceType").value && !(sphereDraft.source === "sphere" && Array.isArray(sphereDraft.services) && sphereDraft.services.length)) {
+          throw new Error("Please choose a service before continuing.");
+        }
         const requestedServices = sphereDraft.source === "sphere" && Array.isArray(sphereDraft.services) ? sphereDraft.services : [];
         if (requestedServices.length && !$("confirmSelectedServices").checked) {
           // Restore the confirmation automatically if the page was refreshed mid-draft.
