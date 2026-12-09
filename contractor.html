@@ -5958,5 +5958,12 @@ body:has(#authView #signupFields:not(.hidden)) #authView .actions #cancelSignupB
 }
 </style>
 
+
+<style id="zelpx-contractor-hidden-license-panel-guard">
+/* Preserve the existing conditional visibility of the license-details panel. */
+#authView #signupFields #signupLicenseFields.hidden{display:none!important}
+#authView #signupFields #signupLicenseFields:not(.hidden){display:grid!important}
+</style>
+
 </body>
 </html>
