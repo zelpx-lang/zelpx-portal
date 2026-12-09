@@ -717,6 +717,14 @@ button:hover:not(:disabled){background:linear-gradient(135deg,#f79a61,#d95d24);b
  .grid{gap:3px}
 }
 
+/* Keep the incomplete sign-in form and dashboard out of view during refresh/session validation. */
+html.zelpx-session-check body > :not(#zelpxAccountOpening){visibility:hidden!important}
+html.zelpx-session-check #zelpxAccountOpening,
+#zelpxAccountOpening.is-visible{display:flex}
+html.zelpx-session-check #zelpxAccountOpening{background:#fff!important}
+html.zelpx-session-check #zelpxAccountOpening .opening-glow,
+html.zelpx-session-check #zelpxAccountOpening .opening-copy{display:none!important}
+
 /* Original ZELPX account-opening screen — centered single-line message */
 #zelpxAccountOpening{position:fixed;inset:0;z-index:200000;display:none;align-items:center;justify-content:center;overflow:hidden;padding:18px;background:#f6f2ec;color:#171513;font-family:Arial,sans-serif}
 #zelpxAccountOpening.is-visible{display:flex}
