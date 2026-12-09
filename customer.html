@@ -5520,6 +5520,45 @@ html body main.container #authView #phoneField.hidden{display:none!important}
    height:31px!important;min-height:31px!important;max-height:31px!important;font-size:13px!important
  }
 }
+
+/* Wider login card, tighter vertical footprint on phones. */
+@media(max-width:700px){
+ body:has(#authView:not(.hidden)):not(:has(#nameField:not(.hidden)))>main.container{
+   padding-left:7px!important;padding-right:7px!important
+ }
+ body:has(#authView:not(.hidden)):not(:has(#nameField:not(.hidden)))>main.container #authView{
+   max-width:560px!important
+ }
+ body:has(#authView:not(.hidden)):not(:has(#nameField:not(.hidden)))>main.container #authView .login-card{
+   width:100%!important;max-width:560px!important;padding:8px 10px 9px!important
+ }
+ body:has(#authView:not(.hidden)):not(:has(#nameField:not(.hidden)))>main.container #authView>h1{
+   margin-bottom:3px!important
+ }
+ body:has(#authView:not(.hidden)):not(:has(#nameField:not(.hidden)))>main.container #authView>.subtitle{
+   max-width:480px!important;margin-bottom:6px!important
+ }
+ body:has(#authView:not(.hidden)):not(:has(#nameField:not(.hidden)))>main.container #authView #authForm>input#email,
+ body:has(#authView:not(.hidden)):not(:has(#nameField:not(.hidden)))>main.container #authView #authForm .password-field,
+ body:has(#authView:not(.hidden)):not(:has(#nameField:not(.hidden)))>main.container #authView #authForm .password-field #password{
+   height:30px!important;min-height:30px!important;max-height:30px!important
+ }
+ body:has(#authView:not(.hidden)):not(:has(#nameField:not(.hidden)))>main.container #authView #authForm>input#email,
+ body:has(#authView:not(.hidden)):not(:has(#nameField:not(.hidden)))>main.container #authView #authForm .password-field #password{
+   line-height:30px!important
+ }
+ body:has(#authView:not(.hidden)):not(:has(#nameField:not(.hidden)))>main.container #authView #authForm>input#email{margin-bottom:5px!important}
+ body:has(#authView:not(.hidden)):not(:has(#nameField:not(.hidden)))>main.container #authView #authForm .password-field{margin-bottom:5px!important}
+ body:has(#authView:not(.hidden)):not(:has(#nameField:not(.hidden)))>main.container #authView #authForm #submitButton{
+   height:34px!important;min-height:34px!important;max-height:34px!important
+ }
+ body:has(#authView:not(.hidden)):not(:has(#nameField:not(.hidden)))>main.container #authView #authForm #switchLink{
+   height:32px!important;min-height:32px!important;max-height:32px!important
+ }
+ body:has(#authView:not(.hidden)):not(:has(#nameField:not(.hidden)))>main.container #authView .social-auth-button{
+   height:29px!important;min-height:29px!important;max-height:29px!important
+ }
+}
 </style>
 
 </body>
