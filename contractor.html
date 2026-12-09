@@ -852,7 +852,7 @@ body{font-family:Inter,system-ui,-apple-system,Arial,sans-serif!important;color:
       <div><label for="serviceState">State where you will work</label><select id="serviceState" autocomplete="address-level1" required><option value="">Select state</option></select></div>
       <div><label for="serviceRadius">Service radius</label><select id="serviceRadius" required><option value="10">10 miles</option><option value="25" selected>25 miles</option><option value="50">50 miles</option><option value="100">100 miles</option><option value="150">150 miles</option><option value="250">250 miles</option></select><small class="muted">Only leads within this distance of your Business ZIP code will be shown.</small><small class="muted" style="display:block">Your service radius is saved with your registration and can be changed later in My Company.</small></div>
       <div class="signup-profession-section" style="grid-column:1/-1;border:1px solid var(--line);border-radius:14px;padding:14px;background:#fffaf5">
-        <h3>Choose your work before creating your account</h3>
+        <h3>Choose Your Services</h3>
         <p class="muted">Select your work status and every profession you want to offer. ZELPX checks the selected state's licensing rules before account creation.</p>
         <label for="signupWorkRole">Work status</label><select id="signupWorkRole"><option value="independent">Independent contractor / business</option><option value="employee">Worker looking for employment</option></select>
         <div id="signupLicenseChoice">
@@ -5582,6 +5582,379 @@ html body #signupFields #signupServiceSearch{
     font-size:14px!important;
   }
   #signupFields #clearSignupProfessionsBtn{width:auto!important;max-width:100%!important}
+}
+</style>
+
+
+<style id="zelpx-contractor-registration-modern-full-design">
+/* Full contractor-registration visual refresh. Keeps form IDs, validation and business logic intact. */
+body:has(#authView #signupFields:not(.hidden)) #authView{
+  max-width:920px!important;
+  width:min(100% - 28px,920px)!important;
+  margin:24px auto 42px!important;
+  padding:30px!important;
+  border:1px solid #f0e4da!important;
+  border-radius:28px!important;
+  background:linear-gradient(180deg,#fff 0%,#fffaf6 100%)!important;
+  box-shadow:0 18px 50px rgba(68,43,25,.09)!important;
+}
+body:has(#authView #signupFields:not(.hidden)) #authView>h1{
+  margin:0 0 8px!important;
+  color:#171717!important;
+  font-size:clamp(28px,4vw,38px)!important;
+  font-weight:850!important;
+  letter-spacing:-1px!important;
+  line-height:1.12!important;
+}
+body:has(#authView #signupFields:not(.hidden)) #authView>p:first-of-type{
+  max-width:680px!important;
+  margin:0 auto 22px!important;
+  color:#77716b!important;
+  font-size:15px!important;
+  line-height:1.55!important;
+}
+body:has(#authView #signupFields:not(.hidden)) #authView .login-card{
+  padding:0!important;
+  border:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+}
+#authView #signupFields:not(.hidden){
+  display:grid!important;
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  gap:17px 18px!important;
+  padding:22px!important;
+  border:1px solid #eee3da!important;
+  border-radius:22px!important;
+  background:#fff!important;
+}
+#authView #signupFields:not(.hidden)>div:not(.signup-profession-section):not(#signupLicenseFields):not(#signupInsuranceFields):not(#signupAdditionalLicensesWrap){
+  min-width:0!important;
+}
+#authView #signupFields label{
+  display:block!important;
+  margin:0 0 7px!important;
+  color:#292522!important;
+  font-size:14px!important;
+  line-height:1.35!important;
+  font-weight:750!important;
+  letter-spacing:0!important;
+  text-transform:none!important;
+}
+#authView #signupFields input:not([type=checkbox]):not([type=radio]),
+#authView #signupFields select,
+#authView #signupFields textarea{
+  box-sizing:border-box!important;
+  width:100%!important;
+  max-width:100%!important;
+  min-width:0!important;
+  min-height:48px!important;
+  height:48px!important;
+  padding:0 14px!important;
+  border:1.5px solid #e4ded8!important;
+  border-radius:13px!important;
+  background:#fff!important;
+  color:#242424!important;
+  font-family:Arial,Helvetica,sans-serif!important;
+  font-size:15px!important;
+  line-height:1.35!important;
+  box-shadow:0 2px 7px rgba(25,25,25,.025)!important;
+}
+#authView #signupFields input:focus,
+#authView #signupFields select:focus,
+#authView #signupFields textarea:focus{
+  border-color:#f0783c!important;
+  outline:none!important;
+  box-shadow:0 0 0 3px rgba(240,120,60,.13)!important;
+}
+#authView #signupFields small,
+#authView #signupFields .muted{
+  color:#77716b!important;
+  font-size:12px!important;
+  line-height:1.5!important;
+}
+#authView #signupFields .signup-profession-section{
+  grid-column:1/-1!important;
+  margin-top:3px!important;
+  padding:20px!important;
+  border:1px solid #f0dfd2!important;
+  border-radius:21px!important;
+  background:linear-gradient(145deg,#fffaf5 0%,#fff 72%)!important;
+  box-shadow:0 8px 24px rgba(78,48,24,.055)!important;
+}
+#authView #signupFields .signup-profession-section>h3{
+  margin:0 0 7px!important;
+  color:#171717!important;
+  font-size:21px!important;
+  line-height:1.25!important;
+  font-weight:850!important;
+  letter-spacing:-.35px!important;
+}
+#authView #signupFields .signup-profession-section>p{
+  margin:0 0 15px!important;
+  color:#77716b!important;
+  font-size:13px!important;
+  line-height:1.5!important;
+  text-align:left!important;
+}
+#authView #signupFields #signupLicenseChoice{
+  margin-top:14px!important;
+  padding:14px!important;
+  border:1px solid #eee4dc!important;
+  border-radius:15px!important;
+  background:#fff!important;
+}
+#authView #signupFields #signupLicenseChoice>p{
+  margin:4px 0 9px!important;
+}
+#authView #signupFields label.profession-search-heading{
+  margin:17px 0 8px!important;
+  font-size:16px!important;
+  font-weight:800!important;
+}
+#authView #signupFields #signupServiceSearch{
+  height:50px!important;
+  min-height:50px!important;
+  padding:0 15px!important;
+  border-radius:14px!important;
+  font-size:15px!important;
+}
+#authView #signupFields #signupProfessionOptions{
+  grid-template-columns:minmax(0,1fr)!important;
+  gap:9px!important;
+  max-height:360px!important;
+  padding:4px 3px 8px!important;
+  margin-top:8px!important;
+  border-radius:14px!important;
+  overscroll-behavior:contain!important;
+  -webkit-overflow-scrolling:touch!important;
+}
+#authView #signupFields #signupProfessionOptions>label{
+  display:flex!important;
+  align-items:center!important;
+  gap:12px!important;
+  min-height:52px!important;
+  margin:0!important;
+  padding:10px 13px!important;
+  border:1px solid #e8e3dd!important;
+  border-radius:14px!important;
+  background:#fff!important;
+  box-shadow:0 2px 7px rgba(32,25,18,.035)!important;
+  color:#252525!important;
+  font-size:14px!important;
+  font-weight:650!important;
+  cursor:pointer!important;
+}
+#authView #signupFields #signupProfessionOptions>label:has(input:checked){
+  border-color:#f0783c!important;
+  background:#fff5ee!important;
+}
+#authView #signupFields #signupProfessionOptions>label>input[type=checkbox]{
+  flex:0 0 22px!important;
+  width:22px!important;
+  min-width:22px!important;
+  height:22px!important;
+  min-height:22px!important;
+  margin:0!important;
+  accent-color:#f0783c!important;
+}
+#authView #signupFields #clearSignupProfessionsBtn,
+#authView #signupFields #addSignupLicenseStateBtn{
+  min-height:44px!important;
+  padding:10px 17px!important;
+  border:1.5px solid #f0783c!important;
+  border-radius:999px!important;
+  background:#fff!important;
+  color:#d95f25!important;
+  font-size:14px!important;
+  font-weight:750!important;
+}
+#authView #signupFields #signupSelectedServicesPanel{
+  margin-top:15px!important;
+  padding:17px!important;
+  border:1.5px solid #f0783c!important;
+  border-radius:17px!important;
+  background:linear-gradient(135deg,#fff5ed 0%,#fffaf6 100%)!important;
+}
+#authView #signupFields #signupSelectedServicesPanel strong{
+  color:#202020!important;
+  font-size:16px!important;
+  font-weight:850!important;
+}
+#authView #signupFields #signupSelectedServicesCount{
+  color:#d9652c!important;
+  font-size:14px!important;
+  font-weight:800!important;
+}
+#authView #signupFields #signupLicenseReviewPanel{
+  margin-top:16px!important;
+  padding:16px!important;
+  border:1px solid #e8e0d8!important;
+  border-radius:17px!important;
+  background:#fff!important;
+  box-shadow:inset 0 1px 3px rgba(0,0,0,.025)!important;
+}
+#authView #signupFields #signupProfessionRules{
+  border:0!important;
+  border-radius:12px!important;
+  background:#fff8f2!important;
+  padding:12px!important;
+  color:#4d433c!important;
+  font-size:13px!important;
+  line-height:1.5!important;
+}
+#authView #signupFields #signupLicenseReviewPanel label{
+  display:flex!important;
+  align-items:flex-start!important;
+  gap:11px!important;
+  margin:12px 0 0!important;
+  padding:13px!important;
+  border:1px solid #eee4dc!important;
+  border-radius:13px!important;
+  background:#fffaf6!important;
+  font-size:13px!important;
+  line-height:1.45!important;
+  font-weight:600!important;
+}
+#authView #signupFields #signupLicenseReviewPanel input[type=checkbox],
+#authView #signupFields input[type=checkbox]{
+  flex:0 0 21px!important;
+  width:21px!important;
+  min-width:21px!important;
+  height:21px!important;
+  min-height:21px!important;
+  margin:1px 0 0!important;
+  accent-color:#f0783c!important;
+}
+#authView #signupFields #signupLicenseFields,
+#authView #signupFields #signupInsuranceFields{
+  grid-column:1/-1!important;
+  display:grid!important;
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  gap:15px 17px!important;
+  padding:19px!important;
+  border:1px solid #eee2d8!important;
+  border-radius:19px!important;
+  background:#fffaf6!important;
+}
+#authView #signupFields #signupLicenseFields>h3,
+#authView #signupFields #signupInsuranceFields>h3{
+  color:#202020!important;
+  font-size:19px!important;
+  font-weight:850!important;
+  letter-spacing:-.25px!important;
+}
+#authView #signupFields #signupLicenseFields>p,
+#authView #signupFields #signupInsuranceFields>p{
+  color:#77716b!important;
+  font-size:13px!important;
+  line-height:1.5!important;
+}
+#authView #signupFields #signupCompanyLicenseReviewStatus,
+#authView #signupFields #signupAdditionalLicenseEditor{
+  border-radius:14px!important;
+  border-color:#eadfd6!important;
+  background:#fff!important;
+}
+#authView #signupFields #signupAdditionalLicensesWrap{
+  grid-column:1/-1!important;
+  padding-top:5px!important;
+}
+#authView #signupFields #signupLeadEmailNotifications{
+  width:20px!important;
+  min-width:20px!important;
+  height:20px!important;
+  min-height:20px!important;
+  margin:0 9px 0 0!important;
+  vertical-align:middle!important;
+  accent-color:#f0783c!important;
+}
+#authView #signupFields>div:has(>#signupLeadEmailNotifications){
+  grid-column:1/-1!important;
+  padding:15px!important;
+  border:1px solid #eee3da!important;
+  border-radius:15px!important;
+  background:#fff!important;
+  line-height:1.45!important;
+}
+#authView #signupFields>p.muted:last-child{
+  grid-column:1/-1!important;
+  padding:12px 14px!important;
+  border-radius:13px!important;
+  background:#fff8f2!important;
+  line-height:1.5!important;
+}
+body:has(#authView #signupFields:not(.hidden)) #authView .actions:has(#signupBtn:not(.hidden)){
+  display:flex!important;
+  flex-direction:column!important;
+  gap:11px!important;
+  margin-top:18px!important;
+}
+body:has(#authView #signupFields:not(.hidden)) #authView .actions #signupBtn{
+  order:0!important;
+  width:100%!important;
+  min-height:54px!important;
+  border:0!important;
+  border-radius:999px!important;
+  background:linear-gradient(100deg,#ff8a22 0%,#f45b16 100%)!important;
+  color:#fff!important;
+  font-size:17px!important;
+  font-weight:850!important;
+  box-shadow:0 9px 20px rgba(244,91,22,.2)!important;
+}
+body:has(#authView #signupFields:not(.hidden)) #authView .actions #cancelSignupBtn{
+  order:1!important;
+  width:100%!important;
+  min-height:46px!important;
+  border:1px solid #e8ddd4!important;
+  border-radius:999px!important;
+  background:#fff!important;
+  color:#514840!important;
+  font-size:15px!important;
+  font-weight:700!important;
+}
+@media(max-width:700px){
+ body:has(#authView #signupFields:not(.hidden)) #authView{
+  width:calc(100% - 20px)!important;
+  margin:12px auto 28px!important;
+  padding:18px 13px!important;
+  border-radius:22px!important;
+ }
+ body:has(#authView #signupFields:not(.hidden)) #authView>h1{
+  font-size:29px!important;
+  letter-spacing:-.7px!important;
+ }
+ body:has(#authView #signupFields:not(.hidden)) #authView>p:first-of-type{
+  font-size:13px!important;
+  margin-bottom:15px!important;
+ }
+ #authView #signupFields:not(.hidden){
+  grid-template-columns:minmax(0,1fr)!important;
+  gap:14px!important;
+  padding:13px!important;
+  border-radius:17px!important;
+ }
+ #authView #signupFields .signup-profession-section{
+  padding:14px!important;
+  border-radius:17px!important;
+ }
+ #authView #signupFields .signup-profession-section>h3{font-size:18px!important}
+ #authView #signupFields #signupProfessionOptions{max-height:330px!important;gap:8px!important}
+ #authView #signupFields #signupProfessionOptions>label{
+  min-height:50px!important;
+  padding:9px 11px!important;
+  font-size:14px!important;
+ }
+ #authView #signupFields #signupLicenseFields,
+ #authView #signupFields #signupInsuranceFields{
+  grid-template-columns:minmax(0,1fr)!important;
+  gap:13px!important;
+  padding:14px!important;
+  border-radius:16px!important;
+ }
+ #authView #signupFields #signupLicenseReviewPanel{padding:12px!important}
+ #authView #signupFields #clearSignupProfessionsBtn{width:auto!important;max-width:100%!important}
 }
 </style>
 
