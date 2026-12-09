@@ -768,6 +768,22 @@ html.zelpx-maintenance-check body{visibility:hidden!important}
   .top .zelpx-auth-home{position:absolute;top:50%;right:20px;transform:translateY(-50%);z-index:5;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 22px;border:1px solid #e96e25;border-radius:999px;background:linear-gradient(135deg,#ff8a3d 0%,#ed641e 100%);background-clip:padding-box;color:#fff;text-decoration:none;font-size:15px;font-weight:800;letter-spacing:.2px;box-shadow:0 5px 14px rgba(237,100,30,.22);-webkit-tap-highlight-color:transparent;outline:none!important;appearance:none;overflow:hidden}
   .top .zelpx-auth-home:focus,.top .zelpx-auth-home:focus-visible,.top .zelpx-auth-home:active{outline:none!important;-webkit-tap-highlight-color:transparent;box-shadow:0 5px 14px rgba(237,100,30,.22)!important}.top .zelpx-auth-home:active{transform:translateY(-50%) scale(.97);box-shadow:0 2px 7px rgba(237,100,30,.2)!important}.top .zelpx-auth-home::-moz-focus-inner{border:0}
   @media(max-width:600px){.top{padding-right:105px!important}.top .zelpx-auth-home{right:12px;min-height:40px;padding:0 16px;font-size:14px}}
+
+/* Clean, spacious contractor sign-in layout matching the customer login. */
+.top{justify-content:space-between!important;min-height:88px!important;padding:16px 30px!important}
+.top>div:first-child{text-align:left!important}
+.brand{font-size:34px!important;font-weight:900!important;letter-spacing:.25em!important}
+#authView{max-width:680px;margin:28px auto 36px;padding:30px 28px 32px;border:1px solid #f0e5dc;border-radius:26px;background:linear-gradient(180deg,#fff 0%,#fffdfa 100%);box-shadow:0 14px 36px rgba(74,42,24,.07)}
+#authView>h1{margin:4px 0 14px;text-align:center;font-size:clamp(32px,6vw,42px);line-height:1.12;letter-spacing:-.8px;font-weight:850;color:#211c19}
+#authView>p{max-width:520px;margin:0 auto 30px;text-align:center;color:#81766d;font-size:clamp(17px,3vw,20px);line-height:1.5}
+#authView>.grid:not(#signupFields){grid-template-columns:1fr;gap:14px}
+#authView label{font-size:15px;font-weight:750;color:#514840;margin:0 0 8px}
+#authView input{min-height:58px;padding:14px 17px;border:1px solid #e6dfd9;border-radius:17px;font-size:18px;background:#fff}
+#authView .password-field input{padding-right:56px}
+#authView button[type=submit]{min-height:62px;border-radius:999px;background:linear-gradient(110deg,#f28a43,#ed6827);font-size:20px;font-weight:800;box-shadow:0 9px 20px rgba(237,104,39,.17)}
+#authView .switch{margin-top:20px;text-align:center}
+#authView .social-auth{margin-top:28px}
+@media(max-width:700px){.top{min-height:76px!important;padding:12px 18px!important}.brand{font-size:29px!important}#authView{width:calc(100% - 28px);margin:20px auto 30px;padding:26px 18px;border-radius:24px}#authView>h1{font-size:34px}#authView>p{font-size:17px;margin-bottom:26px}#authView input{min-height:56px}}
 </style>
 <style id="zelpx-global-page-background">html,body{background:#fff!important}</style>
 </head>
@@ -786,7 +802,7 @@ html.zelpx-maintenance-check body{visibility:hidden!important}
   </section>
   <style>@keyframes zelpxAuthSpin{to{transform:rotate(360deg)}}</style>
   <section id="authView" class="card">
-    <h1>Welcome to ZELPX</h1><p>Sign in or create a contractor account to access the lead marketplace.</p>
+    <h1>Contractor Log In</h1><p>Log in to access your contractor account and the lead marketplace.</p>
     <div class="grid">
       <div><label for="authEmail">Email</label><input id="authEmail" type="email" autocomplete="email" placeholder="you@company.com" required></div>
       <div><label for="authPassword">Password</label><div class="password-field"><input id="authPassword" type="password" autocomplete="current-password" placeholder="Password"><button class="password-toggle" type="button" data-password-toggle="authPassword" aria-label="Show password" aria-pressed="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"></path><circle cx="12" cy="12" r="3"></circle></svg></button></div></div>
