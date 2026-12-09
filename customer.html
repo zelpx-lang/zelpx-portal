@@ -4681,5 +4681,56 @@ body:has(#authView) #authView .social-facebook-mark{width:26px!important;height:
  body:has(#authView) #authView .social-auth-button{height:clamp(38px,5.2dvh,44px)!important;min-height:clamp(38px,5.2dvh,44px)!important}
  body:has(#authView) #authView .social-auth-button+.social-auth-button{margin-top:clamp(6px,1dvh,10px)!important}
 }
-</style></body>
+</style>
+<style id="zelpx-customer-login-final-compact">
+/* Final mobile parity corrections: compact fields and visible create-account action. */
+body:has(#authView:not(.hidden)) #authView .login-card #authForm #email,
+body:has(#authView:not(.hidden)) #authView .login-card #authForm #password{
+  box-sizing:border-box!important;
+  display:block!important;
+  width:100%!important;
+  height:43px!important;
+  min-height:43px!important;
+  max-height:43px!important;
+  padding:0 16px!important;
+  margin:0 0 22px!important;
+  border:1.3px solid #d8d8d8!important;
+  border-radius:12px!important;
+  background:#fff!important;
+  font-size:16px!important;
+}
+body:has(#authView:not(.hidden)) #authView .login-card #authForm .password-field{
+  height:43px!important;
+  min-height:43px!important;
+  margin:0 0 22px!important;
+}
+body:has(#authView:not(.hidden)) #authView .login-card #authForm .password-field #password{margin:0!important;padding-right:48px!important}
+body:has(#authView:not(.hidden)) #authView .login-card #authForm #submitButton{
+  height:54px!important;min-height:54px!important;max-height:54px!important;
+  margin:0!important;font-size:21px!important;border-radius:999px!important;
+}
+body:has(#authView:not(.hidden)) #authView .login-card #authForm .customer-create-account{
+  display:flex!important;visibility:visible!important;opacity:1!important;
+  flex-direction:column!important;align-items:stretch!important;
+  height:auto!important;min-height:0!important;margin:12px 0 0!important;
+}
+body:has(#authView:not(.hidden)) #authView .login-card #authForm .customer-create-account #switchText{display:none!important}
+body:has(#authView:not(.hidden)) #authView .login-card #authForm #switchLink{
+  display:flex!important;visibility:visible!important;opacity:1!important;
+  align-items:center!important;justify-content:center!important;
+  width:100%!important;height:48px!important;min-height:48px!important;max-height:48px!important;
+  margin:0!important;padding:0 12px!important;
+  border:1.5px solid #f07832!important;border-radius:999px!important;
+  background:#fff!important;color:#111!important;font-size:17px!important;font-weight:700!important;
+  text-decoration:none!important;
+}
+body:has(#authView:not(.hidden)) #authView .login-card #authForm #forgotPasswordRow{margin:16px 0 20px!important}
+body:has(#authView:not(.hidden)) #authView .login-card .social-auth{display:block!important;margin-top:0!important}
+@media(max-width:899px){
+ body:has(#authView:not(.hidden)) main.container{padding-top:24px!important}
+ body:has(#authView:not(.hidden)) #authView>.subtitle{margin-bottom:22px!important}
+ body:has(#authView:not(.hidden)) #authView .login-card{padding:18px 14px 22px!important}
+}
+</style>
+</body>
 </html>
