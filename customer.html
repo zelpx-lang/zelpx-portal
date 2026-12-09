@@ -4347,13 +4347,12 @@ body:has(#authView:not(.hidden)) #authView .social-auth-button{
       }
     }
 
-    // A browser may restore a page from its back/forward cache without
-    // re-running scripts. Never leave a previously authenticated dashboard
-    // visible after logout when the user presses Back.
-    window.addEventListener("pagehide", () => {
-      $("dashboardView").classList.add("hidden");
-      $("authView").classList.remove("hidden");
-    });
+    // Do not mutate the visible portal during pagehide. The browser may
+    // snapshot this DOM for its back/forward cache; changing views here causes
+    // the restored page to flash the login/loading screen over the dashboard.
+    // On a persisted pageshow, checkSession revalidates quietly while the
+    // already-open dashboard remains visible and rejects invalid sessions.
+    window.addEventListener("pagehide", () => {});
     window.addEventListener("pageshow", async (event) => {
       if (!event.persisted) return;
       try {
