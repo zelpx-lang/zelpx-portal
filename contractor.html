@@ -6316,5 +6316,21 @@ body:has(#authView #signupFields:not(.hidden)) #authView .actions #cancelSignupB
 }
 </style>
 
+<style id="zelpx-contractor-view-state-visibility-fix">
+/* Critical: login layout selectors must never override the application's
+   .hidden state after successful authentication. The login page and dashboard
+   are mutually exclusive; keep hidden views out of layout and accessibility. */
+html body #authView.hidden,
+html body #appView.hidden,
+html body #oauthReturnLoading.hidden{
+  display:none!important;
+  visibility:hidden!important;
+}
+html body #authView:not(.hidden),
+html body #appView:not(.hidden){
+  visibility:visible;
+}
+</style>
+
 </body>
 </html>
