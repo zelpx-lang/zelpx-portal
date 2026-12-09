@@ -2928,6 +2928,15 @@ body:has(#authView:not(.hidden)) #authView .social-auth-button{
               throw new Error(result.error || "The SMS code could not be verified.");
             }
             $("customerPhone").value=sentPhone;
+            if (purpose === "request_submission" && !window.zelpxCommercialSharingAccepted) {
+              const termsAccepted = await window.zelpxShowCommercialSharingTerms();
+              if (!termsAccepted) {
+                status.style.cssText="padding:10px;border-radius:10px;background:#fff0ed;color:#a83224";
+                status.textContent="Please review and accept the ZELPX conditions before submitting your request.";
+                confirmButton.disabled=false; confirmButton.textContent="Verify";
+                return;
+              }
+            }
             finish(true);
           } catch(error) {
             status.style.cssText="padding:10px;border-radius:10px;background:#fff0ed;color:#a83224";
@@ -2943,15 +2952,7 @@ body:has(#authView:not(.hidden)) #authView .social-auth-button{
       event.preventDefault();
       clearMessage("requestMessage");
 
-      if (!window.zelpxCommercialSharingAccepted) {
-        const termsModal = $("commercialSharingModal");
-        if (termsModal) {
-          termsModal.hidden = false;
-          document.body.classList.add("zelpx-modal-open");
-          $("commercialSharingConsent").focus();
-        }
-        return;
-      }
+      // Show lead terms after SMS confirmation, not on initial submit or dashboard load.
 
       const button = $("requestButton");
       button.disabled = true;
@@ -4382,21 +4383,34 @@ body:has(#authView:not(.hidden)) main.container:after{bottom:0!important;transfo
       const consent = document.getElementById("commercialSharingConsent");
       const accept = document.getElementById("commercialTermsAccept");
       const cancel = document.getElementById("commercialTermsCancel");
-      const close = () => {
+      let resolveTerms = null;
+      const close = accepted => {
         modal.hidden = true;
         document.body.classList.remove("zelpx-modal-open");
+        if (resolveTerms) {
+          const resolve = resolveTerms;
+          resolveTerms = null;
+          resolve(!!accepted);
+        }
       };
+      window.zelpxShowCommercialSharingTerms = () => new Promise(resolve => {
+        resolveTerms = resolve;
+        consent.checked = false;
+        accept.disabled = true;
+        modal.hidden = false;
+        document.body.classList.add("zelpx-modal-open");
+        consent.focus();
+      });
       consent.addEventListener("change", () => { accept.disabled = !consent.checked; });
-      cancel.addEventListener("click", close);
-      modal.addEventListener("click", event => { if (event.target === modal) close(); });
+      cancel.addEventListener("click", () => close(false));
+      modal.addEventListener("click", event => { if (event.target === modal) close(false); });
       document.addEventListener("keydown", event => {
-        if (event.key === "Escape" && !modal.hidden) close();
+        if (event.key === "Escape" && !modal.hidden) close(false);
       });
       accept.addEventListener("click", () => {
         if (!consent.checked) return;
         window.zelpxCommercialSharingAccepted = true;
-        close();
-        document.getElementById("requestForm").requestSubmit();
+        close(true);
       });
     })();
   </script>
