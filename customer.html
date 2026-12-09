@@ -2121,6 +2121,14 @@ body:has(#authView:not(.hidden)) #authView .social-auth-button{
         console.error("Customer session verification failed:", sessionError);
         await rejectSession("We could not verify your sign-in. Please log in again.");
       } finally {
+        // Wait until the entire document has been parsed, including the
+        // customer-page styles placed after the main script. This prevents
+        // partially styled auth controls from flashing during a fast refresh.
+        if (document.readyState === "loading") {
+          await new Promise(resolve => {
+            document.addEventListener("DOMContentLoaded", resolve, { once: true });
+          });
+        }
         document.documentElement.classList.remove("zelpx-session-check");
         if (window.ZELPXRevealOAuthPage) window.ZELPXRevealOAuthPage();
       }
@@ -4363,6 +4371,11 @@ body:has(#authView:not(.hidden)) #authView .social-auth-button{
       }
       await checkSession();
     })().catch((error) => {
+      document.documentElement.classList.remove("zelpx-session-check");
+      const openingScreen = $("zelpxAccountOpening");
+      if (openingScreen) openingScreen.classList.remove("is-visible");
+      $("dashboardView").classList.add("hidden");
+      $("authView").classList.remove("hidden");
       showMessage("message", error.message || "Could not restore your customer session. Please log in again.", "error");
       if (window.ZELPXRevealOAuthPage) window.ZELPXRevealOAuthPage();
     });
