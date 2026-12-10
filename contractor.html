@@ -6405,29 +6405,73 @@ html body:has(#appView:not(.hidden)) #appView{
 </style>
 
 <script id="zelpx-contractor-dashboard-reset-restored-scroll">
-/* Android browsers can restore the old login scroll offset on reload.
-   Reset it only when the authenticated dashboard becomes visible. */
+/* Samsung/Android browsers can preserve a stale scroll offset. Use an
+   immediate reset (not smooth scrolling) whenever the authenticated view opens. */
 (function(){
   try{if("scrollRestoration" in history)history.scrollRestoration="manual";}catch(e){}
   function visible(){var a=document.getElementById("appView");return !!(a&&!a.classList.contains("hidden"));}
   function reset(){
     if(!visible())return;
-    function top(){
-      window.scrollTo(0,0);
-      document.documentElement.scrollTop=0;
-      document.body.scrollTop=0;
-    }
-    top();
-    requestAnimationFrame(function(){top();requestAnimationFrame(top);});
+    document.documentElement.style.setProperty("scroll-behavior","auto","important");
+    document.body.style.setProperty("scroll-behavior","auto","important");
+    var scroller=document.scrollingElement||document.documentElement;
+    scroller.scrollTop=0;
+    document.documentElement.scrollTop=0;
+    document.body.scrollTop=0;
+    try{window.scrollTo({top:0,left:0,behavior:"instant"});}catch(e){window.scrollTo(0,0);}
+    requestAnimationFrame(function(){
+      scroller.scrollTop=0;document.documentElement.scrollTop=0;document.body.scrollTop=0;
+      try{window.scrollTo({top:0,left:0,behavior:"instant"});}catch(e){window.scrollTo(0,0);}
+    });
   }
   window.addEventListener("pageshow",reset);
   window.addEventListener("load",reset);
   document.addEventListener("DOMContentLoaded",reset);
+  window.addEventListener("orientationchange",reset);
   var app=document.getElementById("appView");
   if(app&&window.MutationObserver)new MutationObserver(reset).observe(app,{attributes:true,attributeFilter:["class"]});
   reset();
 })();
 </script>
+
+<style id="zelpx-contractor-dashboard-force-top-layout">
+/* Keep the signed-in contractor dashboard anchored immediately below ZELPX header. */
+@media(max-width:900px){
+ html body:has(#appView:not(.hidden)){
+   overflow-x:hidden!important;
+   scroll-behavior:auto!important;
+ }
+ html body:has(#appView:not(.hidden))>.zl-header{
+   display:flex!important;position:relative!important;top:auto!important;left:auto!important;
+   width:100%!important;height:64px!important;min-height:64px!important;
+   margin:0!important;transform:none!important;visibility:visible!important;
+ }
+ html body:has(#appView:not(.hidden))>.zl-wrap{
+   display:block!important;position:relative!important;top:auto!important;left:auto!important;
+   width:100%!important;max-width:100%!important;min-width:0!important;
+   height:auto!important;min-height:0!important;margin:0!important;padding:0!important;
+   transform:none!important;overflow:visible!important;
+ }
+ html body:has(#appView:not(.hidden)) .zl-main{
+   display:block!important;position:relative!important;top:auto!important;left:auto!important;
+   width:100%!important;max-width:100%!important;min-width:0!important;
+   height:auto!important;min-height:0!important;margin:0!important;padding:0!important;
+   transform:none!important;
+ }
+ html body:has(#appView:not(.hidden)) #appView{
+   display:block!important;position:relative!important;top:auto!important;left:auto!important;
+   width:100%!important;max-width:100%!important;min-width:0!important;
+   height:auto!important;min-height:0!important;margin:0!important;padding:0!important;
+   transform:none!important;
+ }
+ html body:has(#appView:not(.hidden)) #appView>.card:first-child{
+   position:relative!important;top:auto!important;margin:0!important;
+ }
+ html body:has(#appView:not(.hidden)) #appView>.card:first-child .dashboard-intro{
+   top:auto!important;transform:none!important;
+ }
+}
+</style>
 
 </body>
 </html>
