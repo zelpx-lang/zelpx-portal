@@ -822,6 +822,23 @@ body{font-family:Inter,system-ui,-apple-system,Arial,sans-serif!important;color:
 @media(max-width:899px){.zl-header{height:clamp(54px,9dvh,96px)!important}.zl-logo{width:clamp(30px,4.6dvh,38px);height:clamp(30px,4.6dvh,37px);font-size:clamp(21px,3.3dvh,27px)}.zl-brand{font-size:clamp(24px,3.8dvh,31px)}.zl-home{height:clamp(32px,4.6dvh,38px)}.zl-wrap{padding:clamp(10px,2.6dvh,40px) 14px clamp(10px,2dvh,40px)}#authView h1{font-size:clamp(24px,4dvh,33px)!important}#authView>p:first-of-type{font-size:clamp(13px,1.9dvh,15px);margin:clamp(4px,1dvh,12px) auto clamp(10px,2.4dvh,28px)!important}#authView .login-card{padding:clamp(10px,2dvh,18px) 14px!important}#authView label{font-size:clamp(14px,2dvh,16px);margin-bottom:clamp(4px,.8dvh,8px)}#authView input:not([type=checkbox]):not([type=radio]){height:clamp(36px,5.2dvh,43px);min-height:clamp(36px,5.2dvh,43px)}#authView .grid>.field,#authView .grid>.password-field{margin-bottom:clamp(10px,2.4dvh,28px)}#authView #loginBtn{height:clamp(40px,5.6dvh,47px);min-height:clamp(40px,5.6dvh,47px);font-size:clamp(18px,2.5dvh,21px)}#authView #showSignupBtn{height:clamp(38px,5.4dvh,45px);min-height:clamp(38px,5.4dvh,45px);margin-top:clamp(8px,1.4dvh,14px)}#authView #forgotPasswordLink{margin:clamp(8px,1.8dvh,20px) 0 clamp(10px,2.2dvh,26px)!important;font-size:clamp(15px,2dvh,17px)}#authView .social-auth-divider{margin-bottom:clamp(8px,1.6dvh,18px)}#authView .social-auth-button{height:clamp(38px,5.2dvh,44px);min-height:clamp(38px,5.2dvh,44px)}#authView .social-auth-button+.social-auth-button{margin-top:clamp(6px,1dvh,10px)}}
 </style>
 
+
+<script id="zelpx-oauth-return-early-detection">
+(function(){
+  try{
+    var params=new URLSearchParams(window.location.search);
+    var hash=window.location.hash||"";
+    if(params.has("code")||params.has("error")||/(?:^|[&#])access_token=/.test(hash)||/(?:^|[&#])error=/.test(hash)){
+      document.documentElement.classList.add("zelpx-oauth-return");
+    }
+  }catch(_){}
+})();
+</script>
+<style id="zelpx-oauth-return-no-white-flash">
+html.zelpx-oauth-return #oauthReturnLoading{
+  display:flex!important;visibility:visible!important;opacity:1!important;
+}
+</style>
 </head>
 <body class="auth-pending">
 <header class="zl-header">
@@ -1604,6 +1621,7 @@ body{font-family:Inter,system-ui,-apple-system,Arial,sans-serif!important;color:
     $("welcomeTitle").textContent = "Contractor dashboard";
     $("accountLine").textContent = user.email || "";
     hide($("authView")); hide($("oauthReturnLoading")); show($("appView")); show($("topUser"));
+    document.documentElement.classList.remove("zelpx-oauth-return");
     // The login form can be taller than the dashboard. Reset the previous
     // login scroll offset as soon as the authenticated dashboard is revealed.
     window.scrollTo(0, 0);
@@ -4461,11 +4479,13 @@ addDetail("License number",item.license_number);addDetail("License type",item.li
       } else {
         show($("authView"));
       }
+      document.documentElement.classList.remove("zelpx-oauth-return");
       document.body.classList.remove("auth-pending");
       db.auth.onAuthStateChange((_event, sessionNow) => {
         if (!sessionNow) { hide($("oauthReturnLoading")); hide($("appView")); hide($("topUser")); show($("authView")); }
       });
     } catch (e) {
+      document.documentElement.classList.remove("zelpx-oauth-return");
       document.body.classList.remove("auth-pending");
       hide($("oauthReturnLoading")); show($("authView")); message("authMessage", e.message, "error");
     }
