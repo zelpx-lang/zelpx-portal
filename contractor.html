@@ -6384,5 +6384,62 @@ html body:has(#appView:not(.hidden)) #appView>.card:first-child .dashboard-intro
 }
 </style>
 
+<style id="zelpx-contractor-desktop-authenticated-layout">
+/* Desktop-only authenticated layout. The public marketing column is for login
+   and must not appear above the signed-in dashboard. Mobile rules are untouched. */
+@media (min-width:900px){
+  html body:has(#appView:not(.hidden)){
+    width:100%!important;max-width:100%!important;overflow-x:hidden!important;
+    background:#fff!important;background-image:none!important;
+  }
+  html body:has(#appView:not(.hidden)) .zl-header{
+    height:84px!important;min-height:84px!important;
+    padding:0 40px!important;width:100%!important;max-width:100%!important;
+  }
+  html body:has(#appView:not(.hidden)) .zl-side{
+    display:none!important;visibility:hidden!important;
+  }
+  html body:has(#appView:not(.hidden)) .zl-wrap{
+    display:block!important;position:static!important;
+    width:100%!important;max-width:1280px!important;min-width:0!important;
+    height:auto!important;min-height:0!important;
+    margin:0 auto!important;padding:26px 32px 60px!important;
+    transform:none!important;box-sizing:border-box!important;
+  }
+  html body:has(#appView:not(.hidden)) .zl-main{
+    display:block!important;position:static!important;
+    width:100%!important;max-width:none!important;min-width:0!important;
+    height:auto!important;min-height:0!important;
+    margin:0!important;padding:0!important;transform:none!important;
+    box-sizing:border-box!important;
+  }
+  html body:has(#appView:not(.hidden)) #appView{
+    display:block!important;width:100%!important;max-width:none!important;
+    min-width:0!important;margin:0!important;padding:0!important;
+    box-sizing:border-box!important;
+  }
+  html body:has(#appView:not(.hidden)) #appView>.card:first-child{
+    width:100%!important;max-width:none!important;
+    margin:0 0 20px!important;padding:20px 24px!important;
+  }
+  html body:has(#appView:not(.hidden)) #appView>.card:first-child .dashboard-intro{
+    min-height:150px!important;padding:26px 28px 24px!important;
+    margin:-20px -24px 20px!important;
+  }
+  html body:has(#appView:not(.hidden)) #appView>.card:first-child .dashboard-intro h1{
+    font-size:clamp(28px,2.4vw,36px)!important;
+  }
+  html body:has(#appView:not(.hidden)) .tabs{
+    display:flex!important;width:max-content!important;max-width:100%!important;
+    margin:0 0 18px!important;
+  }
+  html body:has(#appView:not(.hidden)) #availablePanel,
+  html body:has(#appView:not(.hidden)) #purchasesPanel,
+  html body:has(#appView:not(.hidden)) #companyPanel{
+    width:100%!important;max-width:none!important;
+  }
+}
+</style>
+
 </body>
 </html>
