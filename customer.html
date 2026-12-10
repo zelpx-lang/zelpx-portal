@@ -6313,5 +6313,28 @@ html body main.container #authView .login-card .social-auth #facebookSignInButto
 }
 </style>
 
+<style id="zelpx-customer-login-remove-brown-decorative-strips">
+/* Remove the two decorative brown/orange wave bars around the customer login.
+   Do not affect the signed-in customer dashboard or its layout. */
+html body:has(#authView:not(.hidden))::before,
+html body:has(#authView:not(.hidden))::after{
+  content:none!important;
+  display:none!important;
+  visibility:hidden!important;
+  opacity:0!important;
+  background:none!important;
+  background-image:none!important;
+  clip-path:none!important;
+  height:0!important;
+  min-height:0!important;
+  max-height:0!important;
+  border:0!important;
+  box-shadow:none!important;
+}
+html body:has(#authView:not(.hidden)){
+  background-image:none!important;
+}
+</style>
+
 </body>
 </html>
