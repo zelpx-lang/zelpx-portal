@@ -3216,9 +3216,12 @@ body:has(#authView:not(.hidden)) #authView .social-auth-button{
 
         const savedAddress = savedProfile;
 
-        const isSpherePackage = sphereDraft.source === "sphere";
-        if (isSpherePackage && requestedServices.length < 1) {
-          throw new Error("Please select at least one service before submitting your request.");
+        // Find Contractors uses the same selected-services handoff, but it is NOT a Service Sphere package.
+        // The minimum-two-services rule applies only to requests that actually originate from Service Sphere.
+        const isFindContractorLead = customerRequestIntent?.leadSource === "find_contractor" || urlSphereDraft.leadSource === "find_contractor";
+        const isSpherePackage = sphereDraft.source === "sphere" && !isFindContractorLead;
+        if (isSpherePackage && requestedServices.length < 2) {
+          throw new Error("A Special Lead Package must include at least two services. Please return to the sphere and select at least two.");
         }
         const request = {
           user_id: session.user.id,
