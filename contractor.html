@@ -6369,5 +6369,40 @@ html body:has(#appView:not(.hidden))::after{
 }
 </style>
 
+<style id="zelpx-contractor-dashboard-collapse-empty-top-space">
+/* The authenticated dashboard must start directly under the ZELPX header.
+   The auth/login wrapper has viewport-height spacing; remove that spacing
+   only while appView is active and keep the marketing side panel out. */
+html body:has(#appView:not(.hidden)) .zl-wrap{
+  display:block!important;
+  width:100%!important;max-width:100%!important;min-width:0!important;
+  min-height:0!important;height:auto!important;
+  margin:0 auto!important;padding:0!important;
+  transform:none!important;left:auto!important;top:auto!important;
+  align-items:stretch!important;
+}
+html body:has(#appView:not(.hidden)) .zl-side{display:none!important}
+html body:has(#appView:not(.hidden)) .zl-main{
+  display:block!important;
+  width:100%!important;max-width:100%!important;min-width:0!important;
+  min-height:0!important;height:auto!important;
+  margin:0!important;padding:0!important;
+  transform:none!important;
+}
+html body:has(#appView:not(.hidden)) #appView{
+  display:block!important;
+  width:100%!important;max-width:100%!important;min-height:0!important;
+  margin:0!important;padding:0!important;
+}
+@media(max-width:900px){
+  html body:has(#appView:not(.hidden)) .zl-header{
+    position:relative!important;top:0!important;margin:0!important;
+  }
+  html body:has(#appView:not(.hidden)) #appView>.card:first-child{
+    margin-top:0!important;
+  }
+}
+</style>
+
 </body>
 </html>
