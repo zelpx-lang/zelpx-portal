@@ -6404,5 +6404,30 @@ html body:has(#appView:not(.hidden)) #appView{
 }
 </style>
 
+<script id="zelpx-contractor-dashboard-reset-restored-scroll">
+/* Android browsers can restore the old login scroll offset on reload.
+   Reset it only when the authenticated dashboard becomes visible. */
+(function(){
+  try{if("scrollRestoration" in history)history.scrollRestoration="manual";}catch(e){}
+  function visible(){var a=document.getElementById("appView");return !!(a&&!a.classList.contains("hidden"));}
+  function reset(){
+    if(!visible())return;
+    function top(){
+      window.scrollTo(0,0);
+      document.documentElement.scrollTop=0;
+      document.body.scrollTop=0;
+    }
+    top();
+    requestAnimationFrame(function(){top();requestAnimationFrame(top);});
+  }
+  window.addEventListener("pageshow",reset);
+  window.addEventListener("load",reset);
+  document.addEventListener("DOMContentLoaded",reset);
+  var app=document.getElementById("appView");
+  if(app&&window.MutationObserver)new MutationObserver(reset).observe(app,{attributes:true,attributeFilter:["class"]});
+  reset();
+})();
+</script>
+
 </body>
 </html>
