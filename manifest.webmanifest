@@ -13,7 +13,7 @@
   ],
   "orientation": "portrait-primary",
   "background_color": "#f7f4ee",
-  "theme_color": "#f36b38",
+  "theme_color": "#f7f7f7",
   "icons": [
     {
       "src": "/icons/zelpx-192.svg",
