@@ -6263,5 +6263,55 @@ html body main.container #authView #authForm > label[for="password"]::after{
 }
 </style>
 
+<style id="zelpx-customer-social-icons-size-and-alignment-fix">
+/* Keep Google and Facebook marks inside their own buttons at every viewport.
+   Explicit SVG dimensions override inherited/global svg sizing rules. */
+html body main.container #authView .login-card .social-auth{
+  display:flex!important;flex-direction:column!important;
+  align-items:stretch!important;gap:12px!important;width:100%!important;
+}
+html body main.container #authView .login-card .social-auth .social-auth-button{
+  box-sizing:border-box!important;display:grid!important;
+  grid-template-columns:32px minmax(0,max-content)!important;
+  align-items:center!important;justify-content:center!important;
+  column-gap:12px!important;row-gap:0!important;
+  width:100%!important;min-width:0!important;
+  min-height:54px!important;height:54px!important;max-height:54px!important;
+  margin:0!important;padding:7px 12px!important;
+  overflow:hidden!important;white-space:nowrap!important;
+  text-align:left!important;font-size:clamp(14px,2vw,17px)!important;
+  line-height:1.2!important;
+}
+html body main.container #authView .login-card .social-auth .social-auth-button svg,
+html body main.container #authView .login-card .social-auth .social-auth-button .social-google-mark,
+html body main.container #authView .login-card .social-auth .social-auth-button .social-facebook-mark{
+  display:block!important;position:static!important;
+  box-sizing:border-box!important;visibility:visible!important;opacity:1!important;
+  width:32px!important;min-width:32px!important;max-width:32px!important;
+  height:32px!important;min-height:32px!important;max-height:32px!important;
+  flex:none!important;margin:0!important;padding:0!important;
+  transform:none!important;overflow:visible!important;
+}
+html body main.container #authView .login-card .social-auth #googleSignInButton{
+  color:#202124!important;background:#fff!important;
+}
+html body main.container #authView .login-card .social-auth #facebookSignInButton{
+  color:#202124!important;background:#fff!important;
+}
+@media(max-width:380px){
+ html body main.container #authView .login-card .social-auth .social-auth-button{
+  grid-template-columns:28px minmax(0,max-content)!important;
+  column-gap:9px!important;padding-left:8px!important;padding-right:8px!important;
+  font-size:14px!important;
+ }
+ html body main.container #authView .login-card .social-auth .social-auth-button svg,
+ html body main.container #authView .login-card .social-auth .social-auth-button .social-google-mark,
+ html body main.container #authView .login-card .social-auth .social-auth-button .social-facebook-mark{
+  width:28px!important;min-width:28px!important;max-width:28px!important;
+  height:28px!important;min-height:28px!important;max-height:28px!important;
+ }
+}
+</style>
+
 </body>
 </html>
