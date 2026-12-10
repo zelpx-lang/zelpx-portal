@@ -6529,7 +6529,35 @@ html body:has(#appView:not(.hidden)) #appView>.card:first-child{
   max-width:100%!important;
   box-sizing:border-box!important;
 }
+html,html body:has(#appView:not(.hidden)){
+  overflow-x:clip!important;
+  max-width:100%!important;
+}
+html body:has(#appView:not(.hidden)) #appView>.card:first-child .dashboard-intro{
+  left:50%!important;
+  transform:translateX(-50%)!important;
+  width:100vw!important;
+  max-width:100vw!important;
+  box-sizing:border-box!important;
+}
 </style>
+
+<script id="zelpx-contractor-reset-horizontal-scroll">
+(function(){
+ function resetX(){
+  if(!document.getElementById("appView")||document.getElementById("appView").classList.contains("hidden"))return;
+  document.documentElement.scrollLeft=0;
+  document.body.scrollLeft=0;
+  try{window.scrollTo({left:0,top:window.scrollY,behavior:"auto"});}catch(e){}
+ }
+ window.addEventListener("pageshow",resetX);
+ window.addEventListener("load",resetX);
+ document.addEventListener("DOMContentLoaded",resetX);
+ var app=document.getElementById("appView");
+ if(app&&window.MutationObserver)new MutationObserver(resetX).observe(app,{attributes:true,attributeFilter:["class"]});
+ resetX();
+})();
+</script>
 
 </body>
 </html>
