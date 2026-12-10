@@ -6336,5 +6336,30 @@ html body:has(#authView:not(.hidden)){
 }
 </style>
 
+<style id="zelpx-customer-login-remove-inner-wave-strips">
+/* Remove the remaining two strips painted by main.container pseudo-elements.
+   Scope strictly to the visible customer login; dashboard stays unchanged. */
+html body:has(#authView:not(.hidden)) main.container::before,
+html body:has(#authView:not(.hidden)) main.container::after{
+  content:none!important;
+  display:none!important;
+  visibility:hidden!important;
+  opacity:0!important;
+  background:none!important;
+  background-image:none!important;
+  clip-path:none!important;
+  -webkit-clip-path:none!important;
+  height:0!important;
+  min-height:0!important;
+  max-height:0!important;
+  border:0!important;
+  box-shadow:none!important;
+}
+html body:has(#authView:not(.hidden)) main.container{
+  background:#fff!important;
+  background-image:none!important;
+}
+</style>
+
 </body>
 </html>
