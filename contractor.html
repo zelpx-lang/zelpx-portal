@@ -839,6 +839,25 @@ html.zelpx-oauth-return #oauthReturnLoading{
   display:flex!important;visibility:visible!important;opacity:1!important;
 }
 </style>
+
+<style id="zelpx-home-remove-blue-focus-highlight">
+/* Remove the rectangular blue Android/Samsung tap/focus highlight from Home.
+   Preserve the orange Home button and its normal hover styling. */
+html body .zl-header .zl-home,
+html body .zl-header .zl-home:focus,
+html body .zl-header .zl-home:focus-visible,
+html body .zl-header .zl-home:active{
+  -webkit-tap-highlight-color:transparent!important;
+  outline:0!important;
+  box-shadow:0 4px 12px rgba(255,106,13,.3)!important;
+}
+html body .zl-header .zl-home::before,
+html body .zl-header .zl-home::after{
+  background:transparent!important;
+  box-shadow:none!important;
+  outline:0!important;
+}
+</style>
 </head>
 <body class="auth-pending">
 <header class="zl-header">
