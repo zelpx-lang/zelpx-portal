@@ -503,6 +503,9 @@
 
 #selectedServicesReview[hidden]{display:none!important}#selectedServicesReview ul{margin:10px 0 14px;padding-left:22px;display:grid;gap:6px}#selectedServicesReview .review-confirm{display:flex;align-items:flex-start;gap:10px;font-weight:650}#confirmSelectedServices{width:18px;height:18px;accent-color:var(--orange);flex:0 0 auto;margin-top:2px}</style>
 <style id="zelpx-global-page-background">html,body{background:#fff!important}</style>
+<style id="zelpx-request-consent-css">
+.zflow{position:fixed;inset:0;z-index:10000;display:none;align-items:center;justify-content:center;padding:14px;background:#30271f88;backdrop-filter:blur(5px)}.zflow.open{display:flex}.zflow-card{width:min(100%,660px);max-height:92vh;overflow:auto;padding:clamp(20px,4vw,34px);border:1px solid #e7e0d5;border-radius:25px;background:#fffdfa;color:#25211e;box-shadow:0 24px 80px #22191044}.zflow-kicker{margin:0 0 15px;color:#b9683e;font-size:13px;font-weight:850;letter-spacing:.12em}.zflow-card h2{margin:0 0 12px;text-align:left;font-size:clamp(23px,4vw,30px)}.zflow-intro{margin:0 0 22px;color:#777168;font-size:16px;line-height:1.55}.zflow-step{display:grid;grid-template-columns:52px 1fr;gap:17px;padding:17px 0;border-top:1px solid #e9e3da}.zflow-num{display:grid;place-items:center;width:52px;height:52px;border-radius:16px;background:#fff0e7;color:#b85b2b;font-size:21px;font-weight:850}.zflow-step strong{display:block;margin:2px 0 7px;font-size:18px}.zflow-step p{margin:0;color:#817b72;font-size:16px;line-height:1.55}.zflow-agree{display:flex;gap:12px;align-items:flex-start;margin:20px 0 16px;padding:16px;border:1px solid #eadfd3;border-radius:17px;background:#fff9f4;font-weight:750}.zflow-agree input{width:22px;height:22px;min-height:22px;flex:0 0 22px;margin:0;accent-color:#f46b2b}.zflow-actions{display:flex;gap:11px;margin-top:15px}.zflow-actions button{flex:1;margin:0;min-height:50px;border-radius:999px}.zflow-actions .zflow-secondary{border:1px solid #e7e0d5;background:white;color:#514b44;box-shadow:none}.zflow-actions button:disabled{opacity:.45}.zflow-phone{padding:13px 15px;border:1px solid #eadfd3;border-radius:13px;background:#fff9f4;font-weight:750}.zflow-code{text-align:center;font-size:24px!important;letter-spacing:.35em;font-weight:800}.zflow-error{margin:10px 0;color:#a52a1c;font-size:14px}@media(max-width:520px){.zflow-card{padding:21px 18px;border-radius:22px}.zflow-step{grid-template-columns:44px 1fr;gap:13px;padding:14px 0}.zflow-num{width:44px;height:44px}.zflow-step strong{font-size:16px}.zflow-step p{font-size:14px}.zflow-actions{gap:8px}.zflow-actions button{padding:10px;font-size:13px}}
+</style>
 </head>
 
 <body>
@@ -1399,6 +1402,14 @@
     }
     $("requestForm").addEventListener("submit", async (event) => {
       event.preventDefault();
+      if (!window.ZELPXRequestConsentAccepted || !window.ZELPXRequestConsentAccepted()) {
+        window.ZELPXResetRequestConsent?.();
+        const modal = document.getElementById("beforeSubmitConsentModal");
+        modal?.classList.add("open");
+        modal?.setAttribute("aria-hidden", "false");
+        document.body.style.overflow = "hidden";
+        return;
+      }
       clearMessage("requestMessage");
 
       const button = $("requestButton");
@@ -1426,6 +1437,9 @@
         }
 
         await verifyCustomerStreetAddress();
+
+        // Consent must be accepted before the one-time SMS verification and database insert.
+        await window.ZELPXVerifyRequestPhone(session);
 
         const request = {
           user_id: session.user.id,
@@ -1455,6 +1469,7 @@
         try { localStorage.removeItem(SPHERE_DRAFT_KEY); } catch (_) {}
         sphereDraft = { service: "", zip: "", services: [] };
         $("requestForm").reset();
+        window.ZELPXResetRequestConsent?.();
 
         showMessage(
           "requestMessage",
@@ -2156,5 +2171,64 @@
   });
 </script>
 
+<div id="beforeSubmitConsentModal" class="zflow" role="dialog" aria-modal="true" aria-labelledby="beforeSubmitTitle" aria-hidden="true"><section class="zflow-card">
+<p class="zflow-kicker">ZELPX · BEFORE SUBMITTING</p><h2 id="beforeSubmitTitle">Please read before submitting</h2><p class="zflow-intro">Your request is free. Here is how ZELPX connects your project with a service professional.</p>
+<div class="zflow-step"><span class="zflow-num">1</span><div><strong>Your request is free</strong><p>You will not be charged to submit a service request.</p></div></div>
+<div class="zflow-step"><span class="zflow-num">2</span><div><strong>How professionals receive your request</strong><p>Eligible professionals may view your project details. One professional can purchase exclusive access to your contact information.</p></div></div>
+<div class="zflow-step"><span class="zflow-num">3</span><div><strong>Your privacy</strong><p>Your phone number, email and exact street address remain private until a professional purchases the lead.</p></div></div>
+<div class="zflow-step"><span class="zflow-num">4</span><div><strong>You can cancel before purchase</strong><p>You can cancel your request while it has not yet been purchased by a professional.</p></div></div>
+<label class="zflow-agree"><input id="beforeSubmitAgree" type="checkbox"><span>I have read and agree to these conditions.</span></label>
+<div class="zflow-actions"><button id="beforeSubmitCancel" type="button" class="zflow-secondary">Not now</button><button id="beforeSubmitContinue" type="button" disabled>Continue to submit</button></div>
+</section></div>
+<div id="requestPhoneVerifyModal" class="zflow" role="dialog" aria-modal="true" aria-labelledby="requestPhoneVerifyTitle" aria-hidden="true"><section class="zflow-card">
+<p class="zflow-kicker">ZELPX · PHONE VERIFICATION</p><h2 id="requestPhoneVerifyTitle">Verify your phone number</h2><p class="zflow-intro">We’ll send a one-time SMS code to confirm that you can be reached about this service request.</p>
+<div id="requestPhoneVerifyNumber" class="zflow-phone">Preparing phone verification…</div><label for="requestPhoneVerifyCode">6-digit verification code</label><input id="requestPhoneVerifyCode" class="zflow-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••"><p id="requestPhoneVerifyError" class="zflow-error" role="alert"></p>
+<div class="zflow-actions"><button id="requestPhoneVerifyCancel" type="button" class="zflow-secondary">Cancel</button><button id="requestPhoneVerifyConfirm" type="button">Verify & submit</button></div><button id="requestPhoneResend" type="button" class="zflow-secondary" style="width:100%;margin-top:12px;box-shadow:none">Send a new code</button>
+</section></div>
+<script id="zelpx-request-consent-flow">
+(()=>{
+const byId=id=>document.getElementById(id), consent=byId("beforeSubmitConsentModal"),agree=byId("beforeSubmitAgree"),next=byId("beforeSubmitContinue"),sms=byId("requestPhoneVerifyModal"),code=byId("requestPhoneVerifyCode"),err=byId("requestPhoneVerifyError");
+let accepted=false,phone="",sessionNow=null,resolveSms=null,rejectSms=null,busy=false;
+const open=m=>{m.classList.add("open");m.setAttribute("aria-hidden","false");document.body.style.overflow="hidden"};
+const close=m=>{m.classList.remove("open");m.setAttribute("aria-hidden","true");if(!document.querySelector(".zflow.open"))document.body.style.overflow=""};
+const normalize=v=>{let d=String(v||"").replace(/[^0-9]/g,"");if(d.length===10)d="1"+d;return d.length===11&&d[0]==="1"?"+"+d:""};
+async function sendCode(){
+err.textContent="";const resend=byId("requestPhoneResend");resend.disabled=true;resend.textContent="Sending code…";
+try{
+const auth=await db.auth.getSession();if(auth.error)throw auth.error;sessionNow=auth.data.session;if(!sessionNow)throw Error("Please sign in again.");
+const prof=await db.from("profiles").select("phone").eq("id",sessionNow.user.id).maybeSingle();if(prof.error)throw prof.error;
+phone=normalize(prof.data?.phone||sessionNow.user.user_metadata?.phone);if(!phone)throw Error("Add a valid US phone number in My Profile before submitting.");
+byId("requestPhoneVerifyNumber").textContent="SMS code will be sent to "+phone;
+const r=await fetch("/api/customer-phone/send-code",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+sessionNow.access_token},body:JSON.stringify({phone,purpose:"request_submission"})});
+const data=await r.json().catch(()=>({}));if(!r.ok)throw Error(data.error||"Could not send the SMS code.");
+resend.textContent="Send a new code";resend.disabled=false;return true;
+}catch(e){err.textContent=e.message||"Could not send the SMS code.";resend.textContent="Try sending code again";resend.disabled=false;return false}
+}
+function verifyPhone(session){
+sessionNow=session;code.value="";err.textContent="";open(sms);
+return new Promise((resolve,reject)=>{resolveSms=resolve;rejectSms=reject;sendCode();code.focus()});
+}
+next.addEventListener("click",()=>{if(!agree.checked)return;accepted=true;close(consent);byId("requestForm").requestSubmit()});
+agree.addEventListener("change",()=>{next.disabled=!agree.checked});
+byId("beforeSubmitCancel").addEventListener("click",()=>{agree.checked=false;next.disabled=true;close(consent)});
+byId("requestPhoneResend").addEventListener("click",sendCode);
+byId("requestPhoneVerifyCancel").addEventListener("click",()=>{if(busy)return;close(sms);const reject=rejectSms;resolveSms=null;rejectSms=null;if(reject)reject(Error("Phone verification was cancelled. Your request has not been submitted."))});
+byId("requestPhoneVerifyConfirm").addEventListener("click",async()=>{
+if(busy)return;const value=code.value.trim();if(value.length!==6||![...value].every(c=>c>="0"&&c<="9")){err.textContent="Enter the 6-digit code sent to your phone.";return}
+busy=true;const button=byId("requestPhoneVerifyConfirm");button.disabled=true;button.textContent="Verifying…";err.textContent="";
+try{
+const auth=await db.auth.getSession();if(auth.error)throw auth.error;const current=auth.data.session;if(!current)throw Error("Please sign in again.");
+const r=await fetch("/api/customer-phone/verify-code",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+current.access_token},body:JSON.stringify({phone,code:value,purpose:"request_submission"})});
+const data=await r.json().catch(()=>({}));if(!r.ok||data.verified!==true)throw Error(data.error||"The code could not be verified.");
+close(sms);const resolve=resolveSms;resolveSms=null;rejectSms=null;if(resolve)resolve(true);
+}catch(e){err.textContent=e.message||"The code could not be verified."}
+finally{busy=false;button.disabled=false;button.textContent="Verify & submit"}
+});
+byId("requestForm").addEventListener("submit",()=>{if(!accepted)open(consent)},true);
+window.ZELPXRequestConsentAccepted=()=>accepted;
+window.ZELPXVerifyRequestPhone=verifyPhone;
+window.ZELPXResetRequestConsent=()=>{accepted=false;agree.checked=false;next.disabled=true};
+})();
+</script>
 </body>
 </html>
