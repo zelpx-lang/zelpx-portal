@@ -378,7 +378,7 @@ function reviewSummaryMarkup(score,count){return `<span class="profile-review-su
 function ratingMarkup(value,countLabel=""){const score=Math.max(0,Math.min(5,Number(value)||0));return `<span class="rating-value">${score.toFixed(1)}</span><span class="rating-stars" style="--rating-fill:${score*20}%">★★★★★</span>${countLabel?` <span class="rating-count">${esc(countLabel)}</span>`:""}`;}
 function avatarMarkup(url,initials,photoClass="avatar-photo"){
  const safe=safeAvatarUrl(url);
- return `<span>${esc(initials)}</span>${safe?`<img class="${photoClass}" src="${esc(safe)}" alt="Contractor profile photo" loading="lazy" onerror="this.remove()">`:""}`;
+ return `<span>${esc(initials)}</span>${safe?`<img class="${photoClass}" src="${esc(safe)}" alt="Contractor profile photo" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement(\\'span\\'),{className:\\'profile-reviewer-initials\\',textContent:\\''+esc(initials)+'\\'}))">`:""}`;
 }
 function render(list){
  count.textContent=`${list.length} contractor${list.length===1?"":"s"}`;
