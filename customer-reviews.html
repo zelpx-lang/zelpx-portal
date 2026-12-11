@@ -498,7 +498,7 @@ async function openProfile(id){
   });
   const comments=sorted.map(r=>{
    const photo=safeAvatarUrl(r.customer_avatar_url);
-   const initials=String(r.customer_display_name||"V").trim().split(/\s+/).slice(0,2).map(x=>x[0]||"").join("").toUpperCase();
+   const initials=String(r.customer_display_name||"V").trim().split(/\\s+/).slice(0,2).map(x=>x[0]||"").join("").toUpperCase();
    const avatar=photo?'<img class="profile-reviewer-avatar" src="'+esc(photo)+'" alt="'+esc(r.customer_display_name||"Customer")+' profile photo" loading="lazy" onerror="this.remove()">':'<span class="profile-reviewer-initials">'+esc(initials)+'</span>';
    return '<div class="profile-comment"><div class="profile-comment-meta">'+avatar+'<div class="profile-reviewer-info"><strong>'+esc(r.customer_display_name||"Verified customer")+'</strong><br><span class="profile-comment-rating"><span class="profile-comment-score">'+Number(r.rating).toFixed(1)+'</span><span class="profile-comment-stars" style="--rating-fill:'+Math.max(0,Math.min(5,Number(r.rating)||0))*20+'%">★★★★★</span></span></div><time class="profile-comment-date">'+esc(formatReviewDate(r.created_at))+'</time></div><p>'+esc(r.review_text)+'</p></div>';
   }).join("");
