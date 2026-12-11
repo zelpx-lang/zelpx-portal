@@ -571,8 +571,11 @@ button:focus-visible,a:focus-visible,[role="button"]:focus-visible{outline:2px s
     .social-auth-divider::before,.social-auth-divider::after { content:""; height:1px; flex:1; background:var(--customer-line); }
     .social-auth-button { width:100%; min-height:48px; margin:0; display:flex; align-items:center; justify-content:center; gap:11px; border:1px solid #d9d4cc; border-radius:999px; background:#fff; color:#202124; box-shadow:none; font-size:14px; font-weight:700; }
     .social-auth-button:hover:not(:disabled) { background:#faf7f2; border-color:#c9c1b6; color:#202124; box-shadow:none; }
-    .social-google-mark { font:800 21px/1 Arial,sans-serif; color:#4285f4; }
-    .social-facebook-mark { width:19px; height:19px; color:#1877f2; }
+    /* Keep provider icons at a fixed size; SVGs otherwise use a large intrinsic size on mobile browsers. */
+    .social-google-mark { display:block; width:22px; height:22px; min-width:22px; min-height:22px; max-width:22px; max-height:22px; flex:0 0 22px; overflow:visible; }
+    .social-facebook-mark { display:block; width:20px; height:20px; min-width:20px; min-height:20px; max-width:20px; max-height:20px; flex:0 0 20px; color:#1877f2; }
+    .social-auth-button { min-height:54px; height:54px; padding:0 18px; box-sizing:border-box; }
+    .social-auth-button > svg { width:22px; height:22px; max-width:22px; max-height:22px; flex:0 0 22px; }
     .social-auth-button:disabled { opacity:.6; cursor:wait; }
     .password-field { position:relative; width:100%; }
     .password-field input { width:100%; padding-right:52px; }
