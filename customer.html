@@ -3097,6 +3097,10 @@ body:has(#authView:not(.hidden)) #authView .social-auth-button{
             }
             $("customerPhone").value=sentPhone;
             if (purpose === "request_submission" && !window.zelpxCommercialSharingAccepted) {
+              // Remove the high-z-index SMS overlay before opening the consent modal.
+              // Otherwise the consent dialog is trapped behind the phone dialog and
+              // the Verify button appears to remain stuck on "Verifying…".
+              overlay.remove();
               const termsAccepted = await window.zelpxShowCommercialSharingTerms();
               if (!termsAccepted) {
                 finish(false);
