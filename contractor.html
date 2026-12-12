@@ -1903,7 +1903,7 @@ html.zelpx-maintenance-check body{visibility:hidden!important}
       if (uploadError) throw uploadError;
       const { data: publicData } = db.storage.from("profile-photos").getPublicUrl(path);
       const photoUrl = publicData.publicUrl + "?v=" + Date.now();
-      const { error: saveError } = await db.from("profiles").update({ avatar_url: photoUrl }).eq("id", user.id);
+      const { error: saveError } = await db.from("profiles").update({ avatar_url: photoUrl, contractor_avatar_url: photoUrl }).eq("id", user.id);
       if (saveError) throw saveError;
       $("contractorAvatarPreview").src = photoUrl; $("contractorAvatarPreview").dataset.currentUrl = photoUrl; $("removeContractorAvatarButton").hidden = false;
       if (currentProfile) currentProfile.avatar_url = photoUrl;
@@ -1919,7 +1919,7 @@ html.zelpx-maintenance-check body{visibility:hidden!important}
     try {
       const { data: sessionData, error: sessionError } = await db.auth.getSession(); if (sessionError) throw sessionError;
       const user = sessionData.session?.user; if (!user) throw new Error("Please sign in again.");
-      const { error } = await db.from("profiles").update({ avatar_url: null }).eq("id", user.id); if (error) throw error;
+      const { error } = await db.from("profiles").update({ avatar_url: null, contractor_avatar_url: null }).eq("id", user.id); if (error) throw error;
       $("contractorAvatarPreview").src = PROFILE_AVATAR_FALLBACK; $("contractorAvatarPreview").dataset.currentUrl = ""; button.hidden = true;
       if (currentProfile) currentProfile.avatar_url = null;
       await cleanupOwnProfilePhotos(user.id);
