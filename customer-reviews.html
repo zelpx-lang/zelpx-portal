@@ -379,10 +379,19 @@ button{height:46px;border:0;border-radius:9px;background:var(--navy);color:#fff;
   const photoLightboxImage = $("photoLightboxImage");
   function closePhotoLightbox(){ photoLightbox.hidden=true; photoLightboxImage.removeAttribute("src"); document.body.style.overflow=""; }
   document.addEventListener("click", e => {
-    const thumb = e.target.closest(".avatar img, .profile-avatar img");
-    if (thumb) { e.preventDefault(); e.stopPropagation(); photoLightboxImage.src=thumb.currentSrc || thumb.src; photoLightbox.hidden=false; document.body.style.overflow="hidden"; return; }
-    if (e.target === photoLightbox || e.target === $("photoLightboxClose")) closePhotoLightbox();
-  });
+    const target = e.target instanceof Element ? e.target : null;
+    const thumb = target && target.closest(".avatar img, .profile-avatar img");
+    if (thumb) {
+      e.preventDefault();
+      e.stopPropagation();
+      e.stopImmediatePropagation();
+      photoLightboxImage.src = thumb.currentSrc || thumb.src;
+      photoLightbox.hidden = false;
+      document.body.style.overflow = "hidden";
+      return;
+    }
+    if (target === photoLightbox || target === $("photoLightboxClose")) closePhotoLightbox();
+  }, true);
   document.addEventListener("keydown", e => { if(e.key==="Escape" && !photoLightbox.hidden) closePhotoLightbox(); });
 
   const reviewsOverlay = $("reviewsOverlay");
