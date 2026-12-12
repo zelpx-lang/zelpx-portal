@@ -261,6 +261,30 @@ button{height:46px;border:0;border-radius:9px;background:var(--navy);color:#fff;
   .profile-comment p{font-size:15px;line-height:1.45}
 }
 
+
+/* Custom reviews sort menu: avoid Android native dark select popup */
+.reviews-sort-control{position:relative;flex:1;min-width:0}
+.reviews-sort-button{width:100%;height:88px;border:1px solid #dedbd7;border-radius:24px;background:linear-gradient(#fff,#fffaf6);color:#222;padding:0 28px;display:flex;align-items:center;justify-content:space-between;font-size:25px;font-weight:700;text-align:left;box-shadow:0 2px 8px rgba(0,0,0,.04)}
+.reviews-sort-button span{color:#c96b28;font-size:27px}
+.reviews-sort-menu{position:absolute;z-index:10010;top:calc(100% + 12px);left:0;right:0;background:#fff;border:1px solid #e6e0da;border-radius:24px;padding:12px;box-shadow:0 12px 30px rgba(0,0,0,.13)}
+.reviews-sort-menu[hidden]{display:none}
+.reviews-sort-choice{width:100%;min-height:76px;border:0;border-radius:15px;background:#fff;color:#333;padding:12px 20px;display:flex;align-items:center;justify-content:space-between;text-align:left;font-size:24px}
+.reviews-sort-choice.selected{background:#fff1e7;color:#b95a1c;font-weight:800}
+.reviews-sort-choice span{color:#df762e;font-size:27px}
+.reviews-rating-breakdown{display:block;border-top:1px solid #eee;margin-top:8px;padding-top:8px}
+.reviews-rating-row{display:flex;align-items:center;justify-content:space-between;min-height:70px;padding:8px 20px;font-size:23px;color:#333}
+.reviews-rating-row strong{color:#c96b28}
+@media(max-width:600px){
+ .reviews-sort-row{padding:14px 16px 12px;gap:12px}
+ .reviews-sort-row label{font-size:14px;min-width:70px}
+ .reviews-sort-button{height:46px;font-size:15px;padding:0 14px;border-radius:12px}
+ .reviews-sort-button span{font-size:19px}
+ .reviews-sort-menu{top:calc(100% + 10px);padding:8px;border-radius:18px}
+ .reviews-sort-choice{min-height:48px;font-size:15px;padding:10px 14px;border-radius:10px}
+ .reviews-sort-choice span{font-size:19px}
+ .reviews-rating-row{min-height:44px;font-size:15px;padding:7px 14px}
+}
+
 </style>
 </head>
 <body>
@@ -368,8 +392,14 @@ button{height:46px;border:0;border-radius:9px;background:var(--navy);color:#fff;
       <h2 id="reviewsOverlayTitle">Customer Reviews<br>&amp; Comments</h2>
       <div class="reviews-summary"><strong id="reviewsOverlayScore">0.0</strong><span class="reviews-summary-stars">★★★★★</span><small id="reviewsOverlayCount">0 Customer Reviews</small></div>
     </div>
-    <div class="reviews-sort-row"><label for="reviewsSort">Sort<br>reviews</label><select id="reviewsSort"><option value="newest">Newest First</option><option value="oldest">Oldest First</option></select></div>
-    <div class="reviews-rating-breakdown" id="reviewsRatingBreakdown"></div>
+    <div class="reviews-sort-row"><label>Sort<br>reviews</label><div class="reviews-sort-control">
+      <button type="button" id="reviewsSortButton" class="reviews-sort-button" aria-haspopup="true" aria-expanded="false">Newest First <span id="reviewsSortArrow">⌄</span></button>
+      <div class="reviews-sort-menu" id="reviewsSortMenu" hidden>
+        <button type="button" class="reviews-sort-choice selected" data-sort="newest">Newest First <span>✓</span></button>
+        <button type="button" class="reviews-sort-choice" data-sort="oldest">Oldest First</button>
+        <div class="reviews-rating-breakdown" id="reviewsRatingBreakdown"></div>
+      </div>
+    </div></div>
     <div class="reviews-overlay-content" id="reviewsOverlayContent"></div>
   </div>
 </section>
@@ -474,7 +504,7 @@ button{height:46px;border:0;border-radius:9px;background:var(--navy);color:#fff;
   function renderReviews(reviews) {
     activeReviews = Array.isArray(reviews) ? [...reviews] : [];
     renderReviewSummary(activeReviews);
-    const sort = $("reviewsSort")?.value || "newest";
+    const sort = $("reviewsSortButton")?.dataset.sort || "newest";
     const sorted = [...activeReviews].sort((a,b)=> {
       const diff = new Date(a.created_at||0)-new Date(b.created_at||0);
       return sort === "oldest" ? diff : -diff;
@@ -548,7 +578,17 @@ button{height:46px;border:0;border-radius:9px;background:var(--navy);color:#fff;
 
   const reviewsOverlay = $("reviewsOverlay");
   $("openReviews").addEventListener("click", () => { renderReviews(activeReviews); $("reviewsOverlay").hidden=false; document.body.style.overflow="hidden"; $("closeReviews").focus(); });
-  $("reviewsSort").addEventListener("change", () => renderReviews(activeReviews));
+  const sortButton=$("reviewsSortButton"), sortMenu=$("reviewsSortMenu"), sortArrow=$("reviewsSortArrow");
+  function closeSortMenu(){sortMenu.hidden=true;sortButton.setAttribute("aria-expanded","false");sortArrow.textContent="⌄";}
+  sortButton.addEventListener("click",()=>{sortMenu.hidden=!sortMenu.hidden;sortButton.setAttribute("aria-expanded",String(!sortMenu.hidden));sortArrow.textContent=sortMenu.hidden?"⌄":"⌃";});
+  sortMenu.querySelectorAll("[data-sort]").forEach(option=>option.addEventListener("click",()=>{
+    sortButton.dataset.sort=option.dataset.sort;
+    sortButton.firstChild.textContent=option.dataset.sort==="oldest"?"Oldest First ":"Newest First ";
+    sortMenu.querySelectorAll("[data-sort]").forEach(x=>{x.classList.toggle("selected",x===option);const mark=x.querySelector("span");if(mark)mark.textContent=x===option?"✓":"";});
+    closeSortMenu();renderReviews(activeReviews);
+  }));
+  document.addEventListener("click",e=>{if(!e.target.closest(".reviews-sort-control"))closeSortMenu();});
+  
   function closeReviewsOverlay(){ reviewsOverlay.hidden=true; document.body.style.overflow=""; $("openReviews").focus(); }
   $("closeReviews").addEventListener("click", closeReviewsOverlay);
   document.addEventListener("keydown", e => { if(e.key === "Escape" && !reviewsOverlay.hidden) closeReviewsOverlay(); });
