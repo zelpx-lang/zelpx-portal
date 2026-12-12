@@ -252,6 +252,10 @@ button{height:46px;border:0;border-radius:9px;background:var(--navy);color:#fff;
   </div>
 </section>
 
+<div class="photo-lightbox" id="photoLightbox" hidden role="dialog" aria-modal="true" aria-label="Full size contractor photo">
+  <button type="button" class="photo-lightbox-close" id="photoLightboxClose" aria-label="Close photo">×</button>
+  <img id="photoLightboxImage" alt="Full size contractor profile photo">
+</div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 (() => {
@@ -421,9 +425,6 @@ button{height:46px;border:0;border-radius:9px;background:var(--navy);color:#fff;
 })();
 </script>
 
-<div class="photo-lightbox" id="photoLightbox" hidden role="dialog" aria-modal="true" aria-label="Full size contractor photo">
-  <button type="button" class="photo-lightbox-close" id="photoLightboxClose" aria-label="Close photo">×</button>
-  <img id="photoLightboxImage" alt="Full size contractor profile photo">
-</div>
+
 </body>
 </html>
