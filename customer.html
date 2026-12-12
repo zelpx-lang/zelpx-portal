@@ -3253,11 +3253,9 @@ html.zelpx-maintenance-check body{visibility:hidden!important}
                       if (error) throw error;
                     }
                     feedback.textContent = "Your review was submitted for ZELPX moderation.";
-                    submit.textContent = "Submitted";
-                    reviewButton.textContent = existing ? "Edit review (pending approval)" : "Review submitted";
-                    reviewButton.disabled = true;
-                    rating.disabled = true;
-                    comment.disabled = true;
+                    reviewButton.textContent = existing ? "Edit review (pending approval)" : "Edit your review (pending approval)";
+                    reviewButton.disabled = false;
+                    reviewPanel.classList.add("hidden");
                   } catch (saveError) {
                     feedback.textContent = saveError.message || "Could not save your review.";
                     submit.disabled = false;
