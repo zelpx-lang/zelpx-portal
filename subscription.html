@@ -30,8 +30,9 @@
     <button class="plan" type="button" data-plan="premium" aria-pressed="false"><span class="check">✓</span><h2 class="plan-name">Premium</h2><div class="plan-count">5 <small>leads / day</small></div><div class="plan-desc">The highest daily purchase limit.</div><div class="plan-price"><span class="price-value">$ —</span><span class="price-term">/ 6 months</span></div></button>
   </section>
   <section class="term-wrap"><div class="section-title" style="margin:0 0 14px">2. Select subscription term</div><div class="term-options">
-    <div class="term selected" role="button" tabindex="0" data-term="6" aria-pressed="true"><span class="radio"></span><div><strong>6 months</strong><span class="note">One payment for the full term</span></div></div>
-    <div class="term" role="button" tabindex="0" data-term="12" aria-pressed="false"><span class="radio"></span><div><strong>12 months</strong><span class="note">One payment for the full term</span></div><span class="tag">Annual plan</span></div>
+    <div class="term selected" role="button" tabindex="0" data-term="1" aria-pressed="true"><span class="radio"></span><div><strong>1 month</strong><span class="note">Automatically renews monthly until canceled</span></div><span class="tag">Monthly</span></div>
+    <div class="term" role="button" tabindex="0" data-term="6" aria-pressed="false"><span class="radio"></span><div><strong>6 months</strong><span class="note">One payment for the full term · No auto-renewal</span></div></div>
+    <div class="term" role="button" tabindex="0" data-term="12" aria-pressed="false"><span class="radio"></span><div><strong>12 months</strong><span class="note">One payment for the full term · No auto-renewal</span></div><span class="tag">Annual plan</span></div>
   </div></section>
   <section class="summary" aria-live="polite"><div><h3 id="summary-title">Standard · 2 leads per day</h3><p id="summary-term">6-month subscription · One payment for the full term</p></div><div class="amount"><strong id="summary-price">Price to be set</strong><span id="summary-period">6 months</span></div><button id="checkoutBtn" class="checkout" type="button" disabled>Loading subscription prices…</button></section>
   <div id="statusMessage" class="status" role="status" aria-live="polite"></div>
@@ -48,7 +49,7 @@
   const limits = {standard:2,pro:3,business:4,premium:5};
   const prices = {};
   let selectedPlan = "standard";
-  let selectedTerm = 6;
+  let selectedTerm = 1;
   let session = null;
   const planButtons = [...document.querySelectorAll(".plan")];
   const termButtons = [...document.querySelectorAll(".term")];
@@ -64,7 +65,7 @@
       button.setAttribute("aria-pressed",String(active));
       const cents=prices[button.dataset.plan+":"+selectedTerm];
       button.querySelector(".price-value").textContent=Number.isInteger(cents)&&cents>0?money(cents):"$ —";
-      button.querySelector(".price-term").textContent="/ "+selectedTerm+" months";
+      button.querySelector(".price-term").textContent=selectedTerm===1?"/ month":"/ "+selectedTerm+" months";
     });
     termButtons.forEach(button=>{
       const active=Number(button.dataset.term)===selectedTerm;
@@ -72,7 +73,7 @@
       button.setAttribute("aria-pressed",String(active));
     });
     document.getElementById("summary-title").textContent=names[selectedPlan]+" · "+limits[selectedPlan]+" leads per day";
-    document.getElementById("summary-term").textContent=selectedTerm+"-month subscription · One payment for the full term";
+    document.getElementById("summary-term").textContent=selectedTerm===1?"Monthly subscription · Automatically renews until canceled":selectedTerm+"-month subscription · One payment for the full term";
     const cents=currentPrice();
     document.getElementById("summary-price").textContent=Number.isInteger(cents)&&cents>0?money(cents):"Price to be set";
     document.getElementById("summary-period").textContent=selectedTerm+" months";
