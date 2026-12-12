@@ -24,6 +24,8 @@ button{height:46px;border:0;border-radius:9px;background:var(--navy);color:#fff;
 .list{display:grid;gap:10px}
 .master{display:flex;align-items:center;gap:13px;padding:14px;background:#fff;border:1px solid var(--line);border-radius:12px;color:inherit;text-decoration:none}
 .avatar{width:48px;height:48px;border-radius:50%;background:#fff0e6;color:#bd5310;display:grid;place-items:center;font-weight:800;font-size:18px;flex:none}
+.avatar,.profile-avatar{overflow:hidden;aspect-ratio:1/1;box-sizing:border-box}
+.avatar img,.profile-avatar img{display:block;width:100%!important;height:100%!important;max-width:100%;max-height:100%;object-fit:cover;object-position:center;border-radius:inherit;flex:none}
 .details{flex:1;min-width:0}
 .name{font-size:16px;font-weight:750;margin-bottom:4px}
 .profession{font-size:13px;color:#555}
@@ -51,7 +53,7 @@ button{height:46px;border:0;border-radius:9px;background:var(--navy);color:#fff;
 .profile-back{display:inline-block;color:#df6415;text-decoration:none;font-weight:700;margin-bottom:25px}
 .profile-crumb{font-size:13px;color:#777;margin-bottom:25px}.profile-crumb span{padding:0 8px;color:#222}
 .profile-hero{display:flex;align-items:center;gap:16px;margin-bottom:24px}
-.profile-avatar{width:78px;height:78px;flex:none;border-radius:50%;background:#fff0e6;color:#bd5310;display:grid;place-items:center;font-size:25px;font-weight:800}
+.profile-avatar{width:78px;height:78px;min-width:78px;max-width:78px;min-height:78px;max-height:78px;flex:0 0 78px;border-radius:50%;background:#fff0e6;color:#bd5310;display:grid;place-items:center;font-size:25px;font-weight:800}
 .profile-hero h1{font-size:25px;line-height:1.15;margin:0 0 5px}
 .profile-profession{font-size:14px;color:#555;margin-bottom:5px}
 .profile-rating{font-size:13px;font-weight:700;color:#c58b00}.profile-location{font-size:12px;color:#777;margin-top:4px}
@@ -71,7 +73,7 @@ button{height:46px;border:0;border-radius:9px;background:var(--navy);color:#fff;
 .master{cursor:pointer}.master:hover{border-color:#f47721;box-shadow:0 3px 12px #f4772118}
 .master-link{display:flex;align-items:center;gap:13px;width:100%;color:inherit;text-decoration:none}
 @media(max-width:600px){
- .profile-main{padding:17px 15px 30px}.profile-hero{gap:12px}.profile-avatar{width:68px;height:68px}
+ .profile-main{padding:17px 15px 30px}.profile-hero{gap:12px}.profile-avatar{width:68px;height:68px;min-width:68px;max-width:68px;min-height:68px;max-height:68px;flex:0 0 68px}
  .profile-hero h1{font-size:21px}.profile-services{grid-template-columns:1fr;gap:9px}
  .profile-box{padding:14px 15px}.profile-box h2{font-size:16px}
 }
