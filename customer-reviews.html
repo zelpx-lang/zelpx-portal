@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#f47721">
+<title>ZELPX | Find Contractors</title>
+<style>
+:root{--orange:#f47721;--navy:#123d4b;--ink:#202124;--muted:#777;--line:#e5e5e5}
+*{box-sizing:border-box}
+body{margin:0;background:#f7f7f7;color:var(--ink);font-family:Arial,Helvetica,sans-serif}
+header{background:#fff;border-bottom:1px solid #eee}
+.header{max-width:850px;margin:auto;padding:12px 20px;min-height:65px;display:flex;align-items:center;justify-content:space-between}
+.logo{display:flex;align-items:center;gap:9px;font-size:23px;font-weight:800;letter-spacing:.5px}
+.logo-mark{width:38px;height:38px;border-radius:11px;background:var(--orange);color:#fff;display:grid;place-items:center}
+main{max-width:800px;margin:25px auto;padding:0 18px 40px}
+h1{font-size:28px;margin:0 0 7px}
+.subtitle{font-size:14px;color:var(--muted);margin:0 0 20px}
+.search{background:#fff;border:1px solid var(--line);border-radius:15px;padding:18px;display:grid;grid-template-columns:1fr 1fr auto;gap:12px;align-items:end}
+label{display:block;font-size:13px;font-weight:700;margin-bottom:7px}
+select,input{height:46px;width:100%;border:1px solid #d8d8d8;border-radius:9px;padding:0 12px;background:#fff;font-size:15px;color:#222}
+button{height:46px;border:0;border-radius:9px;background:var(--navy);color:#fff;padding:0 20px;font-size:15px;font-weight:700;cursor:pointer}
+.results-title{font-size:19px;margin:24px 0 10px}
+.list{display:grid;gap:10px}
+.master{display:flex;align-items:center;gap:13px;padding:14px;background:#fff;border:1px solid var(--line);border-radius:12px;color:inherit;text-decoration:none}
+.avatar{width:48px;height:48px;border-radius:50%;background:#fff0e6;color:#bd5310;display:grid;place-items:center;font-weight:800;font-size:18px;flex:none}
+.details{flex:1;min-width:0}
+.name{font-size:16px;font-weight:750;margin-bottom:4px}
+.profession{font-size:13px;color:#555}
+.meta{font-size:12px;color:#888;margin-top:4px}
+.view{color:#d96316;font-size:13px;font-weight:700;white-space:nowrap}
+.empty{padding:17px;background:#fff;border:1px dashed #ccc;border-radius:12px;color:#777;font-size:14px}
+@media(max-width:600px){
+ main{margin:19px auto;padding:0 14px 30px}
+ h1{font-size:24px}
+ .search{grid-template-columns:1fr;gap:11px;padding:15px}
+ select,input,button{height:44px}
+ .master{padding:12px;gap:10px}
+ .avatar{width:43px;height:43px}
+ .name{font-size:14px}
+ .profession{font-size:12px}
+ .view{font-size:12px}
+}
+
+.profile-page{background:#fff;min-height:100vh;color:#202124}
+.profile-header{min-height:58px;padding:7px 15px;border-bottom:1px solid #ececec;display:flex;align-items:center;justify-content:space-between;gap:15px}
+.profile-logo{display:flex;align-items:center;gap:9px;text-decoration:none;color:#202124;font-size:22px;font-weight:800}
+.profile-logo-mark{width:34px;height:34px;border-radius:11px;background:#f47721;color:white;display:grid;place-items:center}
+.profile-search-label{font-size:13px;font-weight:700;color:#666}
+.profile-main{max-width:850px;margin:0 auto;padding:22px 18px 40px}
+.profile-back{display:inline-block;color:#df6415;text-decoration:none;font-weight:700;margin-bottom:25px}
+.profile-crumb{font-size:13px;color:#777;margin-bottom:25px}.profile-crumb span{padding:0 8px;color:#222}
+.profile-hero{display:flex;align-items:center;gap:16px;margin-bottom:24px}
+.profile-avatar{width:78px;height:78px;flex:none;border-radius:50%;background:#fff0e6;color:#bd5310;display:grid;place-items:center;font-size:25px;font-weight:800}
+.profile-hero h1{font-size:25px;line-height:1.15;margin:0 0 5px}
+.profile-profession{font-size:14px;color:#555;margin-bottom:5px}
+.profile-rating{font-size:13px;font-weight:700;color:#c58b00}.profile-location{font-size:12px;color:#777;margin-top:4px}
+.profile-box{border:1px solid #e5e5e5;border-radius:14px;padding:17px 18px;margin:0 0 17px;box-shadow:0 3px 12px #00000008}
+.profile-box h2{font-size:18px;margin:0 0 5px}.profile-subtitle{font-size:12px;color:#777;margin:0 0 13px}
+.profile-services{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 15px}
+.profile-service{font-size:14px;display:flex;gap:8px;line-height:1.4}
+.profile-check{width:17px;height:17px;border-radius:50%;background:#f47721;color:#fff;display:grid;place-items:center;font-size:11px;flex:none}
+.profile-review-head{display:flex;justify-content:space-between;gap:10px}.profile-score{font-size:14px;font-weight:800;color:#bd8500;white-space:nowrap}
+.profile-comments{font-size:13px;color:#555;line-height:1.5}
+.profile-comment{border-top:1px solid #eee;padding:11px 0}.profile-comment:first-child{border-top:0;padding-top:0}
+.profile-comment strong{color:#222}.profile-comment-stars{color:#d69b00;margin-left:6px}
+.profile-estimate{display:grid;gap:8px}.profile-estimate label{font-size:13px;font-weight:700;margin-top:5px}
+.profile-estimate input,.profile-estimate select,.profile-estimate textarea{width:100%;border:1px solid #d8d8d8;border-radius:9px;padding:11px;font:14px Arial;background:#fff}
+.profile-estimate input,.profile-estimate select{height:44px}.profile-estimate button{height:48px;background:#123d4b;color:#fff;border:0;border-radius:25px;font-size:16px;font-weight:700;margin-top:8px}
+.estimate-message{background:#fff7f1;padding:10px;border-radius:9px;color:#8b3d0b;font-size:12px}
+.master{cursor:pointer}.master:hover{border-color:#f47721;box-shadow:0 3px 12px #f4772118}
+.master-link{display:flex;align-items:center;gap:13px;width:100%;color:inherit;text-decoration:none}
+@media(max-width:600px){
+ .profile-main{padding:17px 15px 30px}.profile-hero{gap:12px}.profile-avatar{width:68px;height:68px}
+ .profile-hero h1{font-size:21px}.profile-services{grid-template-columns:1fr;gap:9px}
+ .profile-box{padding:14px 15px}.profile-box h2{font-size:16px}
+}
+
+
+.profile-estimate select[multiple] {
+  min-height: 190px;
+  height: auto;
+  padding: 8px 12px;
+}
+.profile-estimate select[multiple] option {
+  padding: 10px 8px;
+  min-height: 34px;
+}
+#estimateWorkHint {
+  display: block;
+  color: #666;
+  font-size: 13px;
+  line-height: 1.4;
+  margin-top: -8px;
+}
+ 
+.profile-estimate select[multiple] {
+  min-height: 190px;
+  height: auto;
+  padding: 8px 12px;
+  background-image: none;
+}
+.profile-estimate select[multiple] option {
+  padding: 10px 8px;
+  min-height: 34px;
+}
+.multi-select-hint {
+  display: block;
+  color: #666;
+  font-size: 13px;
+  line-height: 1.4;
+  margin-top: -8px;
+}
+
+.reviews-open-card{display:block;width:100%;height:auto;min-height:0;white-space:normal;line-height:1.4;text-align:left;cursor:pointer;font:inherit;color:inherit;background:#fff;border:1px solid #e5e5e5;border-radius:22px;padding:20px;margin:0 0 17px;box-shadow:0 4px 14px rgba(0,0,0,.04);overflow:visible}
+.reviews-open-card .profile-review-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.reviews-title{display:block;font-size:21px;font-weight:800;margin-bottom:6px}
+.reviews-open-card .profile-subtitle{display:block}
+.reviews-open-hint{display:flex;justify-content:space-between;align-items:center;color:#df6415;font-weight:700;margin-top:18px;padding-top:14px;border-top:1px solid #eee}
+.reviews-overlay{position:fixed;inset:0;z-index:9999;background:#fff;display:flex;flex-direction:column;height:100dvh;overflow:hidden}
+.reviews-overlay[hidden]{display:none}
+.reviews-overlay-header{flex:0 0 auto;display:flex;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid #e5e5e5;background:#fff}
+.reviews-overlay-header h2{font-size:18px;line-height:1.25;margin:0;flex:1}
+.reviews-close{border:0;background:#fff;color:#d96518;font-weight:700;font-size:16px;padding:9px 4px;white-space:nowrap}
+.reviews-overlay-content{flex:1 1 auto;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:16px 18px 40px}
+.reviews-overlay-content .profile-comments{display:block}
+@media(max-width:480px){.reviews-open-card{height:auto;min-height:0;padding:17px;line-height:1.4}.reviews-title{font-size:18px;line-height:1.3}.reviews-overlay-header{padding:12px}.reviews-overlay-header h2{font-size:16px}}
+
+.profile-estimate .estimate-section-title{font-size:16px;margin:12px 0 2px;padding-bottom:8px;border-bottom:1px solid #eee}
+</style>
+</head>
+<body>
+<header><div class="header"><div class="logo"><span class="logo-mark">Z</span>ZELPX</div></div></header>
+<main>
+<h1>Find Contractors</h1>
+<p class="subtitle">Find professionals by service and ZIP code.</p>
+<form class="search" id="searchForm">
+  <div><label for="service">Service / Profession</label>
+    <select id="service">
+      <option value="all">All Services</option>
+      <optgroup label="Interior &amp; Flooring">
+        <option value="Tile Installer">Tile Installer</option>
+        <option value="Flooring Installer">Flooring Installer</option>
+        <option value="Carpet Installer">Carpet Installer</option>
+        <option value="Hardwood Floor Specialist">Hardwood Floor Specialist</option>
+        <option value="Laminate &amp; Vinyl Installer">Laminate &amp; Vinyl Installer</option>
+        <option value="Cabinet Installer">Cabinet Installer</option>
+        <option value="Countertop Installer">Countertop Installer</option>
+        <option value="Drywall Contractor">Drywall Contractor</option>
+        <option value="Painter">Painter</option>
+        <option value="Wallpaper Installer">Wallpaper Installer</option>
+        <option value="Interior Remodeling Contractor">Interior Remodeling Contractor</option>
+      </optgroup>
+      <optgroup label="Plumbing, Electrical &amp; HVAC">
+        <option value="Plumber">Plumber</option>
+        <option value="Electrician">Electrician</option>
+        <option value="HVAC Technician">HVAC Technician</option>
+        <option value="AC Installation &amp; Repair">AC Installation &amp; Repair</option>
+        <option value="Heating System Technician">Heating System Technician</option>
+        <option value="Water Heater Installer">Water Heater Installer</option>
+        <option value="Drain &amp; Sewer Specialist">Drain &amp; Sewer Specialist</option>
+        <option value="Appliance Repair Technician">Appliance Repair Technician</option>
+      </optgroup>
+      <optgroup label="Bathroom, Kitchen &amp; Remodeling">
+        <option value="Bathroom Remodeler">Bathroom Remodeler</option>
+        <option value="Kitchen Remodeler">Kitchen Remodeler</option>
+        <option value="Shower &amp; Tub Installer">Shower &amp; Tub Installer</option>
+        <option value="Window &amp; Door Installer">Window &amp; Door Installer</option>
+        <option value="Roofing Contractor">Roofing Contractor</option>
+        <option value="Siding Contractor">Siding Contractor</option>
+        <option value="Gutter Installer">Gutter Installer</option>
+        <option value="Insulation Contractor">Insulation Contractor</option>
+      </optgroup>
+      <optgroup label="Home Repair &amp; Outdoor">
+        <option value="Handyman">Handyman</option>
+        <option value="General Contractor">General Contractor</option>
+        <option value="Carpenter">Carpenter</option>
+        <option value="Fence Installer">Fence Installer</option>
+        <option value="Deck Builder">Deck Builder</option>
+        <option value="Concrete Contractor">Concrete Contractor</option>
+        <option value="Masonry Contractor">Masonry Contractor</option>
+        <option value="Landscaper">Landscaper</option>
+        <option value="Tree Service">Tree Service</option>
+        <option value="Garage Door Technician">Garage Door Technician</option>
+        <option value="Pressure Washing">Pressure Washing</option>
+        <option value="Pest Control Technician">Pest Control Technician</option>
+      </optgroup>
+      <optgroup label="Cleaning &amp; Moving">
+        <option value="House Cleaner">House Cleaner</option>
+        <option value="Deep Cleaning Service">Deep Cleaning Service</option>
+        <option value="Carpet &amp; Upholstery Cleaner">Carpet &amp; Upholstery Cleaner</option>
+        <option value="Window Cleaner">Window Cleaner</option>
+        <option value="Move-In / Move-Out Cleaner">Move-In / Move-Out Cleaner</option>
+        <option value="Junk Removal">Junk Removal</option>
+        <option value="Moving Service">Moving Service</option>
+      </optgroup>
+    </select>
+  </div>
+  <div><label for="zip">ZIP Code</label><input id="zip" type="text" inputmode="numeric" maxlength="5" pattern="[0-9]{5}" placeholder="Enter ZIP code (optional)"></div>
+  <button type="submit">Search</button>
+</form>
+<div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h2 class="results-title">Master List</h2><span id="count" class="subtitle" style="margin:24px 0 10px">Loading...</span></div><p class="subtitle" style="margin-top:-5px">Only approved, active ZELPX professionals appear here. Search by profession and ZIP code.</p>
+<div class="list" id="results">
+  <div class="empty">Select a service and enter a ZIP code to view matching contractors.</div>
+</div>
+</main>
+
+<section id="profilePage" class="profile-page" hidden>
+  <header class="profile-header">
+    <a class="profile-logo" href="#contractors" data-profile-back><span class="profile-logo-mark">Z</span>ZELPX</a>
+  </header>
+  <main class="profile-main">
+    <a class="profile-back" href="#contractors" data-profile-back>‹ Back to contractors</a>
+    <div class="profile-crumb">ZELPX <span>›</span> <b id="profileCrumb">Professional</b></div>
+    <section class="profile-hero">
+      <div class="profile-avatar" id="profileInitials">M</div>
+      <div><h1 id="profileName">Contractor</h1><div class="profile-profession" id="profileProfession">Profession</div>
+      <div class="profile-rating" id="profileRating"></div><div class="profile-location" id="profileLocation"></div></div>
+    </section>
+    <section class="profile-box">
+      <h2 id="profileServicesTitle">Services offered</h2>
+      <p class="profile-subtitle">Services this professional can provide</p>
+      <div id="profileServices" class="profile-services"></div>
+    </section>
+    <button type="button" class="profile-box reviews-open-card" id="openReviews">
+      <span class="profile-review-head"><span><strong class="reviews-title">Customer Reviews &amp; Comments</strong><span class="profile-subtitle">Tap to view reviews and scroll through comments</span></span><span id="profileReviewScore" class="profile-score"></span></span>
+      <span class="reviews-open-hint">View customer reviews <span aria-hidden="true">›</span></span>
+    </button>
+    <section class="profile-box">
+      <h2>Request an Estimate</h2>
+      <p class="profile-subtitle">Choose the service you need and continue in your Customer Portal.</p>
+      <div id="estimateServices" class="profile-services"></div>
+      <button type="button" id="requestEstimateBtn" style="width:100%;margin-top:14px;background:#f47721;border-radius:24px">Request estimate</button>
+      <p id="estimateMessage" class="estimate-message" hidden></p>
+    </section>
+  </main>
+  <div class="reviews-overlay" id="reviewsOverlay" hidden role="dialog" aria-modal="true" aria-labelledby="reviewsOverlayTitle">
+    <div class="reviews-overlay-header">
+      <button type="button" id="closeReviews" class="reviews-close" aria-label="Close reviews">‹ Back</button>
+      <h2 id="reviewsOverlayTitle">Customer Reviews &amp; Comments</h2>
+      <span id="reviewsOverlayScore" class="profile-score"></span>
+    </div>
+    <div class="reviews-overlay-content" id="reviewsOverlayContent"></div>
+  </div>
+</section>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+(() => {
+  "use strict";
+  const SUPABASE_URL = "https://zsrnjkndgbchfxibxiyd.supabase.co";
+  const SUPABASE_KEY = "sb_publishable_prE7ENnFQaUGIq3h8U_uAQ_V9SjuBnb";
+  const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  const $ = id => document.getElementById(id);
+  const results = $("results"), count = $("count"), serviceSelect = $("service"), zipInput = $("zip");
+  const listMain = document.querySelector("body > main"), profilePage = $("profilePage");
+  let contractors = [], selectedContractor = null, selectedServices = [];
+
+  function initials(name) { return (name || "VC").split(/\s+/).filter(Boolean).slice(0,2).map(x=>x[0]).join("").toUpperCase() || "VC"; }
+  function safeText(value) { return String(value ?? ""); }
+  function addOption(select, label, value) { select.add(new Option(label, value)); }
+
+  async function loadServices() {
+    const { data, error } = await db.from("service_categories").select("name").eq("is_active", true).order("name");
+    if (error) throw error;
+    const names = [...new Set((data || []).map(x => x.name).filter(Boolean))];
+    serviceSelect.replaceChildren();
+    addOption(serviceSelect, "All Services", "all");
+    names.forEach(name => addOption(serviceSelect, name, name));
+  }
+
+  async function loadContractors() {
+    count.textContent = "Loading…";
+    results.innerHTML = '<div class="empty">Loading verified contractors…</div>';
+    const zip = zipInput.value.trim();
+    if (zip && !/^\d{5}$/.test(zip)) {
+      zipInput.setCustomValidity("Enter a valid 5-digit ZIP code.");
+      zipInput.reportValidity(); return;
+    }
+    zipInput.setCustomValidity("");
+    const service = serviceSelect.value === "all" ? null : serviceSelect.value;
+    const { data, error } = await db.rpc("get_public_contractor_directory", { p_zip: zip || null, p_service: service });
+    if (error) throw error;
+    contractors = Array.isArray(data) ? data : [];
+    render(contractors);
+  }
+
+  function render(rows) {
+    count.textContent = `${rows.length} verified contractor${rows.length === 1 ? "" : "s"}`;
+    results.replaceChildren();
+    if (!rows.length) {
+      results.innerHTML = '<div class="empty">No verified contractors match this service and ZIP code yet. Try another ZIP code or service.</div>';
+      return;
+    }
+    rows.forEach(c => {
+      const card = document.createElement("a"); card.className = "master master-link"; card.href = `?contractor=${encodeURIComponent(c.id)}`;
+      const avatar = document.createElement("div"); avatar.className = "avatar";
+      if (c.avatar_url) { const img = document.createElement("img"); img.src = c.avatar_url; img.alt = "Verified contractor profile"; img.style.cssText = "width:100%;height:100%;border-radius:50%;object-fit:cover"; avatar.append(img); }
+      else avatar.textContent = "✓";
+      const details = document.createElement("div"); details.className = "details";
+      const name = document.createElement("div"); name.className = "name"; name.textContent = "Verified Contractor";
+      const profession = document.createElement("div"); profession.className = "profession"; profession.textContent = (c.services || []).join(" · ");
+      const meta = document.createElement("div"); meta.className = "meta";
+      meta.textContent = [c.city, c.state, c.zip_code ? `ZIP ${c.zip_code}` : ""].filter(Boolean).join(" · ");
+      const rating = document.createElement("div"); rating.className = "meta";
+      rating.textContent = c.review_count ? `★ ${Number(c.rating).toFixed(1)} · ${c.review_count} reviews` : "No approved reviews yet";
+      details.append(name, profession, meta, rating);
+      const view = document.createElement("span"); view.className = "view"; view.textContent = "View profile ›";
+      card.append(avatar, details, view);
+      card.addEventListener("click", e => { e.preventDefault(); openProfile(c.id); });
+      results.append(card);
+    });
+  }
+
+  function closeProfile() {
+    profilePage.hidden = true; listMain.hidden = false;
+    document.querySelector("body > header").hidden = false;
+    document.title = "ZELPX | Find Contractors";
+    history.replaceState({}, "", location.pathname + location.search.replace(/([?&])contractor=[^&]*&?/, (m, p) => p === "?" ? "?" : ""));
+    window.scrollTo(0, 0);
+  }
+  document.querySelectorAll("[data-profile-back]").forEach(link => link.addEventListener("click", e => { e.preventDefault(); closeProfile(); }));
+
+  function renderReviews(reviews) {
+    const host = $("reviewsOverlayContent"); host.replaceChildren();
+    if (!reviews || !reviews.length) { host.innerHTML = '<div class="empty">No approved customer reviews yet.</div>'; return; }
+    const wrap = document.createElement("div"); wrap.className = "profile-comments";
+    reviews.forEach(r => {
+      const item = document.createElement("div"); item.className = "profile-comment";
+      const head = document.createElement("div");
+      const name = document.createElement("strong"); name.textContent = r.name || "Customer";
+      const stars = document.createElement("span"); stars.className = "profile-comment-stars"; stars.textContent = "★".repeat(Math.max(0, Math.min(5, Number(r.rating) || 0)));
+      head.append(name, stars);
+      const body = document.createElement("p"); body.textContent = r.text || ""; body.style.margin = "7px 0 3px";
+      const date = document.createElement("small"); date.style.color = "#888"; date.textContent = r.created_at ? new Date(r.created_at).toLocaleDateString() : "";
+      item.append(head, body, date); wrap.append(item);
+    });
+    host.append(wrap);
+  }
+
+  function openProfile(id) {
+    const c = contractors.find(x => x.id === id);
+    if (!c) return;
+    selectedContractor = c; selectedServices = [...(c.services || [])];
+    listMain.hidden = true; document.querySelector("body > header").hidden = true; profilePage.hidden = false;
+    document.title = "ZELPX | Verified Contractor";
+    $("profileName").textContent = "Verified Contractor";
+    $("profileProfession").textContent = selectedServices.join(" · ");
+    $("profileCrumb").textContent = selectedServices[0] || "Professional";
+    $("profileInitials").textContent = initials("Verified Contractor");
+    if (c.avatar_url) { $("profileInitials").innerHTML = ""; const img=document.createElement("img");img.src=c.avatar_url;img.alt="Verified contractor profile";img.style.cssText="width:100%;height:100%;border-radius:50%;object-fit:cover";$("profileInitials").append(img); }
+    $("profileRating").textContent = c.review_count ? `★ ${Number(c.rating).toFixed(1)} · ${c.review_count} reviews` : "No approved reviews yet";
+    $("profileLocation").textContent = [c.city, c.state, c.zip_code ? `ZIP Code ${c.zip_code}` : ""].filter(Boolean).join(" · ");
+    $("profileServicesTitle").textContent = "Services offered";
+    const serviceHost = $("profileServices"); serviceHost.replaceChildren();
+    selectedServices.forEach(s => { const row=document.createElement("div");row.className="profile-service";const tick=document.createElement("span");tick.className="profile-check";tick.textContent="✓";row.append(tick,document.createTextNode(s));serviceHost.append(row); });
+    const estimateHost = $("estimateServices"); estimateHost.replaceChildren();
+    selectedServices.forEach(s => { const row=document.createElement("div");row.className="profile-service";row.textContent=s;estimateHost.append(row); });
+    $("profileReviewScore").textContent = c.review_count ? `${Number(c.rating).toFixed(1)} ★` : "";
+    renderReviews(c.reviews || []);
+    history.replaceState({}, "", `${location.pathname}?contractor=${encodeURIComponent(c.id)}`);
+    window.scrollTo(0,0);
+  }
+
+  $("searchForm").addEventListener("submit", async e => { e.preventDefault(); try { await loadContractors(); } catch(err) { count.textContent="Unable to load"; results.innerHTML='<div class="empty">Could not load the contractor directory. Please refresh and try again.</div>'; console.error(err); } });
+  serviceSelect.addEventListener("change", async () => { try { await loadContractors(); } catch(err) { console.error(err); } });
+  zipInput.addEventListener("input", () => { if (zipInput.value.length === 5 || zipInput.value.length === 0) $("searchForm").requestSubmit(); });
+
+  const reviewsOverlay = $("reviewsOverlay");
+  $("openReviews").addEventListener("click", () => { reviewsOverlay.hidden=false; document.body.style.overflow="hidden"; $("closeReviews").focus(); });
+  function closeReviewsOverlay(){ reviewsOverlay.hidden=true; document.body.style.overflow=""; $("openReviews").focus(); }
+  $("closeReviews").addEventListener("click", closeReviewsOverlay);
+  document.addEventListener("keydown", e => { if(e.key === "Escape" && !reviewsOverlay.hidden) closeReviewsOverlay(); });
+  $("requestEstimateBtn").addEventListener("click", () => {
+    if (!selectedContractor || !selectedServices.length) return;
+    const params = new URLSearchParams(); params.set("service", selectedServices[0]); params.set("zip", selectedContractor.zip_code || "");
+    location.href = "/customer?" + params.toString();
+  });
+
+  (async () => {
+    try {
+      await loadServices();
+      const params = new URLSearchParams(location.search);
+      const requestedId = params.get("contractor");
+      await loadContractors();
+      if (requestedId) openProfile(requestedId);
+    } catch (err) {
+      count.textContent = "Unable to load";
+      results.innerHTML = '<div class="empty">The directory is temporarily unavailable. Please refresh this page.</div>';
+      console.error("Find Contractors load failed:", err);
+    }
+  })();
+})();
+</script>
+</body>
+</html>
