@@ -3366,7 +3366,7 @@
       });
       const status = $("subStatus-" + plan.code);
       status.textContent = rows.every(row => row?.active && Number.isInteger(row.price_cents) && row.price_cents >= 100)
-        ? "Both terms priced"
+        ? "All three terms priced"
         : "Price missing";
     });
     $("subscribePricesCurrent").textContent = "Current settings loaded.";
