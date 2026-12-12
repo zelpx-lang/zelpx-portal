@@ -135,6 +135,89 @@ button{height:46px;border:0;border-radius:9px;background:var(--navy);color:#fff;
 .photo-lightbox img{display:block;max-width:100%;max-height:calc(100dvh - 40px);width:auto;height:auto;object-fit:contain;border-radius:4px}
 .photo-lightbox-close{position:fixed;right:calc(env(safe-area-inset-right,0px) + 18px);bottom:calc(env(safe-area-inset-bottom,0px) + 22px);z-index:20001;width:58px;height:58px;min-width:58px;min-height:58px;border:3px solid #fff;border-radius:50%;padding:0;background:#f47721;color:#fff;font-size:38px;font-weight:800;line-height:1;display:grid;place-items:center;box-shadow:0 3px 16px rgba(0,0,0,.55);touch-action:manipulation}
 .avatar img,.profile-avatar img{cursor:zoom-in}
+
+/* Restored reference contractor profile and reviews layout */
+.profile-page{background:#fff;min-height:100vh}
+.profile-header{display:block!important;background:#fff;border-bottom:1px solid #e7e7e7;padding:10px max(18px,calc((100% - 850px)/2));}
+.profile-logo{display:flex;align-items:center;gap:10px;color:#202124;text-decoration:none;font-size:25px;font-weight:800}
+.profile-logo-mark{width:40px;height:40px;display:grid;place-items:center;border-radius:12px;background:#f47721;color:#fff;font-size:27px}
+.profile-main{max-width:850px;margin:0 auto;padding:22px 18px 40px}
+.profile-back{font-size:16px;margin:14px 0 50px}
+.profile-crumb{font-size:14px;margin-bottom:52px}
+.profile-hero{gap:18px;margin-bottom:48px}
+.profile-avatar{width:118px;height:118px;min-width:118px;max-width:118px;min-height:118px;max-height:118px;flex:0 0 118px}
+.profile-hero h1{font-size:34px}
+.profile-profession{font-size:22px;line-height:1.35}
+.profile-rating{font-size:19px;color:#d97721}
+.profile-service-picker{padding:24px 30px;border-radius:24px;margin-bottom:32px}
+.profile-service-picker h2{font-size:28px;margin-bottom:8px}
+.profile-service-picker .profile-subtitle{font-size:17px;margin-bottom:28px}
+.profile-service-picker .profile-services{display:grid;grid-template-columns:1fr;gap:30px}
+.profile-service-option{display:flex;align-items:center;gap:18px;font-size:22px;font-weight:700;line-height:1.3;cursor:pointer}
+.profile-service-option input{width:40px;height:40px;accent-color:#f47721;flex:none}
+.profile-estimate-button{width:100%;height:86px;margin-top:34px;border:0;border-radius:22px;background:#f47721;color:#fff;font-size:28px;font-weight:800}
+.reviews-open-card{padding:26px 30px;border-radius:24px}
+.reviews-title{font-size:28px;line-height:1.3}
+.profile-review-head .profile-subtitle{font-size:17px;line-height:1.5}
+.profile-score{font-size:24px;text-align:right;color:#555}
+.profile-score span{display:block;color:#e87522;font-size:32px;letter-spacing:1px}
+.profile-score small{display:block;font-size:16px;color:#777;white-space:nowrap}
+.reviews-overlay-header{min-height:168px;padding:22px 30px;gap:24px;background:#fffaf6}
+.reviews-overlay-header h2{font-size:28px;line-height:1.3}
+.reviews-close{font-size:26px}
+.reviews-summary{display:flex;flex-direction:column;align-items:flex-end;white-space:nowrap}
+.reviews-summary strong{font-size:26px;color:#555}
+.reviews-summary-stars{font-size:34px;letter-spacing:1px;color:#e87522}
+.reviews-summary small{font-size:17px;color:#777}
+.reviews-sort-row{display:flex;align-items:center;gap:24px;padding:34px 30px 24px;border-bottom:1px solid #e5e5e5}
+.reviews-sort-row label{font-size:22px;font-weight:700;line-height:1.35;color:#555;min-width:140px}
+.reviews-sort-row select{flex:1;min-width:0;height:88px;border:1px solid #ddd;border-radius:24px;padding:0 28px;background:#fff;font-size:25px;font-weight:700;color:#222}
+.reviews-rating-breakdown{display:none}
+.reviews-overlay-content{padding:24px 30px 50px}
+.profile-comment{padding:28px 0;border-top:1px solid #e5e5e5}
+.profile-comment-head{display:grid;grid-template-columns:1fr auto;gap:8px 14px;align-items:center}
+.profile-comment-head strong{font-size:24px}
+.profile-comment-date{font-size:22px;color:#888}
+.profile-comment-stars{grid-column:1/-1;margin:0;font-size:24px;color:#e87522}
+.profile-comment p{font-size:24px;color:#666;line-height:1.45}
+@media(max-width:600px){
+ .profile-header{padding:10px 18px}
+ .profile-logo{font-size:24px}
+ .profile-main{padding:18px 29px 34px}
+ .profile-back{font-size:27px;margin:18px 0 52px}
+ .profile-crumb{font-size:21px;line-height:1.3;margin-bottom:50px}
+ .profile-hero{gap:16px;margin-bottom:46px}
+ .profile-avatar{width:118px;height:118px;min-width:118px;max-width:118px;min-height:118px;max-height:118px;flex:0 0 118px}
+ .profile-hero h1{font-size:36px}
+ .profile-profession{font-size:27px}
+ .profile-rating{font-size:23px}
+ .profile-service-picker{padding:26px 30px}
+ .profile-service-picker h2{font-size:29px}
+ .profile-service-picker .profile-subtitle{font-size:22px}
+ .profile-service-option{font-size:24px;gap:20px}
+ .profile-service-option input{width:40px;height:40px}
+ .profile-estimate-button{height:86px;font-size:28px}
+ .reviews-open-card{padding:28px 30px}
+ .reviews-title{font-size:28px}
+ .profile-review-head .profile-subtitle{font-size:22px}
+ .profile-score{font-size:26px}
+ .profile-score span{font-size:32px}
+ .profile-score small{font-size:20px}
+ .reviews-overlay-header{min-height:168px;padding:24px 30px;gap:18px}
+ .reviews-overlay-header h2{font-size:28px;min-width:0}
+ .reviews-close{font-size:26px}
+ .reviews-summary strong{font-size:27px}
+ .reviews-summary-stars{font-size:34px}
+ .reviews-summary small{font-size:21px}
+ .reviews-sort-row{padding:34px 30px 24px;gap:18px}
+ .reviews-sort-row label{font-size:22px;min-width:145px}
+ .reviews-sort-row select{height:88px;font-size:25px;padding:0 24px}
+ .reviews-overlay-content{padding:24px 30px 50px}
+ .profile-comment-head strong{font-size:24px}
+ .profile-comment-date{font-size:22px}
+ .profile-comment-stars{font-size:24px}
+ .profile-comment p{font-size:24px}
+}
 </style>
 </head>
 <body>
@@ -225,29 +308,25 @@ button{height:46px;border:0;border-radius:9px;background:var(--navy);color:#fff;
       <div><h1 id="profileName">Contractor</h1><div class="profile-profession" id="profileProfession">Profession</div>
       <div class="profile-rating" id="profileRating"></div><div class="profile-location" id="profileLocation"></div></div>
     </section>
-    <section class="profile-box">
-      <h2 id="profileServicesTitle">Services offered</h2>
-      <p class="profile-subtitle">Services this professional can provide</p>
+    <section class="profile-box profile-service-picker">
+      <h2 id="profileServicesTitle">Services</h2>
+      <p class="profile-subtitle">Select any services you need from this professional.</p>
       <div id="profileServices" class="profile-services"></div>
+      <button type="button" id="requestEstimateBtn" class="profile-estimate-button">Request Estimate</button>
+      <p id="estimateMessage" class="estimate-message" hidden></p>
     </section>
     <button type="button" class="profile-box reviews-open-card" id="openReviews">
       <span class="profile-review-head"><span><strong class="reviews-title">Customer Reviews &amp; Comments</strong><span class="profile-subtitle">Tap to view reviews and scroll through comments</span></span><span id="profileReviewScore" class="profile-score"></span></span>
-      <span class="reviews-open-hint">View customer reviews <span aria-hidden="true">›</span></span>
     </button>
-    <section class="profile-box">
-      <h2>Request an Estimate</h2>
-      <p class="profile-subtitle">Choose the service you need and continue in your Customer Portal.</p>
-      <div id="estimateServices" class="profile-services"></div>
-      <button type="button" id="requestEstimateBtn" style="width:100%;margin-top:14px;background:#f47721;border-radius:24px">Request estimate</button>
-      <p id="estimateMessage" class="estimate-message" hidden></p>
-    </section>
   </main>
   <div class="reviews-overlay" id="reviewsOverlay" hidden role="dialog" aria-modal="true" aria-labelledby="reviewsOverlayTitle">
     <div class="reviews-overlay-header">
       <button type="button" id="closeReviews" class="reviews-close" aria-label="Close reviews">‹ Back</button>
-      <h2 id="reviewsOverlayTitle">Customer Reviews &amp; Comments</h2>
-      <span id="reviewsOverlayScore" class="profile-score"></span>
+      <h2 id="reviewsOverlayTitle">Customer Reviews<br>&amp; Comments</h2>
+      <div class="reviews-summary"><strong id="reviewsOverlayScore">0.0</strong><span class="reviews-summary-stars">★★★★★</span><small id="reviewsOverlayCount">0 Customer Reviews</small></div>
     </div>
+    <div class="reviews-sort-row"><label for="reviewsSort">Sort<br>reviews</label><select id="reviewsSort"><option value="newest">Newest First</option><option value="oldest">Oldest First</option></select></div>
+    <div class="reviews-rating-breakdown" id="reviewsRatingBreakdown"></div>
     <div class="reviews-overlay-content" id="reviewsOverlayContent"></div>
   </div>
 </section>
@@ -333,19 +412,42 @@ button{height:46px;border:0;border-radius:9px;background:var(--navy);color:#fff;
   }
   document.querySelectorAll("[data-profile-back]").forEach(link => link.addEventListener("click", e => { e.preventDefault(); closeProfile(); }));
 
+  let activeReviews = [];
+  function renderReviewSummary(reviews) {
+    const total = reviews.length;
+    const average = total ? reviews.reduce((sum,r)=>sum+(Number(r.rating)||0),0)/total : 0;
+    $("reviewsOverlayScore").textContent = average.toFixed(1);
+    $("reviewsOverlayCount").textContent = total + (total === 1 ? " Customer Reviews" : " Customer Reviews");
+    const breakdown = $("reviewsRatingBreakdown"); breakdown.replaceChildren();
+    for (let stars=5; stars>=1; stars--) {
+      const count = reviews.filter(r=>Number(r.rating)===stars).length;
+      const row=document.createElement("div"); row.className="reviews-rating-row";
+      const label=document.createElement("span"); label.textContent=stars+" Stars";
+      const percent=document.createElement("strong"); percent.textContent=(total?Math.round(count/total*100):0)+"%";
+      row.append(label,percent); breakdown.append(row);
+    }
+    $("profileReviewScore").innerHTML = total ? average.toFixed(1)+" <span>★★★★★</span><small>"+total+" Customer Reviews</small>" : "";
+  }
   function renderReviews(reviews) {
+    activeReviews = Array.isArray(reviews) ? [...reviews] : [];
+    renderReviewSummary(activeReviews);
+    const sort = $("reviewsSort")?.value || "newest";
+    const sorted = [...activeReviews].sort((a,b)=> {
+      const diff = new Date(a.created_at||0)-new Date(b.created_at||0);
+      return sort === "oldest" ? diff : -diff;
+    });
     const host = $("reviewsOverlayContent"); host.replaceChildren();
-    if (!reviews || !reviews.length) { host.innerHTML = '<div class="empty">No approved customer reviews yet.</div>'; return; }
+    if (!sorted.length) { host.innerHTML = '<div class="empty">No approved customer reviews yet.</div>'; return; }
     const wrap = document.createElement("div"); wrap.className = "profile-comments";
-    reviews.forEach(r => {
+    sorted.forEach(r => {
       const item = document.createElement("div"); item.className = "profile-comment";
-      const head = document.createElement("div");
+      const head = document.createElement("div"); head.className="profile-comment-head";
       const name = document.createElement("strong"); name.textContent = r.name || "Customer";
-      const stars = document.createElement("span"); stars.className = "profile-comment-stars"; stars.textContent = "★".repeat(Math.max(0, Math.min(5, Number(r.rating) || 0)));
-      head.append(name, stars);
-      const body = document.createElement("p"); body.textContent = r.text || ""; body.style.margin = "7px 0 3px";
-      const date = document.createElement("small"); date.style.color = "#888"; date.textContent = r.created_at ? new Date(r.created_at).toLocaleDateString() : "";
-      item.append(head, body, date); wrap.append(item);
+      const stars = document.createElement("span"); stars.className = "profile-comment-stars"; stars.textContent = (Number(r.rating)||0).toFixed(1)+"  "+"★".repeat(Math.max(0, Math.min(5, Number(r.rating) || 0)));
+      const date = document.createElement("time"); date.className="profile-comment-date"; date.textContent = r.created_at ? new Date(r.created_at).toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"}) : "";
+      head.append(name,date,stars);
+      const body = document.createElement("p"); body.textContent = r.text || ""; body.style.margin = "12px 0 3px";
+      item.append(head, body); wrap.append(item);
     });
     host.append(wrap);
   }
@@ -365,9 +467,12 @@ button{height:46px;border:0;border-radius:9px;background:var(--navy);color:#fff;
     $("profileLocation").textContent = [c.city, c.state, c.zip_code ? `ZIP Code ${c.zip_code}` : ""].filter(Boolean).join(" · ");
     $("profileServicesTitle").textContent = "Services offered";
     const serviceHost = $("profileServices"); serviceHost.replaceChildren();
-    selectedServices.forEach(s => { const row=document.createElement("div");row.className="profile-service";const tick=document.createElement("span");tick.className="profile-check";tick.textContent="✓";row.append(tick,document.createTextNode(s));serviceHost.append(row); });
-    const estimateHost = $("estimateServices"); estimateHost.replaceChildren();
-    selectedServices.forEach(s => { const row=document.createElement("div");row.className="profile-service";row.textContent=s;estimateHost.append(row); });
+    selectedServices.forEach(service => {
+      const label=document.createElement("label"); label.className="profile-service-option";
+      const input=document.createElement("input"); input.type="checkbox"; input.value=service;
+      const name=document.createElement("span"); name.textContent=service;
+      label.append(input,name); serviceHost.append(label);
+    });
     $("profileReviewScore").textContent = c.review_count ? `${Number(c.rating).toFixed(1)} ★` : "";
     renderReviews(c.reviews || []);
     history.replaceState({}, "", `${location.pathname}?contractor=${encodeURIComponent(c.id)}`);
@@ -399,13 +504,15 @@ button{height:46px;border:0;border-radius:9px;background:var(--navy);color:#fff;
   document.addEventListener("keydown", e => { if(e.key==="Escape" && !photoLightbox.hidden) closePhotoLightbox(); });
 
   const reviewsOverlay = $("reviewsOverlay");
-  $("openReviews").addEventListener("click", () => { reviewsOverlay.hidden=false; document.body.style.overflow="hidden"; $("closeReviews").focus(); });
+  $("openReviews").addEventListener("click", () => { renderReviews(activeReviews); $("reviewsOverlay").hidden=false; document.body.style.overflow="hidden"; $("closeReviews").focus(); });
+  $("reviewsSort").addEventListener("change", () => renderReviews(activeReviews));
   function closeReviewsOverlay(){ reviewsOverlay.hidden=true; document.body.style.overflow=""; $("openReviews").focus(); }
   $("closeReviews").addEventListener("click", closeReviewsOverlay);
   document.addEventListener("keydown", e => { if(e.key === "Escape" && !reviewsOverlay.hidden) closeReviewsOverlay(); });
   $("requestEstimateBtn").addEventListener("click", () => {
-    if (!selectedContractor || !selectedServices.length) return;
-    const params = new URLSearchParams(); params.set("service", selectedServices[0]); params.set("services", selectedServices.join("|")); params.set("source", "sphere"); params.set("zip", selectedContractor.zip_code || "");
+    const chosen = [...$("profileServices").querySelectorAll('input[type="checkbox"]:checked')].map(x=>x.value);
+    if (!selectedContractor || !chosen.length) { $("estimateMessage").hidden=false; $("estimateMessage").textContent="Please select at least one service."; return; }
+    const params = new URLSearchParams(); params.set("service", chosen[0]); params.set("services", chosen.join("|")); params.set("source", "sphere"); params.set("zip", selectedContractor.zip_code || "");
     location.href = "/customer?" + params.toString();
   });
 
