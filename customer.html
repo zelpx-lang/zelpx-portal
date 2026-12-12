@@ -3155,6 +3155,130 @@ html.zelpx-maintenance-check body{visibility:hidden!important}
             });
           }
 
+          // Customer review: one review per contractor; existing review can be edited.
+          if (request.lead_id) {
+            const reviewActions = document.createElement("div");
+            reviewActions.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center";
+            const reviewButton = document.createElement("button");
+            reviewButton.type = "button";
+            reviewButton.className = "secondary-button";
+            reviewButton.textContent = "Review contractor";
+            const reviewPanel = document.createElement("section");
+            reviewPanel.className = "hidden";
+            reviewPanel.style.cssText = "margin-top:12px;padding:14px;border:1px solid #eadfd4;border-radius:12px;background:#fffaf5";
+            reviewActions.appendChild(reviewButton);
+            details.appendChild(reviewActions);
+            details.appendChild(reviewPanel);
+            reviewButton.addEventListener("click", async () => {
+              reviewButton.disabled = true;
+              reviewButton.textContent = "Loading…";
+              try {
+                const { data: authData, error: authError } = await db.auth.getUser();
+                if (authError) throw authError;
+                const customerId = authData.user?.id;
+                if (!customerId) throw new Error("Please sign in again to leave a review.");
+                const { data: targets, error: targetsError } = await db.rpc("customer_get_review_targets", { p_request_ids: [request.id] });
+                if (targetsError) throw targetsError;
+                const target = (targets || []).find(item => item.service_request_id === request.id);
+                if (!target?.contractor_id) throw new Error("A review is available after a contractor purchases or accepts this request.");
+                const { data: existing, error: existingError } = await db.from("contractor_reviews")
+                  .select("id,rating,review_text,status")
+                  .eq("customer_id", customerId)
+                  .eq("contractor_id", target.contractor_id)
+                  .maybeSingle();
+                if (existingError) throw existingError;
+                reviewPanel.replaceChildren();
+                const heading = document.createElement("strong");
+                heading.textContent = existing ? "Edit your contractor review" : "Review your contractor";
+                const note = document.createElement("p");
+                note.className = "subtitle";
+                note.textContent = existing
+                  ? "You can update your rating and comment. Your edited review will be checked again by ZELPX."
+                  : "You can leave one review for this contractor. You can edit it later.";
+                const ratingLabel = document.createElement("label");
+                ratingLabel.textContent = "Rating";
+                ratingLabel.style.cssText = "display:block;font-weight:700;margin:10px 0 5px";
+                const rating = document.createElement("select");
+                rating.style.cssText = "width:100%;max-width:220px;padding:10px;border:1px solid #ddd;border-radius:9px;background:#fff";
+                [5,4,3,2,1].forEach(value => {
+                  const option = document.createElement("option");
+                  option.value = String(value);
+                  option.textContent = value + (value === 1 ? " star" : " stars");
+                  rating.appendChild(option);
+                });
+                rating.value = String(existing?.rating || 5);
+                const commentLabel = document.createElement("label");
+                commentLabel.textContent = "Comment";
+                commentLabel.style.cssText = "display:block;font-weight:700;margin:10px 0 5px";
+                const comment = document.createElement("textarea");
+                comment.maxLength = 2000;
+                comment.rows = 4;
+                comment.placeholder = "Share your experience with this contractor…";
+                comment.value = existing?.review_text || "";
+                comment.style.cssText = "width:100%;padding:10px;border:1px solid #ddd;border-radius:9px;resize:vertical;font:inherit";
+                const feedback = document.createElement("p");
+                feedback.className = "subtitle";
+                const submit = document.createElement("button");
+                submit.type = "button";
+                submit.textContent = existing ? "Save changes" : "Submit review";
+                submit.style.marginTop = "10px";
+                const cancel = document.createElement("button");
+                cancel.type = "button";
+                cancel.className = "secondary-button";
+                cancel.textContent = "Cancel";
+                cancel.style.margin = "10px 0 0 8px";
+                cancel.addEventListener("click", () => reviewPanel.classList.add("hidden"));
+                submit.addEventListener("click", async () => {
+                  const textValue = comment.value.trim();
+                  if (!textValue) { feedback.textContent = "Please enter a comment."; return; }
+                  submit.disabled = true;
+                  feedback.textContent = "Saving…";
+                  try {
+                    if (existing) {
+                      const { error } = await db.rpc("customer_update_contractor_review", {
+                        p_review_id: existing.id,
+                        p_rating: Number(rating.value),
+                        p_review_text: textValue
+                      });
+                      if (error) throw error;
+                    } else {
+                      const { error } = await db.from("contractor_reviews").insert({
+                        service_request_id: request.id,
+                        customer_id: customerId,
+                        contractor_id: target.contractor_id,
+                        rating: Number(rating.value),
+                        review_text: textValue,
+                        status: "pending"
+                      });
+                      if (error) throw error;
+                    }
+                    feedback.textContent = "Your review was submitted for ZELPX moderation.";
+                    submit.textContent = "Submitted";
+                    reviewButton.textContent = existing ? "Edit review (pending approval)" : "Review submitted";
+                    reviewButton.disabled = true;
+                    rating.disabled = true;
+                    comment.disabled = true;
+                  } catch (saveError) {
+                    feedback.textContent = saveError.message || "Could not save your review.";
+                    submit.disabled = false;
+                  }
+                });
+                reviewPanel.append(heading, note, ratingLabel, rating, commentLabel, comment, feedback, submit, cancel);
+                reviewPanel.classList.remove("hidden");
+                reviewButton.textContent = existing ? "Edit your review" : "Write a review";
+              } catch (reviewError) {
+                reviewPanel.replaceChildren();
+                const errorText = document.createElement("p");
+                errorText.textContent = reviewError.message || "Could not load the review form.";
+                reviewPanel.appendChild(errorText);
+                reviewPanel.classList.remove("hidden");
+                reviewButton.textContent = "Review unavailable";
+              } finally {
+                reviewButton.disabled = false;
+              }
+            });
+          }
+
           const closeDetailsButton = document.createElement("button");
           closeDetailsButton.type = "button";
           closeDetailsButton.className = "request-details-close";
