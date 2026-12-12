@@ -373,7 +373,7 @@ button{height:46px;border:0;border-radius:9px;background:var(--navy);color:#fff;
   document.addEventListener("keydown", e => { if(e.key === "Escape" && !reviewsOverlay.hidden) closeReviewsOverlay(); });
   $("requestEstimateBtn").addEventListener("click", () => {
     if (!selectedContractor || !selectedServices.length) return;
-    const params = new URLSearchParams(); params.set("service", selectedServices[0]); params.set("zip", selectedContractor.zip_code || "");
+    const params = new URLSearchParams(); params.set("service", selectedServices[0]); params.set("services", selectedServices.join("|")); params.set("source", "sphere"); params.set("zip", selectedContractor.zip_code || "");
     location.href = "/customer?" + params.toString();
   });
 
