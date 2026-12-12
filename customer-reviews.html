@@ -373,7 +373,7 @@ button{height:46px;border:0;border-radius:9px;background:var(--navy);color:#fff;
     <section class="profile-hero">
       <div class="profile-avatar" id="profileInitials">M</div>
       <div><h1 id="profileName">Contractor</h1><div class="profile-profession" id="profileProfession">Profession</div>
-      <div class="profile-rating" id="profileRating"></div><div class="profile-location" id="profileLocation"></div></div>
+      <div class="profile-rating" id="profileRating"></div></div>
     </section>
     <section class="profile-box profile-service-picker">
       <h2 id="profileServicesTitle">Services</h2>
@@ -465,7 +465,7 @@ button{height:46px;border:0;border-radius:9px;background:var(--navy);color:#fff;
       const name = document.createElement("div"); name.className = "name"; name.textContent = "Verified Contractor";
       const profession = document.createElement("div"); profession.className = "profession"; profession.textContent = (c.services || []).join(" · ");
       const meta = document.createElement("div"); meta.className = "meta";
-      meta.textContent = [c.city, c.state, c.zip_code ? `ZIP ${c.zip_code}` : ""].filter(Boolean).join(" · ");
+      meta.textContent = "";
       const rating = document.createElement("div"); rating.className = "meta";
       rating.textContent = c.review_count ? `★ ${Number(c.rating).toFixed(1)} · ${c.review_count} reviews` : "No approved reviews yet";
       details.append(name, profession, meta, rating);
@@ -537,7 +537,7 @@ button{height:46px;border:0;border-radius:9px;background:var(--navy);color:#fff;
     $("profileInitials").textContent = initials("Verified Contractor");
     if (c.avatar_url) { $("profileInitials").innerHTML = ""; const img=document.createElement("img");img.src=c.avatar_url;img.alt="Verified contractor profile";img.style.cssText="width:100%;height:100%;border-radius:50%;object-fit:cover";$("profileInitials").append(img); }
     $("profileRating").textContent = c.review_count ? `★ ${Number(c.rating).toFixed(1)} · ${c.review_count} reviews` : "No approved reviews yet";
-    $("profileLocation").textContent = [c.city, c.state, c.zip_code ? `ZIP Code ${c.zip_code}` : ""].filter(Boolean).join(" · ");
+    $("profileLocation").textContent = "";
     $("profileServicesTitle").textContent = "Services offered";
     const serviceHost = $("profileServices"); serviceHost.replaceChildren();
     selectedServices.forEach(service => {
