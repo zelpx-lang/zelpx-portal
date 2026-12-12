@@ -35,10 +35,6 @@
     {
       "source": "/map-view/",
       "destination": "/map-view.html"
-    },
-    {
-      "source": "/customer-reviews.html",
-      "destination": "/customer-reviews.html"
     }
   ],
   "headers": [
