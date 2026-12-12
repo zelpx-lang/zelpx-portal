@@ -623,6 +623,7 @@
         <button type="button" data-admin-page="adminFindContractorsPage">Find contractors</button>
         <button type="button" data-admin-page="adminUnlicensedPage">Contractor activity <span id="contractorActivityBadge" class="contractor-activity-badge hidden" aria-label="Account updates awaiting review">0</span></button>
         <button type="button" data-admin-page="adminCustomerActivityPage">Customer activity</button>
+        <button type="button" data-admin-page="adminReviewsPage">Reviews to review <span id="pendingReviewBadge" class="badge hidden">0</span></button>
         <button type="button" data-admin-page="adminIncomingLeadsPage">New leads <span id="incomingLeadBadge" class="incoming-lead-badge hidden" aria-label="New new leads">0</span></button>
         <button type="button" data-admin-page="adminVerifyLeadPage">Verified leads <span id="verifyLeadBadge" class="incoming-lead-badge hidden" aria-label="Published leads available for sale">0</span></button>
         <button type="button" data-admin-page="adminRefundRequestsPage">💬 Refund requests <span id="refundRequestBadge" class="badge hidden">0</span></button>
@@ -767,6 +768,16 @@
           <div class="actions"><button id="refreshCustomerActivityBtn" type="button" class="secondary">Refresh customers</button><span id="customerActivityCount" class="muted" aria-live="polite"></span></div>
           <div id="customerActivityMessage" class="message hidden" role="status" aria-live="polite"></div>
           <div id="customerActivityList"><p class="muted">Loading customers…</p></div>
+        </section>
+      </section>
+      <section id="adminReviewsPage" class="admin-page hidden">
+        <button type="button" class="secondary" data-admin-home>← Admin menu</button>
+        <section class="lead">
+          <h2>Customer reviews — moderation</h2>
+          <p>New customer reviews stay private until approved. Approve a review to publish it on Find Contractors, or reject it to keep it hidden.</p>
+          <div class="actions"><button id="refreshReviewsBtn" type="button" class="secondary">Refresh reviews</button><span id="reviewsCount" class="muted" aria-live="polite"></span></div>
+          <div id="reviewsMessage" class="message hidden" role="status" aria-live="polite"></div>
+          <div id="adminReviewsList"><p class="muted">Open this page to load reviews waiting for moderation…</p></div>
         </section>
       </section>
       <section id="adminRefundRequestsPage" class="admin-page hidden">
@@ -1458,6 +1469,100 @@
       throw error;
     }
     return true;
+  }
+
+  async function loadAdminReviews() {
+    if (!isAdmin) return;
+    const list = $("adminReviewsList"), count = $("reviewsCount"), badge = $("pendingReviewBadge");
+    if (!list) return;
+    list.textContent = "Loading customer reviews…";
+    clearMessage("reviewsMessage");
+    try {
+      const { data: reviews, error } = await db.from("contractor_reviews")
+        .select("id,service_request_id,customer_id,contractor_id,rating,review_text,status,created_at,reviewed_at,contractor_name,service_type")
+        .order("created_at", { ascending: false }).limit(300);
+      if (error) throw error;
+      const rows = reviews || [];
+      const pendingCount = rows.filter(row => row.status === "pending").length;
+      if (badge) {
+        badge.textContent = String(pendingCount);
+        badge.classList.toggle("hidden", pendingCount === 0);
+      }
+      count.textContent = rows.length + " total · " + pendingCount + " waiting";
+      if (!rows.length) {
+        list.textContent = "No customer reviews have been submitted yet.";
+        return;
+      }
+      const customerIds = [...new Set(rows.map(row => row.customer_id).filter(Boolean))];
+      let profileMap = new Map();
+      if (customerIds.length) {
+        const { data: profiles, error: profileError } = await db.rpc("admin_get_customer_profiles", { p_user_ids: customerIds });
+        if (profileError) console.warn("Reviewer names could not be loaded:", profileError.message);
+        else profileMap = new Map((profiles || []).map(profile => [profile.user_id, profile]));
+      }
+      const wrap = document.createElement("div");
+      rows.forEach(review => {
+        const profile = profileMap.get(review.customer_id) || {};
+        const card = document.createElement("article");
+        card.className = "lead";
+        card.style.margin = "12px 0";
+        const heading = document.createElement("div");
+        heading.style.cssText = "display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center";
+        const title = document.createElement("strong");
+        title.textContent = (profile.full_name || "Customer") + " · " + (review.service_type || "Service");
+        const status = document.createElement("span");
+        status.className = "badge";
+        status.textContent = review.status || "unknown";
+        heading.append(title,status);
+        const rating = document.createElement("p");
+        rating.textContent = "Rating: " + "★".repeat(Math.max(0,Math.min(5,Number(review.rating)||0))) + "☆".repeat(5-Math.max(0,Math.min(5,Number(review.rating)||0)));
+        const body = document.createElement("p");
+        body.style.cssText = "white-space:pre-wrap;overflow-wrap:anywhere";
+        body.textContent = review.review_text || "";
+        const meta = document.createElement("p");
+        meta.className = "muted";
+        meta.textContent = "Submitted: " + (review.created_at ? new Date(review.created_at).toLocaleString() : "—") +
+          " · Contractor: " + (review.contractor_name || "Verified Contractor");
+        card.append(heading,rating,body,meta);
+        if (review.status === "pending") {
+          const actions = document.createElement("div");
+          actions.className = "actions";
+          const approve = document.createElement("button");
+          approve.type = "button"; approve.textContent = "Approve and publish";
+          const reject = document.createElement("button");
+          reject.type = "button"; reject.className = "danger"; reject.textContent = "Reject";
+          const moderate = async (decision, button) => {
+            if (decision === "rejected" && !window.confirm("Reject this customer review? It will remain hidden from the public directory.")) return;
+            setBusy(approve,true,decision === "approved" ? "Approving…" : "Processing…");
+            setBusy(reject,true,decision === "rejected" ? "Rejecting…" : "Processing…");
+            try {
+              const { error: moderationError } = await db.rpc("admin_moderate_contractor_review", {
+                p_review_id: review.id, p_decision: decision
+              });
+              if (moderationError) throw moderationError;
+              message("reviewsMessage", decision === "approved" ? "Review approved and published." : "Review rejected and kept hidden.", "success");
+              await loadAdminReviews();
+            } catch (moderationError) {
+              setBusy(approve,false); setBusy(reject,false);
+              message("reviewsMessage", "Could not moderate review: " + (moderationError.message || "Unknown error"), "error");
+            }
+          };
+          approve.addEventListener("click", () => moderate("approved",approve));
+          reject.addEventListener("click", () => moderate("rejected",reject));
+          actions.append(approve,reject); card.append(actions);
+        } else {
+          const reviewed = document.createElement("p");
+          reviewed.className = "muted";
+          reviewed.textContent = "Moderated" + (review.reviewed_at ? ": " + new Date(review.reviewed_at).toLocaleString() : "");
+          card.append(reviewed);
+        }
+        wrap.append(card);
+      });
+      list.replaceChildren(wrap);
+    } catch (error) {
+      list.textContent = "Could not load customer reviews: " + (error.message || "Unknown error");
+      message("reviewsMessage", "Review moderation could not be loaded. " + (error.message || ""), "error");
+    }
   }
 
   async function loadAdminLeads() {
@@ -3613,6 +3718,7 @@
     window.scrollTo({ top:0, behavior:"smooth" });
     if (pageId === "adminFindContractorsPage") loadAdminContractorDirectory();
     if (pageId === "adminCustomerActivityPage") loadCustomerActivity();
+    if (pageId === "adminReviewsPage") loadAdminReviews();
     if (pageId === "adminUnlicensedPage") { refreshContractorActivityBadge(); loadUnlicensedContractors(); }
     if (pageId === "adminIncomingLeadsPage") loadServiceRequests();
     if (pageId === "adminVerifyLeadPage") loadVerifyLeadQueue();
@@ -3680,6 +3786,7 @@
     $("saveSubscribePrices")?.addEventListener("click", saveSubscribePrices);
     $("saveDailyLeadLimit")?.addEventListener("click", saveDailyLeadPurchaseLimit);
     $("refreshVerifyLeadBtn")?.addEventListener("click", loadVerifyLeadQueue);
+    $("refreshReviewsBtn")?.addEventListener("click", loadAdminReviews);
     $("requestSearch")?.addEventListener("input", () => {
       const term = ($("requestSearch").value || "").trim().toLowerCase();
       const cards = [...$("serviceRequestsList").children].filter(node => node.matches("article.lead"));
