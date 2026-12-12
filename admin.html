@@ -643,23 +643,23 @@
             <p class="muted" style="margin:8px 0 0">ON: Subscription Plans appears in every contractor account. OFF: it is hidden and new checkout is blocked. Existing paid subscriptions remain active until expiry.</p>
             <div id="subscriptionsEnabledStatus" class="message hidden" role="status" aria-live="polite"></div>
           </section>
-          <p>Set the one-time subscription price for each contractor plan. Each price covers the entire selected term. No automatic renewal.</p>
+          <p>Set subscription prices for each contractor plan. The 1-month plan renews automatically each month until canceled. The 6- and 12-month plans are one-time payments with no automatic renewal.</p>
           <div class="actions" style="justify-content:space-between;align-items:center">
             <span class="muted">Currency: USD · Minimum: $1.00</span>
             <button id="refreshSubscribePrices" type="button" class="secondary">Refresh prices</button>
           </div>
           <div class="tablewrap">
             <table>
-              <thead><tr><th>Plan</th><th>Daily lead limit</th><th>6 months (USD)</th><th>12 months (USD)</th><th>Status</th></tr></thead>
+              <thead><tr><th>Plan</th><th>Daily lead limit</th><th>1 month (USD · recurring)</th><th>6 months (USD)</th><th>12 months (USD)</th><th>Status</th></tr></thead>
               <tbody>
-                <tr data-subscribe-plan="standard"><td><strong>Standard</strong></td><td>2 leads / day</td><td><input id="subPrice-standard-6" type="number" min="1" max="100000" step="0.01" inputmode="decimal" placeholder="0.00" aria-label="Standard 6 month price"></td><td><input id="subPrice-standard-12" type="number" min="1" max="100000" step="0.01" inputmode="decimal" placeholder="0.00" aria-label="Standard 12 month price"></td><td><span id="subStatus-standard" class="muted">Loading…</span></td></tr>
-                <tr data-subscribe-plan="pro"><td><strong>Pro</strong></td><td>3 leads / day</td><td><input id="subPrice-pro-6" type="number" min="1" max="100000" step="0.01" inputmode="decimal" placeholder="0.00" aria-label="Pro 6 month price"></td><td><input id="subPrice-pro-12" type="number" min="1" max="100000" step="0.01" inputmode="decimal" placeholder="0.00" aria-label="Pro 12 month price"></td><td><span id="subStatus-pro" class="muted">Loading…</span></td></tr>
-                <tr data-subscribe-plan="business"><td><strong>Business</strong></td><td>4 leads / day</td><td><input id="subPrice-business-6" type="number" min="1" max="100000" step="0.01" inputmode="decimal" placeholder="0.00" aria-label="Business 6 month price"></td><td><input id="subPrice-business-12" type="number" min="1" max="100000" step="0.01" inputmode="decimal" placeholder="0.00" aria-label="Business 12 month price"></td><td><span id="subStatus-business" class="muted">Loading…</span></td></tr>
-                <tr data-subscribe-plan="premium"><td><strong>Premium</strong></td><td>5 leads / day</td><td><input id="subPrice-premium-6" type="number" min="1" max="100000" step="0.01" inputmode="decimal" placeholder="0.00" aria-label="Premium 6 month price"></td><td><input id="subPrice-premium-12" type="number" min="1" max="100000" step="0.01" inputmode="decimal" placeholder="0.00" aria-label="Premium 12 month price"></td><td><span id="subStatus-premium" class="muted">Loading…</span></td></tr>
+                <tr data-subscribe-plan="standard"><td><strong>Standard</strong></td><td>2 leads / day</td><td><input id="subPrice-standard-1" type="number" min="1" max="100000" step="0.01" inputmode="decimal" placeholder="0.00" aria-label="Standard monthly recurring price"></td><td><input id="subPrice-standard-6" type="number" min="1" max="100000" step="0.01" inputmode="decimal" placeholder="0.00" aria-label="Standard 6 month price"></td><td><input id="subPrice-standard-12" type="number" min="1" max="100000" step="0.01" inputmode="decimal" placeholder="0.00" aria-label="Standard 12 month price"></td><td><span id="subStatus-standard" class="muted">Loading…</span></td></tr>
+                <tr data-subscribe-plan="pro"><td><strong>Pro</strong></td><td>3 leads / day</td><td><input id="subPrice-pro-1" type="number" min="1" max="100000" step="0.01" inputmode="decimal" placeholder="0.00" aria-label="Pro monthly recurring price"></td><td><input id="subPrice-pro-6" type="number" min="1" max="100000" step="0.01" inputmode="decimal" placeholder="0.00" aria-label="Pro 6 month price"></td><td><input id="subPrice-pro-12" type="number" min="1" max="100000" step="0.01" inputmode="decimal" placeholder="0.00" aria-label="Pro 12 month price"></td><td><span id="subStatus-pro" class="muted">Loading…</span></td></tr>
+                <tr data-subscribe-plan="business"><td><strong>Business</strong></td><td>4 leads / day</td><td><input id="subPrice-business-1" type="number" min="1" max="100000" step="0.01" inputmode="decimal" placeholder="0.00" aria-label="Business monthly recurring price"></td><td><input id="subPrice-business-6" type="number" min="1" max="100000" step="0.01" inputmode="decimal" placeholder="0.00" aria-label="Business 6 month price"></td><td><input id="subPrice-business-12" type="number" min="1" max="100000" step="0.01" inputmode="decimal" placeholder="0.00" aria-label="Business 12 month price"></td><td><span id="subStatus-business" class="muted">Loading…</span></td></tr>
+                <tr data-subscribe-plan="premium"><td><strong>Premium</strong></td><td>5 leads / day</td><td><input id="subPrice-premium-1" type="number" min="1" max="100000" step="0.01" inputmode="decimal" placeholder="0.00" aria-label="Premium monthly recurring price"></td><td><input id="subPrice-premium-6" type="number" min="1" max="100000" step="0.01" inputmode="decimal" placeholder="0.00" aria-label="Premium 6 month price"></td><td><input id="subPrice-premium-12" type="number" min="1" max="100000" step="0.01" inputmode="decimal" placeholder="0.00" aria-label="Premium 12 month price"></td><td><span id="subStatus-premium" class="muted">Loading…</span></td></tr>
               </tbody>
             </table>
           </div>
-          <p class="muted">The 6-month and 12-month prices are independent. Enter the total amount charged once for the full term, not a monthly amount.</p>
+          <p class="muted">The monthly price is charged automatically each month until canceled. The 6- and 12-month prices are charged once for the full term.</p>
           <div class="actions">
             <button id="saveSubscribePrices" type="button">Save subscription prices</button>
             <span id="subscribePricesCurrent" class="muted" aria-live="polite"></span>
@@ -3358,8 +3358,8 @@
     }
     const byKey = new Map((data || []).map(row => [row.plan_code + ":" + row.duration_months, row]));
     SUBSCRIBE_PLANS.forEach(plan => {
-      const rows = [6, 12].map(months => byKey.get(plan.code + ":" + months));
-      [6, 12].forEach(months => {
+      const rows = [1, 6, 12].map(months => byKey.get(plan.code + ":" + months));
+      [1, 6, 12].forEach(months => {
         const row = byKey.get(plan.code + ":" + months);
         const input = $("subPrice-" + plan.code + "-" + months);
         input.value = row && Number.isInteger(row.price_cents) ? (row.price_cents / 100).toFixed(2) : "";
@@ -3380,7 +3380,7 @@
     try {
       const updates = [];
       for (const plan of SUBSCRIBE_PLANS) {
-        for (const months of [6, 12]) {
+        for (const months of [1, 6, 12]) {
           const raw = $("subPrice-" + plan.code + "-" + months).value.trim();
           const amount = Number(raw);
           if (!raw || !Number.isFinite(amount) || amount < 1 || amount > 100000) {
@@ -3406,7 +3406,7 @@
         }
       }
       $("subscribePricesCurrent").textContent = "Saved successfully.";
-      message("subscribePricesMessage", "All 8 subscription prices have been saved. The Contractor Subscription page will display the new prices.", "success");
+      message("subscribePricesMessage", "All 12 subscription prices have been saved. The Contractor Subscription page will display the new prices.", "success");
       await loadSubscribePrices();
     } catch (error) {
       message("subscribePricesMessage", "Could not save subscription prices: " + (error.message || "Unknown error"), "error");
